@@ -35,8 +35,8 @@ const INDENT_BASE = 8
 const INDENT_STEP = 14
 const BOTTOM_TOLERANCE = 2
 
-const ITEM_ACTIVE_CLASS = 'pxd-toc--item_active bg-gray-200 text-primary'
-const ITEM_IDLE_CLASS = 'text-foreground-secondary hover:bg-gray-100 hover:text-gray-900'
+const ITEM_ACTIVE_CLASS = 'pxd-toc--item_active bg-gray-alpha-200 text-primary'
+const ITEM_IDLE_CLASS = 'text-foreground-secondary hover:bg-gray-alpha-100 hover:text-gray-900'
 let revealFrame = 0
 const scheduleRead = scheduleByRaf(readOutline)
 

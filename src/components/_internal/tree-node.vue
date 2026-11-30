@@ -134,11 +134,11 @@ function onSwitcherClick(event: MouseEvent): void {
     :aria-posinset="index + 1"
     :aria-disabled="disabled || undefined"
     :style="nodeStyle"
-    class="pxd-tree--node group/row min-h-8 py-1 pe-2 gap-1 text-sm relative flex w-full max-w-full cursor-pointer items-center rounded-md text-foreground outline-none select-none hover:bg-gray-100 motion-safe:transition-[border-radius]"
+    class="pxd-tree--node group/row min-h-8 py-1 pe-2 gap-1 text-sm relative flex w-full max-w-full cursor-pointer items-center rounded-md text-foreground outline-none select-none hover:bg-gray-alpha-100 motion-safe:transition-[border-radius,background-color]"
     :class="[
       itemClass,
       {
-        'bg-gray-200!': checked,
+        'bg-gray-alpha-200!': checked,
         'z-1 ring-primary data-[active=true]:ring-1': active,
         'data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-gray-500': disabled,
         'opacity-40': dragging,
