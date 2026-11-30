@@ -4,6 +4,7 @@ import type { ComponentClass, ComponentDirection } from '../../types/shared/prop
 export type StickToBottomChangeReason = Extract<ChangeReason, 'sync'>
 
 export interface StickToBottomProps {
+  anchor?: boolean
   disabled?: boolean
   threshold?: number
   fader?: boolean

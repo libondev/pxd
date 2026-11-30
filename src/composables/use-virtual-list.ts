@@ -37,6 +37,12 @@ export interface VirtualListOptions {
   onBottom?: () => void | Promise<void>
   bottomThreshold?: number
   /**
+   * Grows the list's sizer to `height` px before a measurement batch is applied. A correction for a
+   * row above the fold is written before the render applies the new total, so the browser would
+   * clamp it to the old height; growing the sizer first lets the write land in full.
+   */
+  growSizer?: (height: number) => void
+  /**
    * Something holds the bottom of the viewport. Its size is final for the frame when this fires and
    * `nextTick` reaches it, so rows are measured before the paint instead of on the resize delivery
    * that would follow it.
@@ -240,6 +246,21 @@ export function useVirtualList<Options extends VirtualListOptions>(
     })
 
     pendingMeasure.clear()
+
+    // A row above the fold that measures taller than its estimate shifts every row below it; the
+    // virtualizer compensates by writing `scrollTop`, which the browser clamps to the sizer's old
+    // max. Grow the sizer to the batch's own total first, so the correction lands in full.
+    if (options.growSizer) {
+      let growth = 0
+
+      for (const [index, size] of sizes) {
+        growth += size - (virtualizer.itemSizeCache.get(getItemKey(index)) ?? getItemSize(index))
+      }
+
+      if (growth > 0) {
+        options.growSizer(virtualizer.getTotalSize() + growth)
+      }
+    }
 
     for (const [index, size] of sizes) {
       virtualizer.resizeItem(index, size)

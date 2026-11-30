@@ -160,6 +160,7 @@ function append() {
 | disabled | `boolean` | `false` | Stop auto-scrolling while the container is at the bottom |
 | content-class | `ComponentClass` | - | Extra class on the inner content wrapper |
 | wrapper-class | `ComponentClass` | - | Extra class on the scroll container; the wrapper receives `class` and attributes |
+| anchor | `boolean` | `false` | Keep the browser's scroll anchoring on. Leave it off for a list that writes its own offsets, such as a virtualizer |
 
 ## Events
 

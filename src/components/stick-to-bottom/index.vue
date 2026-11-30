@@ -17,6 +17,7 @@ const props = withDefaults(defineProps<StickToBottomProps>(), {
   disabled: false,
   threshold: 16,
   fader: false,
+  anchor: false,
 })
 
 const emits = defineEmits<StickToBottomEmits>()
@@ -27,7 +28,8 @@ const actionRef = shallowRef<HTMLElement>()
 
 const wrapperClasses = computed(() =>
   cn(
-    'pxd-stick-to-bottom--wrapper min-h-0 size-full max-h-inherit max-w-full overflow-y-auto [overflow-anchor:none]',
+    'pxd-stick-to-bottom--wrapper min-h-0 size-full max-h-inherit max-w-full overflow-y-auto',
+    props.anchor ? '[overflow-anchor:auto]' : '[overflow-anchor:none]',
     props.wrapperClass,
   ),
 )

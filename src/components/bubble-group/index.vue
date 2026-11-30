@@ -47,6 +47,10 @@ const {
   get overScan() {
     return props.overScan
   },
+  growSizer: (height) => {
+    const root = stickRef.value?.$el as HTMLElement | undefined
+    root?.style.setProperty('--bubble-group-height', `${height}px`)
+  },
   // The content's height comes from the measured total, so the grow is not a node the stick can
   // see: its size is only final once the render that applies it has landed.
   onGeometryChange: () => stickRef.value?.stickIfNeeded(),
@@ -123,7 +127,9 @@ function getItemStyle(start: number): CSSProperties {
       itemStyles.clear()
     }
 
-    style = { transform: `translateY(${start}px)`, contain: 'layout' }
+    // `top`, not a translate: a transform above a row pins its `position: sticky` children to the
+    // row's own offset instead of the scrollport.
+    style = { top: `${start}px`, contain: 'layout' }
     itemStyles.set(start, style)
   }
 
@@ -210,6 +216,7 @@ defineExpose({
     content-class="pxd-bubble-group--content relative w-full h-(--bubble-group-height)"
     :style="contentStyle"
     :fader="props.fader"
+    :anchor="!isVirtual"
     fader-direction="vertical"
     v-bind="$attrs"
   >
@@ -219,7 +226,7 @@ defineExpose({
         :key="virtualItem.key"
         :ref="measureElement"
         :data-index="virtualItem.index"
-        class="pxd-bubble-group--item sibling:pbs-4 left-0 top-0 absolute w-full"
+        class="pxd-bubble-group--item sibling:pbs-4 left-0 absolute w-full"
         :style="getItemStyle(virtualItem.start)"
       >
         <slot name="item" :item="data[virtualItem.index]" :index="virtualItem.index" />
