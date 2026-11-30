@@ -206,7 +206,7 @@ defineExpose({
     ref="stickRef"
     data-bubble-group
     class="pxd-bubble-group min-h-0 h-full flex-1"
-    wrapper-class="overflow-x-hidden px-2 py-4 scrollbar-gutter-both"
+    wrapper-class="overflow-x-hidden scrollbar-gutter-both"
     content-class="pxd-bubble-group--content relative w-full h-(--bubble-group-height)"
     :style="contentStyle"
     :fader="props.fader"
@@ -242,7 +242,7 @@ defineExpose({
     <template #action="{ container }">
       <PBacktop
         :scroll-container="container"
-        class="bottom-1 shadow-sm left-1/2 z-1 w-max -translate-x-1/2 rounded-full"
+        class="bottom-4 shadow-sm left-1/2 z-1 w-max -translate-x-1/2 rounded-full"
         scroll-target="bottom"
         :append-to-body="false"
         scroll-behavior="instant"
