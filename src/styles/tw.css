@@ -294,7 +294,7 @@
 @theme inline {
   --font-mono:
     'Berkeley Mono Variable', 'Berkeley Mono', 'MonoLisa', 'Geist Mono', 'JetBrains Mono',
-    'Input Mono', 'Fira Code', Menlo, Consolas, 'Courier New', monospace;
+    'Input Mono', 'Fira Code', ui-monospace, 'SF Mono', 'Roboto Mono', Menlo, monospace;
 
   --color-primary: hsl(var(--primary));
   --color-primary-hover: var(--primary-hover);
