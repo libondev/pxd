@@ -466,6 +466,66 @@ const data = ref([
 </template>
 ```
 
+## Context menu
+
+`node-contextmenu` names the row and leaves the native menu alone, so the handler decides whether to
+`preventDefault`. A manual popover opened with `show({ x, y })` puts the panel at the pointer, and only
+rows open it — a right-click on empty space does nothing.
+
+```vue demo
+<script setup>
+import { ref, shallowRef } from 'vue'
+
+const menu = shallowRef()
+const target = ref(null)
+const action = ref(null)
+
+const data = [
+  { label: 'src', value: 'src', children: [{ label: 'tree', value: 'tree' }] },
+  { label: 'docs', value: 'docs' },
+]
+
+const actions = [
+  { label: 'Rename', value: 'rename' },
+  { label: 'Duplicate', value: 'duplicate' },
+  { label: 'Delete', value: 'delete' },
+]
+
+function onContextMenu({ value }, event) {
+  event.preventDefault()
+  target.value = value
+  menu.value?.show({ x: event.clientX, y: event.clientY })
+}
+
+function onSelect(value) {
+  action.value = value + ' ' + target.value
+  menu.value?.hide()
+}
+</script>
+
+<template>
+  <PStack direction="vertical" align="start" class="gap-2">
+    <PPopover
+      ref="menu"
+      trigger="manual"
+      position="bottom-start"
+      class="w-full"
+      content-class="bg-background-100 shadow-sm border rounded-xl"
+      @outside-click="menu?.hide()"
+      @escape="menu?.hide()"
+    >
+      <PTree class="w-72 max-h-64" :data="data" @node-click="menu?.hide()" @node-contextmenu="onContextMenu" />
+
+      <template #content>
+        <PList class="w-40" :options="actions" @update:model-value="onSelect" />
+      </template>
+    </PPopover>
+
+    <span v-if="action" class="text-sm text-foreground-secondary">{{ action }}</span>
+  </PStack>
+</template>
+```
+
 ## Imperative methods
 
 ```vue demo

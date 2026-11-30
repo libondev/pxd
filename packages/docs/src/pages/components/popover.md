@@ -286,6 +286,56 @@ const toggleButtonOptions = [
 </template>
 ```
 
+## Show at a point
+
+Pass a point to `show(point)` when the panel has to open at coordinates no trigger owns — a menu
+opened from a data event, a toolbar button, or a keyboard shortcut. The point outranks the trigger
+element until the next trigger interaction, and `align-point` is not needed: the point is passed in
+directly. Call `show()` with no argument to keep whatever anchor is current.
+
+The point is a viewport snapshot, not a tracked element: it does not follow a scroll, so a caller
+that opens a menu at the pointer has to hide it on scroll itself. A `manual` popover never dismisses
+itself either — pair it with `outside-click` and `escape`, as below. `layout="sheet"` ignores the
+point and opens as a sheet.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const popoverRef = ref()
+
+const actions = [
+  { label: 'Copy path', value: 'copy' },
+  { label: 'Reveal in explorer', value: 'reveal' },
+]
+
+function open() {
+  popoverRef.value?.show({ x: 240, y: 160 })
+}
+
+function hide() {
+  popoverRef.value?.hide()
+}
+</script>
+
+<template>
+  <PPopover
+    ref="popoverRef"
+    trigger="manual"
+    position="bottom-start"
+    content-class="p-1 bg-background-100 shadow-sm border rounded-md"
+    @outside-click="hide"
+    @escape="hide"
+  >
+    <PButton @click="open">Show at (240, 160)</PButton>
+
+    <template #content>
+      <PList class="w-48" :options="actions" @update:model-value="hide" />
+    </template>
+  </PPopover>
+</template>
+```
+
 ## Offset
 
 ```vue demo
@@ -529,6 +579,6 @@ const content = 'The button is the trigger, without a wrapper element.'
 
 | Name | Type | Description |
 | --- | --- | --- |
-| show | `() => Promise<void>` | Show the popover after the configured `show-delay`. |
+| show | `(point?: { x: number; y: number }) => Promise<void>` | Show the popover after the configured `show-delay`, anchored to `point` when one is given. |
 | hide | `(immediate?: boolean) => Promise<void>` | Hide the popover, skipping the `hide-delay` when `immediate` is `true`. |
 | update | `() => void` | Recompute the popover position on the next animation frame. |

@@ -501,3 +501,8 @@ a comment beside the fix.
 - **Cause**: The prop conflated "this control is invalid" (a state the control can style) with "show this message" (chrome the control does not own).
 - **Fix**: Controls expose `invalid?: boolean` and set `aria-invalid`; the message belongs to the form item. `select` / `list` keep `error` for load failures, so validation cannot reuse that name.
 
+### An imperative wrapper that short-circuits the engine drops its timers
+
+- **Symptom**: Calling `PPopover`'s exposed `show()` while a hide was still inside its `hide-delay` repositioned the panel and then let the pending hide close it — the second call did not cancel the first.
+- **Cause**: The wrapper took a shortcut on `isRevealed` and skipped `handlePopoverShow()`, which is the only place that calls `clearHideTimer()`.
+- **Fix**: Route an imperative method through the engine's own show/hide before adding what the engine skips (here: a reposition for an already revealed panel). Mirroring the visible state in a wrapper means re-implementing every timer and guard the engine owns.

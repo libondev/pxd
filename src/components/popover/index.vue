@@ -198,6 +198,23 @@ function withTriggerRefresh<T extends (event: never) => void>(handler: T): T {
   }) as T
 }
 
+/** Opens at a viewport point when one is given, for a caller whose event never reaches a trigger. */
+async function show(point?: { x: number; y: number }): Promise<void> {
+  const wasRevealed = engine.isRevealed.value
+
+  if (point) {
+    engine.setPointerPosition(point)
+  }
+
+  // Always through the engine: a pending hide has to be cancelled even when the panel is still up.
+  await engine.handlePopoverShow()
+
+  // The engine leaves a revealed panel alone, so a new point has to be applied here.
+  if (point && wasRevealed) {
+    await engine.updatePosition()
+  }
+}
+
 watch(
   triggerRef,
   (element) => {
@@ -233,7 +250,7 @@ if (props.agent) {
 onUpdated(refreshTriggerElement)
 
 defineExpose({
-  show: engine.handlePopoverShow,
+  show,
   hide: engine.handlePopoverHide,
   update: engine.throttledUpdatePosition,
 })

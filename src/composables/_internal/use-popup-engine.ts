@@ -102,6 +102,8 @@ export function usePopupEngine(options: PopupEngineOptions): {
   handlePopoverShow: () => Promise<void>
   handlePopoverHide: (immediate?: boolean) => Promise<void>
   handlePopoverEscape: (ev: KeyboardEvent) => void
+  setPointerPosition: (point: { x: number; y: number } | null) => void
+  updatePosition: () => Promise<void>
   throttledUpdatePosition: (() => void) & { cancel: () => void }
   onTriggerClick: (ev: Event) => void
   onTriggerContextmenu: (ev: PointerEvent) => void
@@ -134,6 +136,8 @@ export function usePopupEngine(options: PopupEngineOptions): {
   const activeTriggerRef = shallowRef<HTMLElement | null>(null)
   const activeTriggerIndex = shallowRef(-1)
   const pointerPosition = shallowRef<{ x: number; y: number } | null>(null)
+  // A point handed to `setPointerPosition` outlives `alignPoint`; a pointer-tracked one does not.
+  const pinnedPoint = shallowRef(false)
 
   const pointReference: VirtualElement = {
     getBoundingClientRect() {
@@ -326,7 +330,9 @@ export function usePopupEngine(options: PopupEngineOptions): {
   }
 
   function getReferenceElement(): HTMLElement | VirtualElement {
-    if (toValue(options.alignPoint) && pointerPosition.value) {
+    // A point set by hand (`setPointerPosition`) anchors regardless of `alignPoint`; an element
+    // trigger clears it first, so the two anchors never fight over a stale coordinate.
+    if (pointerPosition.value && (pinnedPoint.value || toValue(options.alignPoint))) {
       return pointReference
     }
 
@@ -622,6 +628,11 @@ export function usePopupEngine(options: PopupEngineOptions): {
   }
 
   function activateTrigger(trigger: HTMLElement, toggleSameTrigger: boolean = true) {
+    // The trigger element is the anchor here, so a point left by `show` must not outrank it.
+    if (!toValue(options.alignPoint)) {
+      setPointerPosition(null)
+    }
+
     const isSameTrigger = trigger === activeTriggerRef.value || !toValue(options.triggerSelector)
 
     if (isVisible.value && isSameTrigger && toggleSameTrigger) {
@@ -638,8 +649,14 @@ export function usePopupEngine(options: PopupEngineOptions): {
     void handlePopoverShow()
   }
 
+  function setPointerPosition(point: { x: number; y: number } | null) {
+    pointerPosition.value = point
+    pinnedPoint.value = point !== null
+  }
+
   function updatePointerPosition(ev: PointerEvent) {
-    pointerPosition.value = { x: ev.clientX, y: ev.clientY }
+    setPointerPosition({ x: ev.clientX, y: ev.clientY })
+    pinnedPoint.value = false
   }
 
   function onTriggerClick(ev: Event) {
@@ -953,6 +970,8 @@ export function usePopupEngine(options: PopupEngineOptions): {
     handlePopoverShow,
     handlePopoverHide,
     handlePopoverEscape,
+    setPointerPosition,
+    updatePosition,
     throttledUpdatePosition,
     onTriggerClick,
     onTriggerContextmenu,

@@ -161,7 +161,7 @@ function onSwitcherClick(event: MouseEvent): void {
       tabindex="-1"
       class="pxd-tree--switcher size-4 relative inline-flex shrink-0 items-center justify-center rounded-sm motion-safe:after:transition-colors"
       :class="{ 'cursor-default': switcherDisabled }"
-      :data-disabled="switcherDisabled || undefined"
+      :data-disabled="switcherDisabled"
       @click="onSwitcherClick"
     >
       <slot
@@ -244,7 +244,7 @@ function onSwitcherClick(event: MouseEvent): void {
 </template>
 
 <style lang="postcss">
-.pxd-tree--switcher.relative {
+.pxd-tree--switcher[data-disabled='false'] {
   &::after {
     content: '';
     width: 125%;
@@ -257,15 +257,11 @@ function onSwitcherClick(event: MouseEvent): void {
   }
 
   &:hover::after {
-    background-color: var(--color-gray-alpha-200);
+    background-color: var(--color-gray-alpha-100);
   }
 
   &:active::after {
-    background-color: var(--color-gray-alpha-300);
+    background-color: var(--color-gray-alpha-200);
   }
-}
-
-.pxd-tree--switcher[data-disabled='true']::after {
-  content: none;
 }
 </style>

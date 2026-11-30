@@ -665,6 +665,161 @@ describe('popover', () => {
     wrapper.unmount()
   })
 
+  it('should anchor the panel to a point handed to show', async () => {
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: {
+        trigger: 'manual',
+      },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    const vm = wrapper.vm as unknown as {
+      show: (point?: { x: number; y: number }) => Promise<void>
+    }
+
+    await vm.show({ x: 100, y: 200 })
+    await flush()
+
+    expect(mocks.computePosition.mock.calls.at(-1)?.[0].getBoundingClientRect()).toMatchObject({
+      x: 100,
+      y: 200,
+    })
+    expect(document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible')).toBe(
+      'true',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('should move a shown panel to the next point without reopening it', async () => {
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: {
+        trigger: 'manual',
+      },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    const vm = wrapper.vm as unknown as {
+      show: (point?: { x: number; y: number }) => Promise<void>
+    }
+
+    await vm.show({ x: 100, y: 200 })
+    await flush()
+    await vm.show({ x: 300, y: 400 })
+
+    expect(mocks.computePosition.mock.calls.at(-1)?.[0].getBoundingClientRect()).toMatchObject({
+      x: 300,
+      y: 400,
+    })
+    expect(wrapper.emitted('hide')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('should drop a point set by show once a trigger element opens the panel', async () => {
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: {
+        trigger: 'click',
+      },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    const vm = wrapper.vm as unknown as {
+      show: (point?: { x: number; y: number }) => Promise<void>
+      hide: (immediate?: boolean) => Promise<void>
+    }
+
+    await vm.show({ x: 100, y: 200 })
+    await flush()
+    await vm.hide(true)
+    await flush()
+
+    await wrapper.find('.pxd-popover').trigger('click')
+    await flush()
+
+    expect(mocks.computePosition.mock.calls.at(-1)?.[0]).toBe(wrapper.find('.pxd-popover').element)
+
+    wrapper.unmount()
+  })
+
+  it('should cancel a pending hide when show is called again', async () => {
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: {
+        trigger: 'manual',
+        hideDelay: 30,
+      },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    const vm = wrapper.vm as unknown as {
+      show: (point?: { x: number; y: number }) => Promise<void>
+      hide: (immediate?: boolean) => Promise<void>
+    }
+
+    await vm.show({ x: 100, y: 200 })
+    await flush()
+
+    void vm.hide()
+    await vm.show({ x: 300, y: 400 })
+
+    await new Promise((resolve) => setTimeout(resolve, 60))
+    await flush()
+
+    expect(document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible')).toBe(
+      'true',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('should go back to the trigger element when align-point turns off', async () => {
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: {
+        alignPoint: true,
+        trigger: 'hover',
+      },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    const trigger = wrapper.find('.pxd-popover')
+
+    await trigger.trigger('pointerover', { clientX: 20, clientY: 30 })
+    await flush()
+
+    expect(mocks.computePosition.mock.calls.at(-1)?.[0].getBoundingClientRect()).toMatchObject({
+      x: 20,
+      y: 30,
+    })
+
+    await wrapper.setProps({ alignPoint: false })
+    ;(wrapper.vm as unknown as { update: () => void }).update()
+    await flush()
+
+    expect(mocks.computePosition.mock.calls.at(-1)?.[0]).toBe(trigger.element)
+
+    wrapper.unmount()
+  })
+
   it('should not close a hover popover from click or contextmenu', async () => {
     const wrapper = mount(Popover, {
       attachTo: document.body,
