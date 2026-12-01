@@ -149,11 +149,11 @@ watch(
           :active-trigger="activeTrigger"
           :active-trigger-index="activeTriggerIndex"
         >
-          <h3 v-if="heading" :id="titleId" class="m-0 text-sm font-medium">
+          <h3 v-if="heading" :id="titleId" class="m-0 text-sm font-medium break-all">
             {{ heading }}
           </h3>
 
-          <p v-if="description" class="m-0 text-xs text-foreground-secondary">
+          <p v-if="description" class="m-0 text-xs break-all text-foreground-secondary">
             {{ description }}
           </p>
         </slot>
