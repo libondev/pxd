@@ -3,6 +3,7 @@ import type { ImageGenerateEmits, ImageGenerateProps, ImageGenerateStatus } from
 import { computed } from 'vue'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { clampValue } from '../../utils/format.js'
+import PButton from '../button/index.vue'
 import PLoadingDots from '../loading-dots/index.vue'
 
 defineOptions({
@@ -16,9 +17,6 @@ const props = withDefaults(defineProps<ImageGenerateProps>(), {
 })
 
 const emits = defineEmits<ImageGenerateEmits>()
-
-const ACTION_CLASS =
-  'pxd-image-generate--action inline-flex h-10 shrink-0 cursor-pointer touch-manipulation items-center justify-center whitespace-nowrap px-5 text-sm font-medium select-none rounded-full border border-gray-alpha-300 bg-background-100/90 text-foreground shadow-medium backdrop-blur-sm self-focus-ring outline-none hover:bg-gray-100 active:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-appearance motion-safe:hover:scale-[0.97] motion-safe:active:scale-[0.96]'
 
 const hasImage = computed(() => Boolean(props.src))
 const status = computed<ImageGenerateStatus>(
@@ -76,7 +74,7 @@ function onGenerate() {
     :data-has-image="hasImage || undefined"
     :data-disabled="disabled || undefined"
     :aria-busy="isGenerating || undefined"
-    class="pxd-image-generate group relative isolate aspect-[3/4] w-full overflow-hidden rounded-lg bg-gray-200"
+    class="pxd-image-generate group relative isolate aspect-[3/4] w-full overflow-hidden rounded-xl border bg-background-200"
     v-bind="$attrs"
   >
     <slot v-if="!hasImage" name="placeholder" />
@@ -87,42 +85,51 @@ function onGenerate() {
       :src="src ?? undefined"
       :alt="alt"
       draggable="false"
-      class="pxd-image-generate--image inset-0 absolute size-full object-cover select-none"
+      class="pxd-image-generate--image inset-0 absolute size-full rounded-inherit object-cover select-none motion-reduce:transition-none"
       :style="imageStyle"
     />
 
-    <div v-if="isGenerating" class="pxd-image-generate--generating inset-0 absolute z-1">
+    <div
+      v-if="isGenerating"
+      class="pxd-image-generate--generating inset-0 absolute z-1 rounded-inherit"
+    >
       <slot name="generating">
-        <span class="pxd-image-generate--haze inset-0 absolute" />
+        <span
+          class="pxd-image-generate--haze inset-0 absolute rounded-inherit motion-reduce:animate-none"
+        />
       </slot>
     </div>
 
     <div
       v-if="isError"
       role="alert"
-      class="pxd-image-generate--error inset-0 gap-3 p-4 backdrop-blur-sm absolute z-2 flex flex-col items-center justify-center bg-background-100/85 text-center"
+      class="pxd-image-generate--error inset-0 gap-3 p-4 text-sm backdrop-blur-sm absolute z-2 flex flex-col items-center justify-center rounded-inherit bg-background-200 text-center text-foreground-secondary"
     >
       <slot name="error">
-        <span class="text-sm text-foreground-secondary">
-          {{ configProvider.locale.imageGenerate.failed }}
-        </span>
+        {{ configProvider.locale.imageGenerate.failed }}
       </slot>
 
-      <button type="button" :disabled="disabled" :class="ACTION_CLASS" @click="onGenerate">
+      <PButton
+        type="button"
+        class="px-4 shadow-sm"
+        shape="rounded"
+        :disabled="disabled"
+        @click="onGenerate"
+      >
         {{ configProvider.locale.imageGenerate.retry }}
-      </button>
+      </PButton>
     </div>
 
-    <button
+    <PButton
       v-else-if="!isGenerating"
       type="button"
+      shape="rounded"
       :disabled="disabled"
-      :class="ACTION_CLASS"
-      class="absolute top-1/2 left-1/2 z-2 -translate-x-1/2 -translate-y-1/2"
+      class="px-4 shadow-sm absolute top-1/2 left-1/2 z-2 -translate-x-1/2 -translate-y-1/2"
       @click="onGenerate"
     >
       {{ actionLabel }}
-    </button>
+    </PButton>
 
     <span
       v-if="isGenerating"
@@ -132,7 +139,7 @@ function onGenerate() {
       aria-valuemax="100"
       :aria-valuenow="progressNow"
       aria-live="off"
-      class="pxd-image-generate--progress bottom-2.5 left-2.5 h-5.5 min-w-7 px-2 font-medium backdrop-blur-sm pointer-events-none absolute z-2 inline-flex items-center justify-center rounded-full bg-background-100/80 text-[11px] text-foreground tabular-nums"
+      class="pxd-image-generate--progress bottom-2.5 left-2.5 h-5.5 min-w-7 px-2 font-medium backdrop-blur-sm pointer-events-none absolute z-2 inline-flex items-center justify-center rounded-full bg-background-200 text-[11px] text-foreground tabular-nums"
     >
       <template v-if="progressNow !== undefined">{{ progressNow }}%</template>
       <PLoadingDots v-else />
@@ -142,58 +149,35 @@ function onGenerate() {
 
 <style lang="postcss">
 .pxd-image-generate--image {
-  transition:
-    filter 500ms var(--timing-function),
-    opacity 500ms var(--timing-function),
-    scale 500ms var(--timing-function);
+  transition-property: filter, opacity, scale;
+  transition-duration: 500ms;
+  transition-timing-function: var(--default-transition-timing-function);
 }
 
 .pxd-image-generate--haze {
   background-image: linear-gradient(
     110deg,
     transparent 30%,
-    rgb(255 255 255 / 0.4) 50%,
+    rgb(235 235 235 / 0.05) 35%,
+    rgb(235 235 235 / 0.175) 40%,
+    rgb(235 235 235 / 0.3) 45%,
+    rgb(235 235 235 / 0.35) 50%,
+    rgb(235 235 235 / 0.3) 55%,
+    rgb(235 235 235 / 0.175) 60%,
+    rgb(235 235 235 / 0.05) 65%,
     transparent 70%
   );
-  background-size: 220% 100%;
-  animation: pxd-image-generate-haze 1.8s linear infinite;
-}
-
-.pxd-image-generate[data-status='done'][data-has-image] .pxd-image-generate--action {
-  opacity: 0;
-  pointer-events: none;
-}
-
-.pxd-image-generate[data-status='done'][data-has-image]:hover .pxd-image-generate--action,
-.pxd-image-generate[data-status='done'][data-has-image]:focus-within .pxd-image-generate--action {
-  opacity: 1;
-  pointer-events: auto;
+  background-size: 166.67% 100%;
+  animation: pxd-image-generate-haze 2s linear infinite;
 }
 
 @keyframes pxd-image-generate-haze {
   from {
-    background-position: 120% 0;
+    background-position: 250% 0;
   }
 
   to {
-    background-position: -120% 0;
-  }
-}
-
-@media (hover: none) {
-  .pxd-image-generate[data-status='done'][data-has-image] .pxd-image-generate--action {
-    opacity: 1;
-    pointer-events: auto;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pxd-image-generate--image {
-    transition: none;
-  }
-
-  .pxd-image-generate--haze {
-    animation: none;
+    background-position: 0 0;
   }
 }
 </style>
