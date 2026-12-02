@@ -854,4 +854,39 @@ describe('PStickToBottom', () => {
 
     wrapper.unmount()
   })
+
+  it('follows post-write height growth on the next frame without multi-frame spinning', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics, scrollTo } = patchScrollMetrics(container, {
+      scrollHeight: 1000,
+      clientHeight: 400,
+      scrollTop: 600,
+    })
+    await flushRaf()
+    scrollTo.mockClear()
+
+    const vm = wrapper.vm as unknown as { forceStickToBottom: () => void }
+
+    // Initial stick lands on the estimate bottom, then virtual measurement / late layout grows
+    // scrollHeight before the next paint without firing another observer callback.
+    metrics.scrollHeight = 1400
+    vm.forceStickToBottom()
+    expect(container.scrollTop).toBe(1000)
+
+    metrics.scrollHeight = 1900
+    await flushRaf()
+    expect(container.scrollTop).toBe(1500)
+
+    // Once height stabilizes, one verification frame ends cleanly with no extra scrollTo calls.
+    scrollTo.mockClear()
+    await flushRaf()
+    await flushRaf()
+    expect(scrollTo).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
 })

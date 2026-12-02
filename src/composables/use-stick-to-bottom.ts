@@ -8,6 +8,7 @@ import { useMutationObserver } from './use-mutation-observer.js'
 import { useResizeObserver } from './use-resize-observer.js'
 
 const INTERACTION_QUIET_MS = 350
+const MAX_VERIFY_FRAMES = 6
 
 // On fractional DPR (e.g. 1.25), max scrollTop can sit within 1px of the rounded integer
 // `scrollHeight - clientHeight`; treat that rounding slack as already at the bottom.
@@ -47,6 +48,9 @@ export function useStickToBottom(
   let quietUntil = 0
   let judgeFrame = 0
   let judgeHeight = 0
+  let verifyFrame = 0
+  let verifyHeight = -1
+  let verifyRuns = 0
 
   function getContainerEl() {
     return getElement(toValue(container))
@@ -81,13 +85,72 @@ export function useStickToBottom(
     upwardDelta = 0
   }
 
-  function writeBottom(el: HTMLElement, bottom: number) {
+  function cancelVerify() {
+    if (verifyFrame) {
+      caf(verifyFrame)
+      verifyFrame = 0
+    }
+
+    verifyRuns = 0
+  }
+
+  function verifyTick() {
+    verifyFrame = 0
+
+    const el = getContainerEl()
+
+    if (!el || !following || !toValue(enabled) || judgeFrame) {
+      verifyRuns = 0
+      return
+    }
+
+    const top = el.scrollTop
+
+    if (trackUpward(el, top)) {
+      return
+    }
+
+    if (quietUntil && performance.now() < quietUntil) {
+      verifyRuns = 0
+      return
+    }
+
+    const height = el.scrollHeight
+    const bottom = Math.max(0, height - el.clientHeight)
+
+    if (bottom - top > SUBPIXEL_SLACK) {
+      writeBottom(el, bottom)
+    } else if (height !== verifyHeight && verifyRuns < MAX_VERIFY_FRAMES) {
+      // Geometry moved again in this frame (e.g. virtual row re-measure); check once more next frame
+      verifyHeight = height
+      verifyRuns++
+      verifyFrame = raf(verifyTick)
+    } else {
+      verifyRuns = 0
+    }
+  }
+
+  function scheduleVerify(height: number) {
+    verifyHeight = height
+
+    if (!verifyFrame && verifyRuns < MAX_VERIFY_FRAMES) {
+      verifyRuns++
+      verifyFrame = raf(verifyTick)
+    }
+  }
+
+  function writeBottom(el: HTMLElement, bottom: number, verify = true) {
     cancelJudge()
     quietUntil = 0
 
     el.scrollTo({ top: bottom, behavior: 'instant' })
     lastScrollTop = el.scrollTop
     isAtBottom.value = true
+
+    if (verify) {
+      // Re-check once on the next frame in case post-write layout / virtual re-measure grew the range
+      scheduleVerify(el.scrollHeight)
+    }
   }
 
   /**
@@ -110,6 +173,7 @@ export function useStickToBottom(
       return false
     }
 
+    cancelVerify()
     upwardDelta += delta
 
     if (!judgeFrame) {
@@ -183,7 +247,8 @@ export function useStickToBottom(
       return
     }
 
-    writeBottom(el, getBottomTop(el))
+    cancelVerify()
+    writeBottom(el, getBottomTop(el), following)
   }
 
   function forceStickToBottom() {
@@ -212,10 +277,16 @@ export function useStickToBottom(
       return
     }
 
-    const bottom = getBottomTop(el)
+    const height = el.scrollHeight
+    const bottom = Math.max(0, height - el.clientHeight)
 
     if (bottom - top > SUBPIXEL_SLACK) {
+      verifyRuns = 0
       writeBottom(el, bottom)
+    } else {
+      // Content may still be measuring (virtual items, fonts, deferred layout); verify next frame
+      verifyRuns = 0
+      scheduleVerify(height)
     }
   }
 
@@ -293,6 +364,7 @@ export function useStickToBottom(
         }
 
         cancelJudge()
+        cancelVerify()
         scheduleStick.cancel()
         quietUntil = 0
 
@@ -314,6 +386,7 @@ export function useStickToBottom(
 
     onScopeDispose(() => {
       cancelJudge()
+      cancelVerify()
       scheduleStick.cancel()
 
       const el = getContainerEl()
