@@ -13,6 +13,7 @@ import { flattenListOptions } from '../../composables/_internal/use-list-rows.js
 import { resolveNextListValue } from '../../composables/_internal/use-list-selection.js'
 import { resolveOptionByValue } from '../../composables/_internal/use-selected-list-item.js'
 import { useVirtualList } from '../../composables/use-virtual-list.js'
+import { useConfigProvider } from '../../contexts/config-provider.js'
 import { provideListContext } from '../../contexts/list.js'
 import { getElement } from '../../utils/dom.js'
 import { toArray } from '../../utils/format.js'
@@ -57,6 +58,7 @@ const rows = computed(() => flattened.value.rows)
 const itemRows = computed(() => flattened.value.itemRows)
 const itemKeys = computed(() => itemRows.value.map((row) => row.key).join('\u0000'))
 
+const configProvider = useConfigProvider()
 const notify = useAgentChange(emits)
 const { activeIndex, dispatch, setActiveIndex, onPointerOver, setFirstAsActive } =
   useListNavigation({
@@ -402,7 +404,7 @@ defineExpose({
       role="presentation"
       class="pxd-list--empty py-6.5 m-0 text-sm text-center text-foreground-secondary empty:hidden"
     >
-      <slot name="empty" />
+      <slot name="empty">{{ configProvider.locale.results.noData }}</slot>
     </p>
   </div>
 </template>
