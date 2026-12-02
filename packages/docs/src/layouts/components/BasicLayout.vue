@@ -136,7 +136,7 @@ useHead({
         <TocNav />
       </div>
 
-      <main class="prose px-6 py-12 min-w-0 peer-not-empty:xl:border-r flex-1 overflow-x-auto">
+      <main class="prose px-6 py-12 min-w-0 peer-not-empty:xl:border-r flex-1 overflow-x-clip">
         <slot />
 
         <template v-if="showViewSource">
