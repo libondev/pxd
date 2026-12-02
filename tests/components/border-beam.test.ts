@@ -113,18 +113,17 @@ describe('border-beam', () => {
     wrapper.unmount()
   })
 
-  it('should not emit color variables when color is not set', () => {
+  it('should not emit gradient variable when color is not set', () => {
     const wrapper = mount(BorderBeam)
 
     const style = wrapper.attributes('style') ?? ''
 
-    expect(style).not.toContain('--border-beam-stroke-color-1')
-    expect(style).not.toContain('--border-beam-glow-color-1')
+    expect(style).not.toContain('--pxd-border-beam-gradient')
 
     wrapper.unmount()
   })
 
-  it('should apply a single color to all spots', () => {
+  it('should build a single-color gradient', () => {
     const wrapper = mount(BorderBeam, {
       props: {
         color: '#ff0000',
@@ -133,17 +132,14 @@ describe('border-beam', () => {
 
     const style = wrapper.attributes('style') ?? ''
 
-    for (let index = 1; index <= 9; index++) {
-      expect(style).toContain(`--border-beam-stroke-color-${index}: #ff0000`)
-      expect(style).toContain(
-        `--border-beam-glow-color-${index}: color-mix(in srgb, #ff0000, transparent 60%)`,
-      )
-    }
+    expect(style).toContain(
+      '--pxd-border-beam-gradient: linear-gradient(90deg, transparent 0%, #ff0000 22%, #ff0000 78%, transparent 100%)',
+    )
 
     wrapper.unmount()
   })
 
-  it('should distribute colors in array order', () => {
+  it('should distribute colors in array order along the gradient', () => {
     const wrapper = mount(BorderBeam, {
       props: {
         color: ['#ff0000', '#00ff00', '#0000ff'],
@@ -152,15 +148,14 @@ describe('border-beam', () => {
 
     const style = wrapper.attributes('style') ?? ''
 
-    expect(style).toContain('--border-beam-stroke-color-1: #ff0000')
-    expect(style).toContain('--border-beam-stroke-color-2: #00ff00')
-    expect(style).toContain('--border-beam-stroke-color-3: #0000ff')
-    expect(style).toContain('--border-beam-stroke-color-4: #ff0000')
+    expect(style).toContain(
+      '--pxd-border-beam-gradient: linear-gradient(90deg, transparent 0%, #ff0000 18%, #00ff00 51%, #0000ff 84%, transparent 100%)',
+    )
 
     wrapper.unmount()
   })
 
-  it('should not emit color variables for an empty color array', () => {
+  it('should not emit gradient variable for an empty color array', () => {
     const wrapper = mount(BorderBeam, {
       props: {
         color: [],
@@ -169,10 +164,29 @@ describe('border-beam', () => {
 
     const style = wrapper.attributes('style') ?? ''
 
-    expect(style).not.toContain('--border-beam-stroke-color-1')
-    expect(style).not.toContain('--border-beam-glow-color-1')
+    expect(style).not.toContain('--pxd-border-beam-gradient')
 
     wrapper.unmount()
+  })
+
+  it('should render only the layers needed for each variant', () => {
+    const glow = mount(BorderBeam, { props: { variant: 'glow' } })
+    expect(glow.find('.pxd-border-beam--glow').exists()).toBe(true)
+    expect(glow.find('.pxd-border-beam--stroke').exists()).toBe(true)
+    expect(glow.find('.pxd-border-beam--bloom').exists()).toBe(true)
+    glow.unmount()
+
+    const line = mount(BorderBeam, { props: { variant: 'line' } })
+    expect(line.find('.pxd-border-beam--glow').exists()).toBe(false)
+    expect(line.find('.pxd-border-beam--stroke').exists()).toBe(true)
+    expect(line.find('.pxd-border-beam--bloom').exists()).toBe(false)
+    line.unmount()
+
+    const bottom = mount(BorderBeam, { props: { variant: 'bottom' } })
+    expect(bottom.find('.pxd-border-beam--glow').exists()).toBe(false)
+    expect(bottom.find('.pxd-border-beam--stroke').exists()).toBe(true)
+    expect(bottom.find('.pxd-border-beam--bloom').exists()).toBe(true)
+    bottom.unmount()
   })
 
   it('should pass through attrs to the root element', () => {
