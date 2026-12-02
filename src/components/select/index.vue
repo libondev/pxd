@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ListKeyboardMap } from '../../composables/_internal/use-list-keyboard-controller'
-import type { ListModelValue } from '../list/types'
+import type { ListModelValue, ListOption } from '../list/types'
 import type { SelectEmits, SelectProps } from './types'
 import type { ClassValue } from 'cn'
 import type { ComponentPublicInstance } from 'vue'
@@ -16,7 +16,10 @@ import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { useListKeyboardController } from '../../composables/_internal/use-list-keyboard-controller.js'
 import { useListSearch } from '../../composables/_internal/use-list-search.js'
 import { useListSelection } from '../../composables/_internal/use-list-selection.js'
-import { useSelectedListItems } from '../../composables/_internal/use-selected-list-item.js'
+import {
+  resolveOptionByValue,
+  useSelectedListItems,
+} from '../../composables/_internal/use-selected-list-item.js'
 import { POPOVER_PANEL_CLASS } from '../../constants/popover-panel.js'
 import { SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -65,11 +68,26 @@ const listRef = shallowRef<InstanceType<typeof PList>>()
 const searchInputRef = shallowRef<HTMLInputElement>()
 
 const filterKeyword = shallowRef('')
+const createdOptions = shallowRef<ListOption[]>([])
 
 const hasValue = computed(() => {
   const value = props.modelValue
 
   return props.multiple ? Array.isArray(value) && value.length > 0 : !isNil(value) && value !== ''
+})
+
+const mergedOptions = computed(() => {
+  const options = props.options ?? []
+
+  if (!createdOptions.value.length) {
+    return options
+  }
+
+  const created = createdOptions.value.filter(
+    (option) => !resolveOptionByValue(options, option.value),
+  )
+
+  return created.length ? [...options, ...created] : options
 })
 
 const {
@@ -91,7 +109,7 @@ const showClear = computed(() => props.clearable && hasValue.value && !isDisable
 const notify = useAgentChange(emits)
 // Resolved from the full options so a selected item that the filter drops still has a label.
 const selectedItems = useSelectedListItems(
-  () => props.options || [],
+  () => mergedOptions.value,
   () => props.modelValue,
 )
 
@@ -111,7 +129,7 @@ const attrs = useAttrs()
 
 const rootClass = computed(() =>
   cn(
-    'pxd-select relative inline-flex w-full max-w-full',
+    'pxd-select relative flex w-full max-w-full',
     SIZE_TEXT_CLASS[computedSize.value],
     isInvalid.value && 'is-error',
     attrs.class as ClassValue,
@@ -145,12 +163,29 @@ const { onKeydown } = useListKeyboardController({
   keymap: () => (props.filterable ? FILTERABLE_KEYMAP : DEFAULT_KEYMAP),
 })
 const { listOptions, pending, error, retry } = useListSearch(
-  () => props.options ?? [],
+  () => mergedOptions.value,
   filterKeyword,
   {
     filterMethod: () => props.filterMethod,
     remoteFilter: () => props.remoteFilter,
   },
+)
+
+const createOption = computed<ListOption | null>(() => {
+  const keyword = filterKeyword.value.trim()
+
+  if (!props.allowCreate || !keyword || listOptions.value.length > 0) {
+    return null
+  }
+
+  return {
+    label: configProvider.locale.select.create.replace('{value}', keyword),
+    value: keyword,
+  }
+})
+
+const displayOptions = computed(() =>
+  createOption.value ? [createOption.value, ...listOptions.value] : listOptions.value,
 )
 
 useAgentNode({
@@ -159,7 +194,7 @@ useAgentNode({
   closed: true,
   el: () => getElement(buttonRef),
   owns: () => getElement(listRef),
-  items: () => optionItems(props.options, selected.value),
+  items: () => optionItems(mergedOptions.value, selected.value),
   itemElement: (value) => listRef.value?.elementOf(value),
   state: () => ({
     value: selected.value ?? null,
@@ -224,9 +259,27 @@ function onRetry() {
   emits('retry')
 }
 
+function addCreatedOption(option: ListOption) {
+  if (createdOptions.value.some((item) => item.value === option.value)) {
+    return
+  }
+
+  createdOptions.value = [...createdOptions.value, option]
+}
+
 function onListUpdate(next: ListModelValue) {
   if (isNil(next)) {
     return
+  }
+
+  const created = createOption.value
+  const isCreated =
+    created !== null &&
+    (Array.isArray(next) ? next.includes(created.value) : next === created.value)
+
+  if (created && isCreated) {
+    addCreatedOption({ label: created.value, value: created.value })
+    filterKeyword.value = ''
   }
 
   if (apply(next)) {
@@ -252,7 +305,7 @@ watch(popoverVisible, async (visible) => {
   listRef.value?.focus()
 })
 
-watch(listOptions, async () => {
+watch(displayOptions, async () => {
   await nextTick()
   listRef.value?.setFirstAsActive()
 })
@@ -347,7 +400,7 @@ watch(listOptions, async () => {
           :id="listId"
           ref="listRef"
           :model-value="selected"
-          :options="listOptions"
+          :options="displayOptions"
           :loading="pending"
           :failed="Boolean(error)"
           :multiple="multiple"

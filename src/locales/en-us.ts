@@ -52,6 +52,9 @@ const enUS = {
     searchText: 'No results found for',
     noData: 'No data available',
   },
+  select: {
+    create: 'Create "{value}"',
+  },
   tabs: {
     scrollPrev: 'Scroll tabs left',
     scrollNext: 'Scroll tabs right',

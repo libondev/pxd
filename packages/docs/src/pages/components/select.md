@@ -117,6 +117,35 @@ const options = [
 </template>
 ```
 
+## Allow create
+
+Requires `filterable`. When the typed query matches no option, the list offers the query as a new option; choosing it selects the typed text immediately.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const value = ref('')
+
+const options = [
+  { label: 'Apple', value: 'apple' },
+  { label: 'Banana', value: 'banana' },
+  { label: 'Cherry', value: 'cherry' },
+]
+</script>
+
+<template>
+  <PSelect
+    v-model="value"
+    filterable
+    allow-create
+    search-placeholder="Search or create"
+    :options="options"
+    placeholder="Please select"
+  />
+</template>
+```
+
 ## Custom filter
 
 `filter-method` replaces the built-in fuzzy match with a predicate over the whole option, so aliases
@@ -260,6 +289,7 @@ const options = [
 | suffix-icon | `boolean` | `true` | Show the chevron icon in the trigger suffix |
 | placeholder | `string` | - | Text shown in the trigger while nothing is selected |
 | filterable | `boolean` | `false` | Show a search input at the top of the popover that filters the options |
+| allow-create | `boolean` | `false` | Offer the typed query as a new option when it matches nothing; requires `filterable` |
 | clearable | `boolean` | `false` | Show a clear control in the trigger when a value is selected; clearing emits `null` (or `[]` in `multiple` mode) and a `change` with reason `cleared` |
 | search-placeholder | `string` | - | Placeholder of the search input shown when `filterable` is on |
 | filter-method | `(option: ListOption, query: string) => boolean` | fuzzy match on `label` and `description` | Predicate deciding which option shows while the query is being typed |

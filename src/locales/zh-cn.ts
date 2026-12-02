@@ -67,6 +67,9 @@ const zhCN = {
     searchText: '未找到结果：',
     noData: '暂无数据',
   },
+  select: {
+    create: '创建“{value}”',
+  },
   tabs: {
     scrollPrev: '向左滚动标签',
     scrollNext: '向右滚动标签',

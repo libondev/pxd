@@ -354,6 +354,122 @@ describe('select', () => {
     wrapper.unmount()
   })
 
+  it('should offer and select a created option when the query matches nothing', async () => {
+    const Host = defineComponent({
+      components: { Select },
+      setup() {
+        const value = ref<string>()
+        return { value, options }
+      },
+      template: `<Select v-model="value" :options="options" filterable allow-create />`,
+    })
+    const wrapper = mount(Host, {
+      attachTo: document.body,
+    })
+
+    await wrapper.find('[data-select]').trigger('click')
+    await flushPopover()
+
+    const searchInput = document.body.querySelector<HTMLInputElement>(
+      '.pxd-select--search',
+    ) as HTMLInputElement
+    searchInput.value = 'Four'
+    searchInput.dispatchEvent(new Event('input'))
+    await nextTick()
+    await nextTick()
+
+    const items = document.body.querySelectorAll<HTMLElement>('[data-list-item]')
+    expect(items).toHaveLength(1)
+    expect(items[0]?.textContent).toContain('Create "Four"')
+
+    items[0]?.click()
+    await nextTick()
+
+    expect(wrapper.vm.value).toBe('Four')
+    expect(wrapper.text()).toContain('Four')
+
+    wrapper.unmount()
+  })
+
+  it('should create from the search input with Enter and keep the option', async () => {
+    const Host = defineComponent({
+      components: { Select },
+      setup() {
+        const value = ref<string[]>([])
+        const changed = ref<string[]>()
+        return {
+          value,
+          changed,
+          options,
+          onChange: (next: string[]) => {
+            changed.value = next
+          },
+        }
+      },
+      template: `<Select v-model="value" :options="options" filterable allow-create multiple @change="onChange" />`,
+    })
+    const wrapper = mount(Host, {
+      attachTo: document.body,
+    })
+
+    await wrapper.find('[data-select]').trigger('click')
+    await flushPopover()
+
+    const searchInput = document.body.querySelector<HTMLInputElement>(
+      '.pxd-select--search',
+    ) as HTMLInputElement
+    searchInput.value = 'Four'
+    searchInput.dispatchEvent(new Event('input'))
+    await nextTick()
+    await nextTick()
+
+    searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    await nextTick()
+
+    expect(wrapper.vm.value).toEqual(['Four'])
+
+    const visible = () =>
+      document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible')
+    expect(visible()).toBe('true')
+    expect(document.body.querySelector<HTMLInputElement>('.pxd-select--search')?.value).toBe('')
+    expect(document.body.textContent).toContain('Four')
+
+    await wrapper.find('[data-select]').trigger('click')
+    await flushPopover()
+
+    expect(wrapper.vm.changed).toEqual(['Four'])
+
+    wrapper.unmount()
+  })
+
+  it('should not offer to create when the query matches an option', async () => {
+    const wrapper = mount(Select, {
+      attachTo: document.body,
+      props: {
+        options,
+        filterable: true,
+        allowCreate: true,
+      },
+    })
+
+    await wrapper.find('[data-select]').trigger('click')
+    await flushPopover()
+
+    const searchInput = document.body.querySelector<HTMLInputElement>(
+      '.pxd-select--search',
+    ) as HTMLInputElement
+    searchInput.value = 'thr'
+    searchInput.dispatchEvent(new Event('input'))
+    await nextTick()
+
+    const items = document.body.querySelectorAll<HTMLElement>('[data-list-item]')
+    expect(items).toHaveLength(1)
+    expect(items[0]?.textContent).toContain('Three')
+    expect(items[0]?.textContent).not.toContain('Create')
+
+    wrapper.unmount()
+  })
+
   it('should render the options a remote filter settles on', async () => {
     const remoteFilter = vi.fn(async (query: string) => [{ label: `Result ${query}`, value: 'r' }])
 

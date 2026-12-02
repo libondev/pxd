@@ -26,6 +26,7 @@ export interface SelectProps {
   suffixIcon?: boolean
   placeholder?: string
   filterable?: boolean
+  allowCreate?: boolean
   matchWidth?: boolean
   clearable?: boolean
   searchPlaceholder?: string
