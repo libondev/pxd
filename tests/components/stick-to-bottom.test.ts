@@ -760,4 +760,98 @@ describe('PStickToBottom', () => {
 
     wrapper.unmount()
   })
+
+  it('does not yank back when stickIfNeeded runs before the scroll event after an upward move', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics, scrollTo } = patchScrollMetrics(container, {
+      scrollHeight: 2000,
+      clientHeight: 400,
+      scrollTop: 1600,
+    })
+    await flushRaf()
+    scrollTo.mockClear()
+
+    const vm = wrapper.vm as unknown as { isAtBottom: boolean; stickIfNeeded: () => void }
+
+    // Another scroll listener (e.g. a virtualizer) observes the new scrollTop and triggers a
+    // MutationObserver / geometry callback before useStickToBottom's own scroll listener fires.
+    container.scrollTop = 1520
+    vm.stickIfNeeded()
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(container.scrollTop).toBe(1520)
+
+    // The deferred scroll event then reaches handleScroll with scrollTop unchanged.
+    container.dispatchEvent(new Event('scroll'))
+    await flushRaf()
+
+    expect(vm.isAtBottom).toBe(false)
+
+    metrics.scrollHeight = 2400
+    vm.stickIfNeeded()
+    expect(container.scrollTop).toBe(1520)
+
+    wrapper.unmount()
+  })
+
+  it('does not scroll upward or re-enter settle when scrollTop sits fractionally above integer max', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { scrollTo } = patchScrollMetrics(container, {
+      scrollHeight: 734,
+      clientHeight: 160,
+      scrollTop: 574.4,
+    })
+    await flushRaf()
+    scrollTo.mockClear()
+
+    const vm = wrapper.vm as unknown as { stickIfNeeded: () => void }
+    vm.stickIfNeeded()
+    await flushRaf()
+
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(container.scrollTop).toBe(574.4)
+
+    wrapper.unmount()
+  })
+
+  it('does not yank back when scrollTop drops after a stick before the scroll event fires', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics, scrollTo } = patchScrollMetrics(container, {
+      scrollHeight: 2000,
+      clientHeight: 400,
+      scrollTop: 1600,
+    })
+    await flushRaf()
+
+    const vm = wrapper.vm as unknown as { isAtBottom: boolean; stickIfNeeded: () => void }
+
+    metrics.scrollHeight = 2200
+    vm.stickIfNeeded()
+    expect(container.scrollTop).toBe(1800)
+    scrollTo.mockClear()
+
+    // Smooth keyboard scroll moves scrollTop upward before the scroll event fires
+    container.scrollTop = 1700
+    await flushRaf()
+
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(container.scrollTop).toBe(1700)
+
+    container.dispatchEvent(new Event('scroll'))
+    await flushRaf()
+    expect(vm.isAtBottom).toBe(false)
+
+    wrapper.unmount()
+  })
 })

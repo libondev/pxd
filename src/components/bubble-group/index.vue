@@ -129,7 +129,7 @@ function getItemStyle(start: number): CSSProperties {
 
     // `top`, not a translate: a transform above a row pins its `position: sticky` children to the
     // row's own offset instead of the scrollport.
-    style = { top: `${start}px`, contain: 'layout' }
+    style = { top: `${start}px` }
     itemStyles.set(start, style)
   }
 
@@ -212,7 +212,7 @@ defineExpose({
     ref="stickRef"
     data-bubble-group
     class="pxd-bubble-group min-h-0 h-full flex-1"
-    wrapper-class="overflow-x-hidden scrollbar-gutter-both"
+    wrapper-class="overflow-x-hidden pbe-4 scrollbar-gutter-both"
     content-class="pxd-bubble-group--content relative w-full h-(--bubble-group-height)"
     :style="contentStyle"
     :fader="props.fader"
@@ -226,7 +226,7 @@ defineExpose({
         :key="virtualItem.key"
         :ref="measureElement"
         :data-index="virtualItem.index"
-        class="pxd-bubble-group--item sibling:pbs-4 left-0 absolute w-full"
+        class="pxd-bubble-group--item left-0 absolute w-full"
         :style="getItemStyle(virtualItem.start)"
       >
         <slot name="item" :item="data[virtualItem.index]" :index="virtualItem.index" />
@@ -238,7 +238,7 @@ defineExpose({
         v-for="(item, index) in data"
         :key="getDataItemKey(item, index)"
         :data-index="index"
-        class="pxd-bubble-group--item sibling:pbs-4 w-full"
+        class="pxd-bubble-group--item w-full"
       >
         <slot name="item" :item="item" :index="index" />
       </div>
