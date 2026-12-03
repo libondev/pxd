@@ -1,6 +1,26 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vite-plus/test'
+import { defineComponent, h, reactive, ref } from 'vue'
 import Textarea from '../../src/components/textarea/index.vue'
+
+function mountAutosize(props: Record<string, unknown> = {}) {
+  const value = ref<string | number>('')
+  const options = reactive({ autosize: true, ...props })
+  const wrapper = mount(
+    defineComponent({
+      setup: () => () =>
+        h(Textarea, {
+          ...options,
+          modelValue: value.value,
+          'onUpdate:model-value': (next: string | number) => {
+            value.value = next
+          },
+        }),
+    }),
+  )
+
+  return { wrapper, value, options }
+}
 
 describe('textarea', () => {
   it('should pass required to the native field', () => {
@@ -148,6 +168,79 @@ describe('textarea', () => {
 
     expect(textarea.element.value).toBe('tes')
     expect(wrapper.emitted('update:model-value')![0]).toEqual(['tes'])
+
+    wrapper.unmount()
+  })
+  it('should grow with its content when autosize is enabled', async () => {
+    const { wrapper } = mountAutosize()
+    const textarea = wrapper.find('textarea')
+    const element = textarea.element as HTMLTextAreaElement
+    let scrollHeight = 40
+
+    Object.defineProperty(element, 'scrollHeight', {
+      configurable: true,
+      get: () => scrollHeight,
+    })
+
+    await textarea.setValue('one line')
+    await wrapper.vm.$nextTick()
+
+    expect(element.style.height).toBe('40px')
+    expect(element.style.overflowY).toBe('hidden')
+
+    scrollHeight = 100
+    await textarea.setValue('one line\ntwo lines\nthree lines')
+    await wrapper.vm.$nextTick()
+
+    expect(element.style.height).toBe('100px')
+
+    wrapper.unmount()
+  })
+  it('should apply row bounds when autosize is enabled', async () => {
+    const { wrapper } = mountAutosize({ minRows: 2, maxRows: 4 })
+    const element = wrapper.find('textarea').element as HTMLTextAreaElement
+
+    expect(element.style.minHeight).toBe('calc(2lh + var(--input-bp) * 2)')
+    expect(element.style.maxHeight).toBe('calc(4lh + var(--input-bp) * 2)')
+    expect(element.style.overflowY).toBe('auto')
+
+    wrapper.unmount()
+  })
+  it('should fall back to rows for the autosize minimum', async () => {
+    const { wrapper } = mountAutosize({ rows: 3 })
+    const element = wrapper.find('textarea').element as HTMLTextAreaElement
+
+    expect(element.style.minHeight).toBe('calc(3lh + var(--input-bp) * 2)')
+
+    wrapper.unmount()
+  })
+  it('should reserve the outside word limit padding for the autosize rows', async () => {
+    const { wrapper } = mountAutosize({
+      minRows: 2,
+      showWordLimit: true,
+      wordLimitPosition: 'outside',
+    })
+    const element = wrapper.find('textarea').element as HTMLTextAreaElement
+
+    expect(element.style.minHeight).toBe(
+      'calc(2lh + var(--input-bp) + 1.75rem)',
+    )
+
+    wrapper.unmount()
+  })
+  it('should clear autosize styles when autosize is disabled', async () => {
+    const { wrapper, options } = mountAutosize({ minRows: 2, maxRows: 4 })
+    const element = wrapper.find('textarea').element as HTMLTextAreaElement
+
+    expect(element.style.minHeight).not.toBe('')
+
+    options.autosize = false
+    await wrapper.vm.$nextTick()
+
+    expect(element.style.height).toBe('')
+    expect(element.style.minHeight).toBe('')
+    expect(element.style.maxHeight).toBe('')
+    expect(element.style.overflowY).toBe('')
 
     wrapper.unmount()
   })

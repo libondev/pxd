@@ -1,11 +1,12 @@
 <script lang="ts" setup>
 import type { TextareaEmits, TextareaProps } from './types'
-import { computed, shallowRef } from 'vue'
+import { computed, onMounted, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { useModelCommit } from '../../composables/_internal/use-model-commit.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { useWordLimit } from '../../composables/_internal/use-word-limit.js'
+import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getUniqueId } from '../../utils/helper.js'
@@ -19,11 +20,14 @@ const props = withDefaults(defineProps<TextareaProps>(), {
   modelValue: '',
   wordLimitPosition: 'inside',
   trimOverflow: false,
+  autosize: false,
 })
 
 const emits = defineEmits<TextareaEmits>()
 
 const uniqueId = getUniqueId()
+
+let lastAutosizeWidth = 0
 
 const isComposing = shallowRef(false)
 const textareaRef = shallowRef<HTMLTextAreaElement>()
@@ -124,6 +128,55 @@ useAgentNode({
   },
 })
 
+useResizeObserver(
+  () => (props.autosize ? textareaRef.value : null),
+  () => {
+    const el = textareaRef.value
+
+    if (!el || el.clientWidth === lastAutosizeWidth) {
+      return
+    }
+
+    lastAutosizeWidth = el.clientWidth
+    syncHeight()
+  },
+)
+
+function syncHeight() {
+  const el = textareaRef.value
+
+  if (!el) {
+    return
+  }
+
+  if (!props.autosize) {
+    el.style.height = ''
+    el.style.minHeight = ''
+    el.style.maxHeight = ''
+    el.style.overflowY = ''
+    return
+  }
+
+  const padding =
+    isWordLimitShown.value && isWordLimitOutside.value
+      ? 'var(--input-bp) + 1.75rem'
+      : 'var(--input-bp) * 2'
+  const minRows = props.minRows ?? (props.rows == null ? undefined : Number(props.rows))
+
+  el.style.minHeight =
+    minRows != null && Number.isFinite(minRows) ? `calc(${minRows}lh + ${padding})` : ''
+  el.style.maxHeight = props.maxRows != null ? `calc(${props.maxRows}lh + ${padding})` : ''
+  el.style.overflowY = props.maxRows != null ? 'auto' : 'hidden'
+  el.style.height = 'auto'
+  el.style.height = `${el.scrollHeight}px`
+}
+
+function onInputHeight() {
+  if (isComposing.value) {
+    syncHeight()
+  }
+}
+
 function onInputFocus(event: FocusEvent) {
   emits('focus', event)
 }
@@ -162,6 +215,22 @@ function onCompositionEnd(event: CompositionEvent) {
     modelValue.value = textareaValue
   }
 }
+
+watch(
+  [
+    modelValue,
+    nativeTextareaClasses,
+    controlSize,
+    () => props.autosize,
+    () => props.minRows,
+    () => props.maxRows,
+    () => props.rows,
+  ],
+  () => syncHeight(),
+  { flush: 'post' },
+)
+
+onMounted(syncHeight)
 </script>
 
 <template>
@@ -187,6 +256,7 @@ function onCompositionEnd(event: CompositionEvent) {
       :minlength="minLength"
       :maxlength="nativeMaxLength"
       :placeholder="placeholder"
+      @input="onInputHeight"
       @change="onInputChange"
       @focus="onInputFocus"
       @blur="onInputBlur"

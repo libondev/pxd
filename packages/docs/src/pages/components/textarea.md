@@ -1,107 +1,42 @@
-# Textarea
+# Use PXD
 
-Retrieve multi-line user input.
+You are a coding agent. `agent-install.md` set PXD up in a project; this guide is what comes after — how to find out what the library does, and how to write code against it. Read a component's page before you use that component: its props, slots, events and exposed methods are stated there and nowhere else, and a prop name you guessed is a broken build.
 
-## Default
+## The two URLs
 
-```vue demo
-<template>
-  <PTextarea
-    rows="4"
-    placeholder="Please enter your text here..."
-  />
-</template>
-```
+The documentation is served as raw Markdown, one file per page, so nothing you fetch carries the site around it:
 
-## Disabled
+- `__SITE_URL__/llms.txt` — the index: every guide, component and composable page, one line each, small enough to read in full.
+- Any page URL with `.md` appended — that page alone. Components are `/components/<name>.md`, composables `/composables/<name>.md`.
 
-```vue demo
-<template>
-  <PTextarea
-    disabled
-    rows="4"
-    placeholder="Please enter your text here..."
-  />
-</template>
-```
+The rendered page answers at the same URL without the `.md`. Do not read it: it carries the same text wrapped in the site's layout, navigation and hydration payload.
 
-## Invalid
+## Find the page
 
-```vue demo
-<script setup>
-import { ref } from 'vue'
+Fetch `llms.txt`, then follow only the links you need. A component's file name is its own name without the `P` prefix, kebab-cased: `<PDatePicker>` is `/components/date-picker.md`, `<PApprovalCard>` is `/components/approval-card.md`, `<PInput>` is `/components/input.md`. Composables keep theirs: `useMessage` is `/composables/use-message.md`.
 
-const value = ref(
-  'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.',
-)
-</script>
+Three entries in the index — the home page, the component overview and the icon guide — point at rendered pages, because they are built from `.vue` files and have no Markdown source. Nothing you need for writing code is on them.
 
-<template>
-  <PStack gap="12" direction="vertical">
-    <PTextarea v-model="value" size="xs" invalid />
-    <PTextarea v-model="value" size="sm" invalid />
-    <PTextarea v-model="value" size="md" invalid />
-    <PTextarea v-model="value" size="lg" invalid />
-  </PStack>
-</template>
-```
+## Read the page
 
-## Word Limit
+A component page opens with what the component is for, then `vue demo` blocks in the order the page wants you to meet them. Each block is real, runnable code with its template — copy it and adjust it rather than re-deriving the markup. The tables come last and they are the contract:
 
-```vue demo
-<script setup>
-import { ref } from 'vue'
+- `## Props` — name, type, default, meaning. Take the name exactly as it is written, kebab-case included.
+- `## Slots` and `## Events` — what the component offers outward. Events are kebab-case, so an `update:model-value` entry is `@update:model-value` in a template.
+- `## Methods` — what a `ref` on the component exposes.
+- A table named after a sub-component (`## ButtonGroup Props`) belongs to `<PButtonGroup>`: the page documents a family, not a single tag.
 
-const insideValue = ref('Hello')
-const outsideValue = ref('Hello')
-</script>
+Composable pages have their own shape: `## Exports` for the signatures, `## Types` for the types those signatures mention, `## Params` for the options.
 
-<template>
-  <PStack direction="vertical">
-    <PTextarea
-      v-model="insideValue"
-      rows="4"
-      max-length="100"
-      show-word-limit
-      placeholder="Word limit inside"
-    />
-    <PTextarea
-      v-model="outsideValue"
-      rows="4"
-      max-length="100"
-      show-word-limit
-      word-limit-position="outside"
-      placeholder="Word limit outside"
-    />
-  </PStack>
-</template>
-```
+## What no single page tells you
 
-## Props
+- **`useMessage()` or `useLoadingBar()` on their own show nothing.** Each dispatches to a component that has to be mounted, and only to the one whose `group` matches the call's `group` — both sides default to `default`: `<PMessage group="..." />` and `<PLoadingBar group="..." />`.
+- **Theming is the `.dark` class on `<html>`**, flipped by `<PThemeSwitcher />` or `useColorScheme()`, which stores `'dark'`, `'light'` or `'auto'` (`auto` follows the OS) under the `fe.system.color-scheme` key in `localStorage`. Scale, locale and overlay motion go through `<PConfigProvider>`: `size` is `sm`, `md` or `lg` and is inherited by every descendant, `locale` takes one of `pxd/locales/*` and merges a partial object over `enUS`, `enter-motion` and `leave-motion` switch overlay transitions off.
+- **Durations come from the `--duration` custom property** (0.2s by default), which drops to `0` on its own under `prefers-reduced-motion`. Set it to `0` for a build that never animates.
+- **Popovers become bottom sheets on small screens**, so lay out against that rather than against a panel floating next to its trigger.
+- **The bridge is opt-in and separate from the components.** `createAgent()` from `pxd/agent` exposes `snapshot`, `act` and `query` over the components that declare themselves, so a model can drive the page without reading the DOM. A component is reachable only once it is wired; the guide lists which ones are. Read `/guide/agent.md` before promising an agent can do something in this app.
+- **Entry points.** Components resolve from templates through the resolver; composables, locales and utils come from `pxd/composables/*`, `pxd/locales/*` and `pxd/utils/*`; the agent bridge comes from `pxd/agent`; anything else named is imported from `pxd`.
 
-| Name | Type | Default | Description |
-| --- | --- | --- | --- |
-| rows | `string \| number` | - | Visible height in text rows |
-| cols | `string \| number` | - | Visible width in characters |
-| size | `'xs' \| 'sm' \| 'md' \| 'lg'` | - | Font size, falls back to the `ConfigProvider` size |
-| invalid | `boolean` | - | Show the invalid border and focus ring, also applied when the word limit is exceeded |
-| readonly | `boolean` | - | Native `readonly` attribute, the value stays selectable |
-| disabled | `boolean` | - | Native `disabled` attribute, blocks editing and focus |
-| required | `boolean` | - | Native `required` attribute, the browser asks for a value before the form submits |
-| autofocus | `boolean` | - | Focus the field as soon as it is mounted |
-| min-length | `number \| string` | - | Native `minlength` attribute, validated by the browser |
-| max-length | `number \| string` | - | Native `maxlength`, lifted while composing and shown by the word limit |
-| trim-overflow | `boolean` | `false` | Trim overflow value after composition ends when `max-length` is set. |
-| model-value | `string \| number \| null` | `` | Bound value, emitted on every keystroke |
-| placeholder | `string` | - | Placeholder text shown while the value is empty |
-| show-word-limit | `boolean \| string` | - | Show the character counter, `count / max` when `max-length` is set |
-| word-limit-position | `'inside' \| 'outside'` | `inside` | Place the counter inside the field or below it |
+## When the pages and the installed version disagree
 
-## Events
-
-| Name | Type | Description |
-| --- | --- | --- |
-| update:model-value | `(value: string \| number) => void` | Emitted on every keystroke that changes the text. |
-| change | `(value: string \| number, details: ChangeDetails<TextareaChangeReason>) => void` | Emitted when the field is committed, as the browser fires its native `change` event. |
-| focus | `(event: FocusEvent) => void` | Emitted when the textarea gains focus. |
-| blur | `(event: FocusEvent) => void` | Emitted when the textarea loses focus. |
+The site documents the latest release, the project may pin an older one. If a prop you read about is not there, the installed types are the truth: `node_modules/pxd/dist/components/<name>/index.d.vue.ts`, or the matching file under `node_modules/pxd/dist/composables/`.

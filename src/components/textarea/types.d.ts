@@ -7,6 +7,9 @@ export interface TextareaProps {
   id?: string
   rows?: string | number
   cols?: string | number
+  autosize?: boolean
+  minRows?: number
+  maxRows?: number
   size?: ComponentSizeWithXs
   invalid?: boolean
   readonly?: boolean
