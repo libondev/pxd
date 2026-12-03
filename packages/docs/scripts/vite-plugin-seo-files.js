@@ -192,7 +192,7 @@ function renderLlms(pages, agentGuides) {
 
 PXD is a universal Vue component library: one codebase for Vue 2.7+ and Vue 3.2+, with no \`vue-demi\` and no duplicated source. Theming is plain CSS variables behind a \`.dark\` class, popovers become bottom sheets on small screens, and every animation can be turned off with \`--duration: 0\`.
 
-Every documented page is also served as raw Markdown: take its URL and append \`.md\`. Fetch the page you are about to write code against rather than the whole library.
+Every page with a Markdown source is also served as raw Markdown: take its URL and append \`.md\`. Three pages are built from \`.vue\` files and answer as HTML only — the home page, \`/guide/components\` and \`/guide/icons\`. Fetch the page you are about to write code against rather than the whole library.
 
 ${sections}
 `
