@@ -375,10 +375,10 @@ onUnmounted(() => {
 
         <div
           v-if="copyBtn !== 'hidden' && !hasHeader"
-          class="end-3.5 top-2 max-sm:opacity-100 absolute focus-within:opacity-100 motion-safe:transition-opacity"
+          class="end-3.5 top-1.75 max-sm:opacity-100 absolute focus-within:opacity-100 motion-safe:transition-opacity"
           :class="{ 'opacity-0 group-hover/code-block:opacity-100': copyBtn === 'hover' }"
         >
-          <PCopyButton size="sm" variant="ghost" :content="content" @copy="onCopy" />
+          <PCopyButton size="xs" variant="ghost" :content="content" @copy="onCopy" />
         </div>
       </div>
 
