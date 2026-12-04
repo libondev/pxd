@@ -4,6 +4,8 @@ export interface PageNumberProps {
   /** page */
   modelValue?: number
   pageSize?: number
+  /** Total pages, used instead of deriving them from `total` and `pageSize`. */
+  pageCount?: number
   size?: ComponentSize
   total?: number
   disabled?: boolean

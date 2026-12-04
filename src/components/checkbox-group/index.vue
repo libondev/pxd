@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { CheckboxGroupEmits, CheckboxGroupProps } from './types'
+import type { CheckboxGroupChangeValue, CheckboxGroupEmits, CheckboxGroupProps } from './types'
 import { optionItems } from '../../agent/items.js'
 import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
@@ -43,17 +43,49 @@ useAgentNode({
   items: () => optionItems(props.options, props.modelValue),
   state: () => ({ value: props.modelValue ?? [] }),
   actions: {
-    setValue: (value) => {
-      const details = cancelableChangeDetailsFor({ reason: 'api' })
-
-      notify(value, details)
-
-      if (!details.canceled) {
-        emits('update:model-value', value)
-      }
-    },
+    setValue,
   },
 })
+
+function setValue(value: CheckboxGroupChangeValue) {
+  const details = cancelableChangeDetailsFor({ reason: 'api' })
+
+  notify(value, details)
+
+  if (!details.canceled) {
+    emits('update:model-value', value)
+  }
+}
+
+function selectAll(): void {
+  if (isDisabled.value) {
+    return
+  }
+
+  const current = props.modelValue ?? []
+  const selected = new Set(current)
+  const next = [...current]
+
+  for (const option of props.options) {
+    if (!option.disabled && !selected.has(option.value)) {
+      selected.add(option.value)
+      next.push(option.value)
+    }
+  }
+
+  if (next.length === current.length) {
+    return
+  }
+
+  setValue(next)
+}
+
+function isAllSelected(): boolean {
+  const enabled = props.options.filter((option) => !option.disabled)
+  const current = props.modelValue ?? []
+
+  return enabled.length > 0 && enabled.every((option) => current.includes(option.value))
+}
 
 provideCheckboxGroupContext({
   props,
@@ -61,6 +93,14 @@ provideCheckboxGroupContext({
   get disabled() {
     return isDisabled.value
   },
+  get readonly() {
+    return props.readonly
+  },
+})
+
+defineExpose({
+  selectAll,
+  isAllSelected,
 })
 </script>
 
@@ -74,6 +114,7 @@ provideCheckboxGroupContext({
     :id="controlId"
     :aria-invalid="isInvalid || undefined"
     :aria-disabled="isDisabled || undefined"
+    :aria-readonly="readonly || undefined"
     :aria-required="isRequired || undefined"
     :aria-describedby="describedBy || undefined"
     :aria-labelledby="labelId || undefined"

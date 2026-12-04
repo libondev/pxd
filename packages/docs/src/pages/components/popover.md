@@ -549,7 +549,8 @@ const content = 'The button is the trigger, without a wrapper element.'
 | content-class | `string \| any[] \| object` | - | Class bound to the Popover content |
 | toggle-on-trigger | `boolean` | `true` | Hide the Popover when the trigger is activated again |
 | initial-focus | `string \| boolean` | `false` | Focus the first tabbable element on open, or the one matching a selector |
-| return-focus-on-deactivate | `boolean` | `true` | Return focus to the trigger when the Popover closes |
+| trap-focus | `boolean` | `undefined` | Keep Tab / Shift+Tab cycling inside the panel while open; defaults to `true` for `click` triggers and whenever `initial-focus` is set |
+| return-focus | `boolean` | `true` | Return focus to the pre-open element (or trigger) when the Popover closes in place |
 | close-on-invisible | `boolean` | `true` | Hide the Popover when the trigger is clipped or scrolled out of view |
 | close-on-outside-click | `boolean` | `true` | Close the Popover when the pointer is pressed outside of it and its trigger |
 | close-on-press-escape | `boolean` | `true` | Close the Popover when pressing `Escape` |

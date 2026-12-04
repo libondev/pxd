@@ -6,6 +6,7 @@ export interface CheckboxGroupContext {
   props: CheckboxGroupProps
   emits: EmitFn<CheckboxGroupEmits>
   disabled?: boolean
+  readonly?: boolean
 }
 
 export const [provideCheckboxGroupContext, useCheckboxGroupContext] =

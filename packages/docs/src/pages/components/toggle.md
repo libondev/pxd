@@ -180,6 +180,7 @@ const customValue = ref(false)
 | size | `'sm' \| 'md' \| 'lg'` | - | Track size of the switch, falls back to the config provider size |
 | loading | `boolean` | - | Show a spinner in the handle and ignore user input |
 | disabled | `boolean` | - | Disable the switch and dim the handle |
+| readonly | `boolean` | - | Keep the switch focusable and submitted, but block user changes |
 | model-value | `boolean \| number \| string \| undefined` | - | Current value, checked against `active-value` |
 | active-value | `boolean \| number \| string \| undefined` | `true` | Value emitted when the switch is turned on |
 | inactive-value | `boolean \| number \| string \| undefined` | `false` | Value emitted when the switch is turned off |

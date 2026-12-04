@@ -62,6 +62,30 @@ describe('switch-item', () => {
     wrapper.unmount()
   })
 
+  it('should keep every item read-only when the group is read-only', async () => {
+    const wrapper = mount(Switch, {
+      props: {
+        modelValue: '1',
+        readonly: true,
+        options,
+      },
+    })
+
+    const items = wrapper.findAllComponents(SwitchItem)
+
+    expect(wrapper.find('[role="radiogroup"]').attributes('aria-readonly')).toBe('true')
+    expect(items[0]!.find('input').attributes('aria-readonly')).toBe('true')
+    expect(items[0]!.attributes('data-readonly')).toBe('true')
+
+    await items[1]!.find('input').setValue(true)
+    await items[1]!.find('input').trigger('keydown', { key: 'ArrowDown' })
+    await items[1]!.find('.pxd-switch-item--label').trigger('focusin')
+
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
   it('should disable a single item via options', () => {
     const wrapper = mount(Switch, {
       props: {

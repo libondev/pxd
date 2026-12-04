@@ -130,7 +130,7 @@ watch(popoverVisible, async (visible) => {
         :options="options"
         :multiple="multiple"
         :virtual="virtual"
-        class="max-h-68 rounded-inherit"
+        class="max-h-68 overflow-auto"
         @update:model-value="onListModelUpdate"
       >
         <template v-if="$slots.item" #item="itemSlotProps">

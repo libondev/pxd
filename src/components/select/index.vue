@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { ListKeyboardMap } from '../../composables/_internal/use-list-keyboard-controller'
 import type { ListModelValue, ListOption } from '../list/types'
-import type { SelectEmits, SelectProps } from './types'
+import type { SelectChangeReason, SelectEmits, SelectProps } from './types'
 import type { ClassValue } from 'cn'
 import type { ComponentPublicInstance } from 'vue'
 import ChevronDownIcon from '@gdsicon/vue/chevron-down'
@@ -17,6 +17,7 @@ import { useListKeyboardController } from '../../composables/_internal/use-list-
 import { useListSearch } from '../../composables/_internal/use-list-search.js'
 import { useListSelection } from '../../composables/_internal/use-list-selection.js'
 import {
+  isListOptionGroup,
   resolveOptionByValue,
   useSelectedListItems,
 } from '../../composables/_internal/use-selected-list-item.js'
@@ -24,6 +25,7 @@ import { POPOVER_PANEL_CLASS } from '../../constants/popover-panel.js'
 import { SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getElement } from '../../utils/dom.js'
+import { toArray } from '../../utils/format.js'
 import { getUniqueId } from '../../utils/helper.js'
 import { isNil } from '../../utils/is.js'
 import PButton from '../button/index.vue'
@@ -61,6 +63,7 @@ const DEFAULT_KEYMAP: ListKeyboardMap = {
 }
 // While the panel is open and focus still sits on the trigger, only navigation is forwarded.
 const NAVIGATION_KEYS = new Set(['ArrowUp', 'ArrowDown', 'Home', 'End', 'PageUp', 'PageDown'])
+let changeReason: SelectChangeReason = 'item-press'
 
 const popoverVisible = shallowRef(false)
 const buttonRef = shallowRef<ComponentPublicInstance>()
@@ -154,7 +157,7 @@ const {
   modelValue: () => props.modelValue,
   multiple: () => props.multiple,
   onUpdateModelValue: (value) => emits('update:model-value', value),
-  onChange: (value) => notify(value, changeDetailsFor({ reason: 'item-press' })),
+  onChange: (value) => notify(value, changeDetailsFor({ reason: changeReason })),
   onClear: (value) => notify(value, changeDetailsFor({ reason: 'cleared' })),
 })
 const { onKeydown } = useListKeyboardController({
@@ -287,6 +290,40 @@ function onListUpdate(next: ListModelValue) {
   }
 }
 
+function selectAll(): void {
+  if (!props.multiple || isDisabled.value) {
+    return
+  }
+
+  const source = popoverVisible.value ? selected.value : props.modelValue
+  const current = [...new Set(toArray(source))] as ListOption['value'][]
+  const next = [...current]
+  const seen = new Set(current)
+
+  for (const entry of listOptions.value) {
+    const entries = isListOptionGroup(entry) ? entry.options : [entry]
+
+    for (const option of entries) {
+      if (!option.disabled && !seen.has(option.value)) {
+        seen.add(option.value)
+        next.push(option.value)
+      }
+    }
+  }
+
+  if (next.length === current.length) {
+    return
+  }
+
+  changeReason = 'api'
+  try {
+    apply(next)
+    commit()
+  } finally {
+    changeReason = 'item-press'
+  }
+}
+
 watch(popoverVisible, async (visible) => {
   if (!visible) {
     filterKeyword.value = ''
@@ -308,6 +345,10 @@ watch(popoverVisible, async (visible) => {
 watch(displayOptions, async () => {
   await nextTick()
   listRef.value?.setFirstAsActive()
+})
+
+defineExpose({
+  selectAll,
 })
 </script>
 

@@ -51,6 +51,7 @@ useAgentNode({
     value: modelValue.value,
     checked: modelValue.value === props.activeValue,
     disabled: isDisabled.value,
+    readonly: props.readonly ?? false,
   }),
   actions: {
     setValue: async (value) => {
@@ -71,6 +72,12 @@ useAgentNode({
   },
 })
 
+function onInputClick(event: MouseEvent) {
+  if (props.readonly) {
+    event.preventDefault()
+  }
+}
+
 async function onCheckboxChange(e: Event) {
   if (props.loading) {
     return
@@ -78,6 +85,11 @@ async function onCheckboxChange(e: Event) {
 
   const input = e.target as HTMLInputElement
   const rawValue = input.checked
+
+  if (props.readonly) {
+    input.checked = isChecked.value
+    return
+  }
 
   if (typeof props.beforeChange === 'function') {
     input.checked = !rawValue
@@ -97,8 +109,9 @@ async function onCheckboxChange(e: Event) {
 <template>
   <label
     data-toggle
+    :data-readonly="readonly"
     :for="uniqueId"
-    class="pxd-toggle group/toggle relative inline-flex cursor-pointer touch-manipulation items-center select-none"
+    class="pxd-toggle group/toggle relative inline-flex cursor-pointer touch-manipulation items-center select-none data-[readonly=true]:cursor-default"
     v-bind="$attrs"
   >
     <input
@@ -108,9 +121,11 @@ async function onCheckboxChange(e: Event) {
       :disabled="isDisabled"
       :checked="isChecked"
       :aria-checked="isChecked"
+      :aria-readonly="readonly || undefined"
       :aria-label="isChecked ? activeLabel : inactiveLabel"
       class="pxd-toggle--input peer visually-hidden"
       @change.prevent="onCheckboxChange"
+      @click="onInputClick"
     />
 
     <span

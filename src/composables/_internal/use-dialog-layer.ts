@@ -1,7 +1,8 @@
+import type { Awaitable } from '../../types/shared/utils'
 import type { ComponentPublicInstance, MaybeRefOrGetter } from 'vue'
-import { nextTick, onMounted, onScopeDispose, shallowRef, toValue, watch } from 'vue'
-import { FOCUSABLE_SELECTOR } from '../../constants/focus.js'
+import { onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { isTruthyProp } from '../../utils/format.js'
+import { useFocusScope } from './use-focus-scope.js'
 import { useOverlayManager } from './use-overlay-manager.js'
 import { getDialogLevel, pushTopLayer, removeTopLayer } from './use-top-layer.js'
 
@@ -12,6 +13,7 @@ interface DialogLayerOptions {
   visible: MaybeRefOrGetter<boolean>
   loading?: MaybeRefOrGetter<boolean | undefined>
   initialFocus?: MaybeRefOrGetter<string | boolean | undefined>
+  beforeClose?: (reason: OverlayCloseReason) => Awaitable<boolean>
   closeOnPressEscape?: MaybeRefOrGetter<boolean | undefined>
   closeOnOutsideClick?: MaybeRefOrGetter<boolean | undefined>
   onClose: (reason: OverlayCloseReason, event?: Event) => boolean | void
@@ -23,19 +25,56 @@ export function useDialogLayer(options: DialogLayerOptions) {
   const dialogRef = shallowRef<HTMLDialogElement>()
   const isClosing = shallowRef(false)
 
-  let startSentinel: HTMLDivElement | undefined
-  let endSentinel: HTMLDivElement | undefined
+  let pendingClose: Promise<boolean> | null = null
 
   function setDialogRef(element: Element | ComponentPublicInstance | null) {
     dialogRef.value = (element as HTMLDialogElement | null) ?? undefined
   }
 
-  function closeIfAllowed(reason: OverlayCloseReason, event?: Event) {
+  function finishClose(reason: OverlayCloseReason, event?: Event): boolean {
+    const closed = event === undefined ? options.onClose(reason) : options.onClose(reason, event)
+
+    return closed !== false
+  }
+
+  function closeIfAllowed(reason: OverlayCloseReason, event?: Event): boolean | Promise<boolean> {
     if (isTruthyProp(toValue(options.loading))) {
       return false
     }
 
-    return event === undefined ? options.onClose(reason) : options.onClose(reason, event)
+    if (pendingClose) {
+      return pendingClose
+    }
+
+    if (typeof options.beforeClose === 'function') {
+      let result: Awaitable<boolean>
+
+      try {
+        result = options.beforeClose(reason)
+      } catch {
+        return false
+      }
+
+      if (result && typeof (result as PromiseLike<boolean>).then === 'function') {
+        const promise = Promise.resolve(result)
+          .then((allowed) => (allowed ? finishClose(reason, event) : false))
+          .catch(() => false)
+          .finally(() => {
+            if (pendingClose === promise) {
+              pendingClose = null
+            }
+          })
+
+        pendingClose = promise
+        return promise
+      }
+
+      if (!result) {
+        return false
+      }
+    }
+
+    return finishClose(reason, event)
   }
 
   useOverlayManager({
@@ -51,37 +90,32 @@ export function useDialogLayer(options: DialogLayerOptions) {
         return true
       }
 
-      closeIfAllowed('escape-key')
+      void closeIfAllowed('escape-key')
 
       return true
     },
   })
 
+  // Native `<dialog>` already restores focus on `close()`, so the scope only owns initial focus
+  // and Tab/Shift+Tab trapping while visible.
+  useFocusScope(dialogRef, {
+    enabled: () => Boolean(toValue(options.visible)),
+    trap: true,
+    initialFocus: options.initialFocus,
+    returnFocus: false,
+  })
+
   function showDialog() {
     const dialog = dialogRef.value
 
-    if (!dialog) {
+    if (!dialog || dialog.open) {
       return
     }
 
-    const wasOpen = dialog.open
-
-    if (!wasOpen) {
-      dialog.showModal()
-      // Anything that has to paint above the dialog (toasts) must live inside it: the top layer
-      // paints above every `z-index` on the page.
-      pushTopLayer(dialog)
-    }
-
-    void nextTick(() => {
-      if (!wasOpen) {
-        focusInitialElement()
-      }
-
-      // The trap only exists once the dialog is open: `showModal()` focuses the first tabbable
-      // element, and a sentinel sitting there would steal the initial focus.
-      mountSentinels()
-    })
+    dialog.showModal()
+    // Anything that has to paint above the dialog (toasts) must live inside it: the top layer
+    // paints above every `z-index` on the page.
+    pushTopLayer(dialog)
   }
 
   function closeDialog() {
@@ -92,72 +126,12 @@ export function useDialogLayer(options: DialogLayerOptions) {
     }
   }
 
-  function focusInitialElement() {
-    const dialog = dialogRef.value
-    const initialFocus = toValue(options.initialFocus)
-
-    if (!dialog || !isTruthyProp(initialFocus)) {
-      return
-    }
-
-    const selector = typeof initialFocus === 'string' ? initialFocus : FOCUSABLE_SELECTOR
-
-    ;(dialog.querySelector<HTMLElement>(selector) ?? dialog).focus({ preventScroll: true })
-  }
-
-  function createSentinel(side: 'start' | 'end') {
-    const sentinel = document.createElement('div')
-
-    sentinel.tabIndex = 0
-    sentinel.className = 'pxd-dialog--sentinel fixed opacity-0 pointer-events-none'
-    sentinel.dataset.dialogSentinel = side
-    sentinel.setAttribute('aria-hidden', 'true')
-    sentinel.addEventListener('focus', () => onSentinelFocus(side))
-
-    return sentinel
-  }
-
-  function mountSentinels() {
-    const dialog = dialogRef.value
-
-    if (!dialog || startSentinel || !dialog.open) {
-      return
-    }
-
-    startSentinel = createSentinel('start')
-    endSentinel = createSentinel('end')
-    dialog.prepend(startSentinel)
-    dialog.append(endSentinel)
-  }
-
-  function removeSentinels() {
-    startSentinel?.remove()
-    endSentinel?.remove()
-    startSentinel = undefined
-    endSentinel = undefined
-  }
-
-  function onSentinelFocus(side: 'start' | 'end') {
-    const dialog = dialogRef.value
-
-    if (!dialog) {
-      return
-    }
-
-    const focusable = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(
-      (element) => !element.hasAttribute('data-dialog-sentinel') && isShown(element),
-    )
-    const target = side === 'start' ? focusable.at(-1) : focusable[0]
-
-    ;(target ?? dialog).focus({ preventScroll: true })
-  }
-
   function onCancel(ev: Event) {
     // Back gestures and other native close requests take the same guarded path as Escape.
     ev.preventDefault()
 
     if (toValue(options.closeOnPressEscape)) {
-      closeIfAllowed('escape-key', ev)
+      void closeIfAllowed('escape-key', ev)
     }
   }
 
@@ -175,18 +149,31 @@ export function useDialogLayer(options: DialogLayerOptions) {
       return
     }
 
-    // A programmatic `dialog.close()` has no cancelable event. If the close is not allowed, the
-    // only way back is to open the dialog again; the paths that do expose an event are intercepted
+    // A programmatic `dialog.close()` has no cancelable event. If the close is rejected, the only
+    // way back is to open the dialog again; the paths that do expose an event are intercepted
     // before they get here.
-    if (closeIfAllowed('close-press') === false) {
-      showDialog()
+    const settle = (allowed: boolean) => {
+      if (!allowed) {
+        if (toValue(options.visible)) {
+          showDialog()
+        }
 
+        return
+      }
+
+      if (dialog) {
+        removeTopLayer(dialog)
+      }
+    }
+
+    const result = closeIfAllowed('close-press')
+
+    if (typeof result === 'boolean') {
+      settle(result)
       return
     }
 
-    if (dialog) {
-      removeTopLayer(dialog)
-    }
+    void result.then(settle)
   }
 
   function onDialogSubmit(ev: SubmitEvent) {
@@ -209,7 +196,7 @@ export function useDialogLayer(options: DialogLayerOptions) {
     // The submit is cancelable, so the dialog can stay open instead of closing under the leave
     // transition and, when the close is refused, leaving the bound value behind.
     ev.preventDefault()
-    closeIfAllowed('close-press', ev)
+    void closeIfAllowed('close-press', ev)
   }
 
   function onDialogPointerDown(ev: PointerEvent) {
@@ -226,7 +213,7 @@ export function useDialogLayer(options: DialogLayerOptions) {
     options.onOutsidePress?.(ev)
 
     if (toValue(options.closeOnOutsideClick)) {
-      closeIfAllowed('outside-press', ev)
+      void closeIfAllowed('outside-press', ev)
     }
   }
 
@@ -235,32 +222,25 @@ export function useDialogLayer(options: DialogLayerOptions) {
     closeDialog()
   }
 
-  watch(dialogRef, (dialog) => {
-    if (dialog && toValue(options.visible)) {
-      showDialog()
-    }
-  })
-
   watch(
-    () => toValue(options.visible),
-    (visible) => {
+    [dialogRef, () => Boolean(toValue(options.visible))],
+    ([dialog, visible], previous) => {
       if (visible) {
         isClosing.value = false
-        showDialog()
+
+        if (dialog) {
+          showDialog()
+        }
 
         return
       }
 
-      isClosing.value = true
-      removeSentinels()
+      if (previous?.[1]) {
+        isClosing.value = true
+      }
     },
+    { immediate: true },
   )
-
-  onMounted(() => {
-    if (toValue(options.visible)) {
-      showDialog()
-    }
-  })
 
   onScopeDispose(() => {
     const dialog = dialogRef.value
@@ -281,16 +261,4 @@ export function useDialogLayer(options: DialogLayerOptions) {
     onDialogSubmit,
     onAfterLeave,
   }
-}
-
-function isShown(element: HTMLElement) {
-  const view = element as HTMLElement & { checkVisibility?: () => boolean }
-
-  if (typeof view.checkVisibility === 'function') {
-    return view.checkVisibility()
-  }
-
-  const style = getComputedStyle(element)
-
-  return style.display !== 'none' && style.visibility !== 'hidden'
 }

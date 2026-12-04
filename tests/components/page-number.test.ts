@@ -36,6 +36,105 @@ describe('page-number', () => {
     wrapper.unmount()
   })
 
+  it('renders pages from pageCount without total', () => {
+    const wrapper = mount(PageNumber, {
+      props: {
+        pageCount: 3,
+      },
+    })
+
+    expect(wrapper.findAll('.pxd-page-number--item')).toHaveLength(3)
+    expect(wrapper.find('[aria-label="Page 3"]').exists()).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('prefers pageCount over total and pageSize', () => {
+    const wrapper = mount(PageNumber, {
+      props: {
+        pageCount: 3,
+        total: 1000,
+        pageSize: 10,
+      },
+    })
+
+    expect(wrapper.findAll('.pxd-page-number--item')).toHaveLength(3)
+    expect(wrapper.find('[aria-label="Page 4"]').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('clamps an out-of-range modelValue to the last page', async () => {
+    const wrapper = mount(PageNumber, {
+      props: {
+        modelValue: 20,
+        total: 100,
+        pageSize: 10,
+      },
+    })
+
+    expect(wrapper.find('[aria-current="page"]').text()).toBe('10')
+    expect(wrapper.find('[aria-label="Page 20"]').exists()).toBe(false)
+    expect(wrapper.find('[aria-label="Next page"]').attributes('disabled')).toBeDefined()
+
+    await wrapper.find('[aria-label="Previous page"]').trigger('click')
+
+    expect(wrapper.emitted('update:model-value')).toEqual([[9]])
+
+    wrapper.unmount()
+  })
+
+  it('corrects the page when the page count shrinks', async () => {
+    const wrapper = mount(PageNumber, {
+      props: {
+        modelValue: 15,
+        total: 200,
+        pageSize: 10,
+      },
+    })
+
+    await wrapper.setProps({ total: 20 })
+
+    expect(wrapper.emitted('update:model-value')).toEqual([[2]])
+
+    wrapper.unmount()
+  })
+
+  it('keeps a one-page gap as a page instead of an ellipsis', () => {
+    const wrapper = mount(PageNumber, {
+      props: {
+        modelValue: 5,
+        pageCount: 8,
+      },
+    })
+
+    expect(wrapper.find('[aria-label="Page 7"]').exists()).toBe(true)
+    expect(wrapper.findAll('.pxd-page-number--ellipsis')).toHaveLength(1)
+
+    wrapper.unmount()
+  })
+
+  it('slides the page window at the start and end', async () => {
+    const wrapper = mount(PageNumber, {
+      props: {
+        modelValue: 1,
+        pageCount: 20,
+      },
+    })
+
+    expect(wrapper.findAll('.pxd-page-number--item')).toHaveLength(6)
+    expect(wrapper.find('[aria-label="Page 5"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Page 20"]').exists()).toBe(true)
+
+    await wrapper.setProps({ modelValue: 20 })
+
+    expect(wrapper.find('[aria-label="Page 1"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Page 16"]').exists()).toBe(true)
+    expect(wrapper.find('[aria-label="Page 20"]').exists()).toBe(true)
+
+    wrapper.unmount()
+  })
+
   it('emits the selected page', async () => {
     const wrapper = mount(PageNumber, {
       props: {

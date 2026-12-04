@@ -28,6 +28,28 @@ describe('radio', () => {
     wrapper.unmount()
   })
 
+  it('should ignore user changes when readonly', async () => {
+    const wrapper = mount(Radio, {
+      props: {
+        value: 'option1',
+        modelValue: 'option2',
+        readonly: true,
+      },
+    })
+
+    const input = wrapper.find('input')
+
+    expect(input.attributes('aria-readonly')).toBe('true')
+    expect(wrapper.find('[data-radio]').attributes('data-readonly')).toBe('true')
+
+    await input.setValue(true)
+
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+    expect((input.element as HTMLInputElement).checked).toBe(false)
+
+    wrapper.unmount()
+  })
+
   it('should be disabled when disabled prop is true', () => {
     const wrapper = mount(Radio, {
       props: {

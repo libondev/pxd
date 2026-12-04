@@ -31,10 +31,8 @@ describe('useDialogLayer', () => {
       useDialogLayer({ visible: false, loading: true, onClose }),
     )
 
-    closeIfAllowed('close-press')
-
-    expect(onClose).not.toHaveBeenCalled()
     expect(closeIfAllowed('close-press')).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
 
     unmount()
   })
@@ -110,7 +108,7 @@ describe('useDialogLayer', () => {
     unmount()
   })
 
-  it('should mount the focus sentinels and wrap through them', async () => {
+  it('should trap Tab and Shift+Tab inside the dialog while open', async () => {
     const visible = ref(false)
     const { dialogRef, unmount } = useSetupWrapper(() =>
       useDialogLayer({ visible, onClose: vi.fn() }),
@@ -126,25 +124,27 @@ describe('useDialogLayer', () => {
     dialogRef.value = dialog
 
     visible.value = true
+    await vi.waitFor(() => expect(dialog.open).toBe(true))
 
-    await vi.waitFor(() => expect(dialog.querySelectorAll('[data-dialog-sentinel]').length).toBe(2))
+    last.focus()
+    const tab = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })
+    document.dispatchEvent(tab)
 
-    const start = dialog.querySelector<HTMLElement>('[data-dialog-sentinel="start"]')!
-    const end = dialog.querySelector<HTMLElement>('[data-dialog-sentinel="end"]')!
-
-    expect(end.className).toContain('pxd-dialog--sentinel')
-
-    end.focus()
-
+    expect(tab.defaultPrevented).toBe(true)
     expect(document.activeElement).toBe(first)
 
-    start.focus()
+    const shiftTab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true })
+    document.dispatchEvent(shiftTab)
 
+    expect(shiftTab.defaultPrevented).toBe(true)
     expect(document.activeElement).toBe(last)
 
     visible.value = false
+    await vi.waitFor(() => expect(dialog.contains(document.activeElement)).toBe(false))
 
-    await vi.waitFor(() => expect(dialog.querySelectorAll('[data-dialog-sentinel]').length).toBe(0))
+    const tabAfterClose = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })
+    document.dispatchEvent(tabAfterClose)
+    expect(tabAfterClose.defaultPrevented).toBe(false)
 
     dialog.remove()
     unmount()
@@ -272,6 +272,46 @@ describe('useDialogLayer', () => {
     expect(dialog.open).toBe(true)
 
     dialog.remove()
+    unmount()
+  })
+
+  it('should not re-enter an async beforeClose while one is pending', async () => {
+    let resolveGuard!: (allowed: boolean) => void
+    const beforeClose = vi.fn(
+      () =>
+        new Promise<boolean>((resolve) => {
+          resolveGuard = resolve
+        }),
+    )
+    const onClose = vi.fn()
+    const { closeIfAllowed, unmount } = useSetupWrapper(() =>
+      useDialogLayer({ visible: true, beforeClose, onClose }),
+    )
+
+    const first = closeIfAllowed('escape-key')
+    const second = closeIfAllowed('outside-press')
+
+    expect(beforeClose).toHaveBeenCalledTimes(1)
+    expect(second).toBe(first)
+
+    resolveGuard(true)
+    await expect(first).resolves.toBe(true)
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onClose).toHaveBeenCalledWith('escape-key')
+
+    unmount()
+  })
+
+  it('should treat a rejecting beforeClose as a canceled close', async () => {
+    const beforeClose = vi.fn(() => Promise.reject(new Error('abort')))
+    const onClose = vi.fn()
+    const { closeIfAllowed, unmount } = useSetupWrapper(() =>
+      useDialogLayer({ visible: true, beforeClose, onClose }),
+    )
+
+    await expect(closeIfAllowed('close-press')).resolves.toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+
     unmount()
   })
 })

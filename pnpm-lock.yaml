@@ -75,9 +75,6 @@ catalogs:
     eslint-plugin-better-tailwindcss:
       specifier: ^4.11.0
       version: 4.11.0
-    focus-trap:
-      specifier: ^8.2.6
-      version: 8.2.6
     happy-dom:
       specifier: ^20.14.6
       version: 20.14.6
@@ -178,9 +175,6 @@ importers:
       dayjs:
         specifier: catalog:default
         version: 1.11.23
-      focus-trap:
-        specifier: catalog:default
-        version: 8.2.6
       microlighter:
         specifier: catalog:default
         version: 2.2.0
@@ -2799,9 +2793,6 @@ packages:
   flatted@3.4.4:
     resolution: {integrity: sha512-5+ybhBZANEJxaH3X5evAFatUxLfEHSr7n6kYJ+1Qd0mUqr4eu9gIf6GDbWHf8RJijHrjjO8G+la14SlL2SeS1Q==}
 
-  focus-trap@8.2.6:
-    resolution: {integrity: sha512-4V7uTf/7Ax3ynfbey6K3o8NOfIz+go9atKNtFU+KCP5NWhyvn2M/Qk4HY+9kOi8NWujpglRGe0y6G3r/L5M/Pw==}
-
   fraction.js@4.3.7:
     resolution: {integrity: sha512-ZsDfxO51wGAXREY55a7la9LScWpwv9RxIrYABrlvOFBlH/ShPnrtsXeuUIfXKKOVicNxQ+o8JTbJvjS4M89yew==}
 
@@ -3821,9 +3812,6 @@ packages:
   synckit@0.12.3:
     resolution: {integrity: sha512-U+/AXT6LWsxnj2vz9HeUuPWBNgdWxjyIEjEPdbJARC9txmgPzo2VEdqnFo4hHaNyMPtycyVJrSaQYeQv/PoyyA==}
     engines: {node: ^14.18.0 || >=16.0.0}
-
-  tabbable@6.5.2:
-    resolution: {integrity: sha512-XgdnB1nGU6KU4VgMnZPaZCx7M1hBrLyEiZYau2G2gq9UT0d7d4FUBlNX7vvPlm/B1vk1PjrzJBx9Lbv4fsqS9g==}
 
   tailwind-csstree@0.3.3:
     resolution: {integrity: sha512-je9J5UYRsTJqAjYrIBMMlge8T/rreRd44pJxgG5Zx/zeo4kAC/liUKqzztRZrGlYRJLvIf2Cb1DVJMTXSzEShA==}
@@ -6428,7 +6416,7 @@ snapshots:
       '@types/estree': 1.0.8
       ajv: 6.12.6
       chalk: 4.1.2
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.2
       debug: 4.4.3
       escape-string-regexp: 4.0.0
       eslint-scope: 8.4.0
@@ -6538,10 +6526,6 @@ snapshots:
     optional: true
 
   flatted@3.4.4: {}
-
-  focus-trap@8.2.6:
-    dependencies:
-      tabbable: 6.5.2
 
   fraction.js@4.3.7: {}
 
@@ -7648,8 +7632,6 @@ snapshots:
     dependencies:
       '@dual-bundle/import-meta-resolve': 4.2.1
       '@pkgr/core': 0.3.6
-
-  tabbable@6.5.2: {}
 
   tailwind-csstree@0.3.3: {}
 

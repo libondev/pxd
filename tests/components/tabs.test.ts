@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import Tabs from '../../src/components/tabs/index.vue'
@@ -98,6 +98,40 @@ describe('tabs', () => {
     })
 
     expect(wrapper.props('variant')).toBe('segmented')
+
+    wrapper.unmount()
+  })
+
+  it('should default direction to horizontal', () => {
+    const wrapper = mount(Tabs, {
+      props: {
+        options: OPTIONS,
+      },
+    })
+
+    expect(wrapper.props('direction')).toBe('horizontal')
+    expect(wrapper.attributes('data-direction')).toBe('horizontal')
+    expect(wrapper.find('[role="tablist"]').attributes('aria-orientation')).toBe('horizontal')
+
+    wrapper.unmount()
+  })
+
+  it('should render vertical tabs and use Up and Down keys', async () => {
+    const { wrapper } = mountWithModel({ direction: 'vertical' })
+
+    await nextTick()
+
+    expect(wrapper.find('.pxd-tabs').attributes('data-direction')).toBe('vertical')
+    expect(wrapper.find('.pxd-tabs--header').classes()).toContain('flex-col')
+    expect(wrapper.find('[role="tablist"]').attributes('aria-orientation')).toBe('vertical')
+
+    const tablist = wrapper.find('[role="tablist"]')
+
+    await tablist.trigger('keydown', { key: 'ArrowDown' })
+    expect(wrapper.findAll('[aria-selected="true"]')[0]!.text()).toBe('Second')
+
+    await tablist.trigger('keydown', { key: 'ArrowUp' })
+    expect(wrapper.findAll('[aria-selected="true"]')[0]!.text()).toBe('First')
 
     wrapper.unmount()
   })
@@ -536,6 +570,85 @@ describe('tabs', () => {
     ).toBe('2')
     expect(seen.length).toBeGreaterThan(0)
     expect(seen.every((value) => value === true)).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('should keep the tab bar clipped while a tab is focused', async () => {
+    const wrapper = mount(Tabs, {
+      props: {
+        options: Array.from({ length: 14 }, (_, index) => ({
+          label: `Tab ${index + 1}`,
+          value: String(index + 1),
+        })),
+      },
+    })
+
+    const scroll = wrapper.find('.pxd-tabs--scroll')
+
+    expect(scroll.classes()).toContain('overflow-x-auto')
+    expect(scroll.classes()).not.toContain('has-focus-visible:overflow-x-visible')
+
+    await wrapper.findAll('[role="tab"]')[2]!.trigger('focus')
+
+    expect(scroll.classes()).toContain('overflow-x-auto')
+    expect(scroll.classes()).not.toContain('has-focus-visible:overflow-x-visible')
+
+    wrapper.unmount()
+  })
+
+  it('should scroll the active tab into view on mount', async () => {
+    const options = Array.from({ length: 10 }, (_, index) => ({
+      label: `Tab ${index}`,
+      value: String(index),
+    }))
+    const wrapper = mount(Tabs, {
+      props: {
+        defaultValue: '9',
+        options,
+      },
+    })
+
+    const scroll = wrapper.find('.pxd-tabs--scroll').element as HTMLElement
+    const active = wrapper.find('[aria-selected="true"]').element as HTMLElement
+    const scrollBy = vi.fn()
+
+    Object.defineProperty(scroll, 'clientWidth', { configurable: true, value: 200 })
+    Object.defineProperty(scroll, 'scrollWidth', { configurable: true, value: 600 })
+    Object.defineProperty(scroll, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        left: 0,
+        right: 200,
+        top: 0,
+        bottom: 100,
+        width: 200,
+        height: 100,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    })
+    Object.defineProperty(active, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        left: 500,
+        right: 600,
+        top: 0,
+        bottom: 30,
+        width: 100,
+        height: 30,
+        x: 500,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    })
+    scroll.scrollBy = scrollBy
+
+    await nextTick()
+    await nextTick()
+
+    expect(scrollBy).toHaveBeenCalledWith({ left: 402, behavior: 'smooth' })
 
     wrapper.unmount()
   })

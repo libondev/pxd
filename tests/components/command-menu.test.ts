@@ -51,10 +51,10 @@ describe('command-menu', () => {
     wrapper.unmount()
   })
 
-  it('should default closeOnSelectItem to true', () => {
+  it('should default closeOnSelect to true', () => {
     const wrapper = mount(CommandMenu)
 
-    expect(wrapper.props('closeOnSelectItem')).toBe(true)
+    expect(wrapper.props('closeOnSelect')).toBe(true)
 
     wrapper.unmount()
   })

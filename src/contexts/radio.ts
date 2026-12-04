@@ -7,6 +7,7 @@ export interface RadioGroupContext {
   props: RadioGroupProps
   emits: EmitFn<RadioGroupEmits>
   disabled?: boolean
+  readonly?: boolean
 }
 
 export const [provideRadioGroupContext, useRadioGroupContext] = createContext<RadioGroupContext>(

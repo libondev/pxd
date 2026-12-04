@@ -54,6 +54,46 @@ const options = [
 </template>
 ```
 
+## Select all
+
+The group exposes `selectAll()`; the trigger that calls it is yours to render.
+
+```vue demo
+<script setup>
+const value = ref([])
+const group = ref()
+
+const options = [
+  { label: 'Options 1', value: 'one' },
+  { label: 'Options 2', value: 'two' },
+  { label: 'Options 3', value: 'three', disabled: true },
+]
+</script>
+
+<template>
+  <p>value: {{ value }}</p>
+
+  <div class="gap-2 flex items-center">
+    <PButton size="sm" :disabled="group?.isAllSelected()" @click="group?.selectAll()">
+      Select all
+    </PButton>
+    <PButton size="sm" variant="ghost" @click="value = []">Clear</PButton>
+    <span class="text-sm text-foreground-secondary">
+      allSelected: {{ group?.isAllSelected() ?? false }}
+    </span>
+  </div>
+
+  <PCheckboxGroup
+    ref="group"
+    v-model="value"
+    :options="options"
+    gap="2"
+    direction="vertical"
+    class="mt-2"
+  />
+</template>
+```
+
 ## Indeterminate
 
 ```vue demo
@@ -93,6 +133,7 @@ const checked = ref(false)
 | value | `string \| number \| boolean` | `true` | Value stored in the model, used by `PCheckboxGroup` |
 | shape | `'default' \| 'square' \| 'rounded'` | `default` | `rounded-sm` for `default`, sharp for `square`, circular for `rounded` |
 | disabled | `boolean` | - | Disable the checkbox, also inherited from the group |
+| readonly | `boolean` | - | Keep the checkbox focusable and submitted, but block user changes; inherited from the group |
 | model-value | `string \| number \| boolean \| (string \| number \| boolean)[]` | - | Checked state, or the array of values inside a group |
 | indeterminate | `boolean` | - | Render a minus icon while the checkbox is unchecked |
 
@@ -108,6 +149,7 @@ const checked = ref(false)
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | disabled | `boolean` | - | Disable every checkbox inside the group |
+| readonly | `boolean` | - | Keep every checkbox focusable and submitted, but block user changes |
 | invalid | `boolean` | - | Set `aria-invalid` on the group |
 | options | `{ label, value, disabled? }[]` | `() => []` | Renders one `PCheckbox` per item when the default slot is empty |
 | model-value | `string \| number \| boolean[]` | `() => []` | Values of the checked boxes, toggled on change |
@@ -130,3 +172,10 @@ const checked = ref(false)
 | Name | Description |
 | --- | --- |
 | default | Checkbox items; when omitted, `options` is rendered |
+
+## CheckboxGroup Methods
+
+| Name | Type | Description |
+| --- | --- | --- |
+| selectAll | `() => void` | Check every enabled option in `options`, keeping disabled and current values. Does nothing while the group is disabled. |
+| isAllSelected | `() => boolean` | Whether every enabled option in `options` is selected. Returns `false` when there are no enabled options. |

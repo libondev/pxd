@@ -55,6 +55,40 @@ Set the `mode` attribute to limit what can be entered. (Default: `numeric`)
 </template>
 ```
 
+## Pattern
+
+Use `pattern` to accept characters beyond the built-in modes. It is a regular expression matched
+against each character and replaces the character filter from `mode`; `mode` still controls masking
+and the mobile keyboard hint.
+
+```vue demo
+<template>
+  <PStack direction="vertical">
+    <PPinInput mode="alphanumeric" pattern="[0-9a-fA-F]" />
+    <PPinInput :length="6" mode="alphanumeric" pattern="[A-Z0-9]" />
+  </PStack>
+</template>
+```
+
+## Complete
+
+`complete` fires whenever a change leaves every box filled, including changing an already-complete
+code. Clearing a box does not fire it.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const code = ref('')
+const completed = ref('')
+</script>
+
+<template>
+  <p>complete: {{ completed || '-' }}</p>
+  <PPinInput v-model="code" @complete="completed = $event" />
+</template>
+```
+
 ## Length
 
 ```vue demo
@@ -84,6 +118,7 @@ Set the `mode` attribute to limit what can be entered. (Default: `numeric`)
 | model-value | `string` | `` | Current pin code, one character per box |
 | placeholder | `string` | `○` | Character shown in each empty box |
 | mode | `'numeric' \| 'alphabetic' \| 'alphanumeric' \| 'numeric-password' \| 'alphabetic-password' \| 'alphanumeric-password'` | `numeric` | Restrict input to the given character set, the `-password` variants also mask it |
+| pattern | `string` | - | Regular expression matched against each character; overrides the `mode` character filter |
 
 ## Events
 
@@ -91,6 +126,7 @@ Set the `mode` attribute to limit what can be entered. (Default: `numeric`)
 | --- | --- | --- |
 | change | `(value: string, details: ChangeDetails<PinInputChangeReason>) => void` | Emitted when a box is filled or cleared, when the whole code is pasted, or when an IME composition ends. |
 | update:model-value | `(value: string) => void` | Emitted alongside `change` on every value update. |
+| complete | `(value: string) => void` | Emitted whenever a change leaves every box filled, including changes to an already-complete code. |
 
 ## Methods
 

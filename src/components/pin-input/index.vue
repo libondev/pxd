@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { PinInputEmits, PinInputProps } from './types'
+import type { PinInputChangeReason, PinInputEmits, PinInputProps } from './types'
 import { computed, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
@@ -28,6 +28,18 @@ const NUMERIC_REGEX = /^\d+$/
 const ALPHABETIC_REGEX = /^[a-z]+$/i
 const ALPHANUMERIC_REGEX = /^[0-9a-z]+$/i
 const fallbackId = getUniqueId('p-pin-input')
+
+const patternRegex = computed(() => {
+  if (!props.pattern) {
+    return null
+  }
+
+  try {
+    return new RegExp(`^(?:${props.pattern})$`)
+  } catch {
+    return null
+  }
+})
 
 const inputsRef = shallowRef<HTMLInputElement[]>([])
 const inputMode = computed(() => {
@@ -97,13 +109,21 @@ useAgentNode({
   state: () => ({ value: modelValue.value ?? '', length: props.length }),
   actions: {
     setValue: (value) => {
-      change(String(value ?? ''), { reason: 'api' })
+      commitValue(String(value ?? ''), 'api')
     },
   },
 })
 
 function replaceCharAt(str: string, index: number, char: string) {
   return str.substring(0, index) + char + str.substring(index + 1)
+}
+
+function commitValue(value: string, reason: PinInputChangeReason) {
+  const accepted = change(value, { reason })
+
+  if (accepted && value.length === props.length) {
+    emits('complete', value)
+  }
 }
 
 function setInputValue(value: string, index?: number) {
@@ -114,7 +134,7 @@ function setInputValue(value: string, index?: number) {
     localValue = replaceCharAt(localValue, index, value)
   }
 
-  change(localValue, { reason: 'typed' })
+  commitValue(localValue, 'typed')
 }
 
 function focusInputField(dir: 'next' | 'prev', index: number): void
@@ -187,6 +207,10 @@ function onCompositionEnd(ev: CompositionEvent) {
 function validateInputValue(value: string) {
   if (!value) {
     return false
+  }
+
+  if (patternRegex.value) {
+    return [...value].every((character) => patternRegex.value!.test(character))
   }
 
   const { mode } = props

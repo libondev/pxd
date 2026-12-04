@@ -22,7 +22,7 @@ const props = withDefaults(defineProps<CommandMenuProps>(), {
   width: '40rem',
   modelValue: false,
   placeholder: '',
-  closeOnSelectItem: true,
+  closeOnSelect: true,
   closeOnPressEscape: true,
   closeOnOutsideClick: true,
 })
@@ -106,7 +106,7 @@ function closeModal(reason: CommandMenuCloseReason = 'close-press') {
 function onListItemSelect(item: ListOptionSelected) {
   emits('select', item)
 
-  if (props.closeOnSelectItem) {
+  if (props.closeOnSelect) {
     closeModal('item-press')
   }
 }

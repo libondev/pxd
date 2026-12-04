@@ -9,7 +9,7 @@ import type {
   ListRemoteFilterFn,
 } from '../list/types'
 
-export type SelectChangeReason = Extract<ChangeReason, 'cleared' | 'item-press'>
+export type SelectChangeReason = Extract<ChangeReason, 'api' | 'cleared' | 'item-press'>
 
 export interface SelectProps {
   size?: ComponentSizeWithXs

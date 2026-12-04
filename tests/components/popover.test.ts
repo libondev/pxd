@@ -1504,14 +1504,13 @@ describe('popover', () => {
     trigger.click()
     await flush()
 
-    expect(panel().hasAttribute('aria-hidden')).toBe(false)
     expect(panel().hasAttribute('inert')).toBe(false)
 
     trigger.click()
     await flush()
 
     expect(panel().getAttribute('data-visible')).toBe('false')
-    expect(panel().getAttribute('aria-hidden')).toBe('true')
+    expect(panel().hasAttribute('aria-hidden')).toBe(false)
     expect(panel().hasAttribute('inert')).toBe(true)
 
     wrapper.unmount()
@@ -1681,6 +1680,152 @@ describe('popover', () => {
     await flush()
 
     expect(trigger.getAttribute('aria-expanded')).toBe('false')
+
+    wrapper.unmount()
+  })
+
+  it('should clear focus from an inside button when a non-click popover closes', async () => {
+    const visible = ref(false)
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              Popover,
+              {
+                trigger: 'manual',
+                modelValue: visible.value,
+                'onUpdate:modelValue': (v: boolean) => {
+                  visible.value = v
+                },
+              },
+              {
+                default: () => h('div', 'Non-focusable trigger'),
+                content: () =>
+                  h(
+                    'button',
+                    {
+                      'data-inside': '',
+                      onClick: () => {
+                        visible.value = false
+                      },
+                    },
+                    'Close',
+                  ),
+              },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+
+    visible.value = true
+    await flush()
+    await flush()
+
+    const panel = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
+    const inside = panel.querySelector<HTMLButtonElement>('[data-inside]')!
+
+    inside.focus()
+    expect(document.activeElement).toBe(inside)
+
+    inside.click()
+    await flush()
+
+    expect(panel.getAttribute('data-visible')).toBe('false')
+    expect(panel.hasAttribute('inert')).toBe(true)
+    expect(panel.contains(document.activeElement)).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('should return focus to the trigger when closing via an inside button', async () => {
+    const visible = ref(false)
+    const wrapper = mount(
+      defineComponent({
+        setup() {
+          return () =>
+            h(
+              Popover,
+              {
+                trigger: 'click',
+                modelValue: visible.value,
+                'onUpdate:modelValue': (v: boolean) => {
+                  visible.value = v
+                },
+              },
+              {
+                default: () => h('button', { 'data-trigger': '' }, 'Open'),
+                content: () =>
+                  h(
+                    'button',
+                    {
+                      'data-inside': '',
+                      onClick: () => {
+                        visible.value = false
+                      },
+                    },
+                    'Confirm',
+                  ),
+              },
+            )
+        },
+      }),
+      { attachTo: document.body },
+    )
+
+    const trigger = document.body.querySelector<HTMLButtonElement>('[data-trigger]')!
+    trigger.click()
+    await flush()
+    await flush()
+
+    const panel = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
+    const inside = panel.querySelector<HTMLButtonElement>('[data-inside]')!
+
+    inside.focus()
+    expect(document.activeElement).toBe(inside)
+
+    inside.click()
+    await flush()
+
+    expect(panel.getAttribute('data-visible')).toBe('false')
+    expect(document.activeElement).toBe(trigger)
+
+    wrapper.unmount()
+  })
+
+  it('should not pull focus back to the trigger when closed by an outside press', async () => {
+    const outside = document.createElement('button')
+    outside.textContent = 'Outside'
+    document.body.appendChild(outside)
+
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: { trigger: 'click' },
+      slots: {
+        default: '<button data-trigger>Open</button>',
+        content: '<button data-inside>Inside</button>',
+      },
+    })
+
+    const trigger = document.body.querySelector<HTMLButtonElement>('[data-trigger]')!
+    trigger.focus()
+    trigger.click()
+    await flush()
+    await flush()
+
+    const panel = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
+    const inside = panel.querySelector<HTMLButtonElement>('[data-inside]')!
+
+    inside.focus()
+    expect(document.activeElement).toBe(inside)
+
+    outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    await flush()
+
+    expect(panel.getAttribute('data-visible')).toBe('false')
+    expect(panel.contains(document.activeElement)).toBe(false)
+    expect(document.activeElement).not.toBe(trigger)
 
     wrapper.unmount()
   })

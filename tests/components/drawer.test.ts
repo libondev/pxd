@@ -180,6 +180,64 @@ describe('drawer', () => {
     wrapper.unmount()
   })
 
+  it('should ask beforeClose with the close reason', async () => {
+    const beforeClose = vi.fn((reason: string) => reason === 'close-press')
+    const wrapper = mount(Drawer, {
+      attachTo: document.body,
+      props: {
+        modelValue: true,
+        closeable: true,
+        beforeClose,
+      },
+    })
+    await nextTick()
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+
+    expect(beforeClose).toHaveBeenLastCalledWith('escape-key')
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    const dialog = document.body.querySelector('dialog')!
+    dialog.dispatchEvent(pointerEvent('pointerdown'))
+    await nextTick()
+
+    expect(beforeClose).toHaveBeenLastCalledWith('outside-press')
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    const closeButton = document.body.querySelector<HTMLButtonElement>(
+      '.pxd-drawer--header button',
+    )!
+    closeButton.click()
+    await nextTick()
+
+    expect(beforeClose).toHaveBeenLastCalledWith('close-press')
+    expect(wrapper.emitted('update:model-value')).toEqual([[false]])
+
+    wrapper.unmount()
+  })
+
+  it('should wait for an async beforeClose', async () => {
+    const beforeClose = vi.fn().mockResolvedValue(false)
+    const wrapper = mount(Drawer, {
+      attachTo: document.body,
+      props: {
+        modelValue: true,
+        beforeClose,
+      },
+    })
+    await nextTick()
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    await nextTick()
+
+    expect(beforeClose).toHaveBeenCalledWith('escape-key')
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
   it('should close on overlay click by default', async () => {
     const wrapper = mount(Drawer, {
       attachTo: document.body,

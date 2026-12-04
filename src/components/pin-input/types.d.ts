@@ -22,6 +22,7 @@ export interface PinInputProps {
   modelValue?: string
   placeholder?: string
   mode?: PinInputMode
+  pattern?: string
 }
 
 export type PinInputChangeValue = string
@@ -29,4 +30,5 @@ export type PinInputChangeValue = string
 export interface PinInputEmits {
   change: [PinInputChangeValue, details: ChangeDetails<PinInputChangeReason>]
   'update:model-value': [PinInputChangeValue]
+  complete: [value: PinInputChangeValue]
 }

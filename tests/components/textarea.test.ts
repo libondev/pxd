@@ -222,9 +222,7 @@ describe('textarea', () => {
     })
     const element = wrapper.find('textarea').element as HTMLTextAreaElement
 
-    expect(element.style.minHeight).toBe(
-      'calc(2lh + var(--input-bp) + 1.75rem)',
-    )
+    expect(element.style.minHeight).toBe('calc(2lh + var(--input-bp) + 1.75rem)')
 
     wrapper.unmount()
   })

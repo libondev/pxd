@@ -1,7 +1,14 @@
 <script lang="ts" setup>
 import type { ChangeAt } from '../../types/shared/change'
 import type { ComponentDateTimeValue } from '../../types/shared/props'
-import type { DatePickerChangeReason, DatePickerEmits, DatePickerProps } from './types'
+import type { CalendarDateInput, CalendarValue } from '../calendar/types'
+import type {
+  DatePickerChangeReason,
+  DatePickerEmits,
+  DatePickerPreset,
+  DatePickerProps,
+  DatePickerValue,
+} from './types'
 import CalendarIcon from '@gdsicon/vue/calendar'
 import { computed, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
@@ -13,6 +20,7 @@ import { POPOVER_PANEL_CLASS } from '../../constants/popover-panel.js'
 import { dayjs } from '../../utils/date.js'
 import { getElement } from '../../utils/dom.js'
 import { isNil } from '../../utils/is.js'
+import PButton from '../button/index.vue'
 import PCalendar from '../calendar/index.vue'
 import PInput from '../input/index.vue'
 import PPopover from '../popover/index.vue'
@@ -22,7 +30,10 @@ defineOptions({
   inheritAttrs: false,
 })
 const props = withDefaults(defineProps<DatePickerProps>(), {
+  mode: 'single',
   suffixIcon: true,
+  closeOnSelect: true,
+  presets: () => [],
   labelFormat: 'YYYY-MM-DD',
   valueFormat: 'YYYY-MM-DD',
 })
@@ -31,12 +42,22 @@ const emits = defineEmits<DatePickerEmits>()
 
 const DATE_FORMAT_TOKEN_RE = /(YYYY|YY|MM|DD|M|D)/
 const YEAR_FORMAT_TOKEN_RE = /YYYY|YY/
+const RANGE_SEPARATOR = ' - '
 
 const popoverVisible = shallowRef(false)
 const fieldRef = shallowRef<InstanceType<typeof PInput>>()
 const draftInput = shallowRef<string | null>(null)
 const dayjsDateTime = shallowRef<dayjs.Dayjs | null>(null)
-const calendarModelValue = computed(() => dayjsDateTime.value?.valueOf() ?? null)
+const dayjsRange = shallowRef<[dayjs.Dayjs, dayjs.Dayjs] | null>(null)
+const calendarModelValue = computed<CalendarValue>(() => {
+  if (props.mode === 'range') {
+    const range = dayjsRange.value
+
+    return range ? [range[0].valueOf(), range[1].valueOf()] : null
+  }
+
+  return dayjsDateTime.value?.valueOf() ?? null
+})
 
 const isSheet = useMediaQuery(PRESET_MEDIA_QUERIES.IS_XS)
 const { fieldAttrs, popoverAttrs } = useFieldAttrs()
@@ -49,6 +70,14 @@ const { modelValue, change } = useModelValue(props, emits, {
       return draftInput.value
     }
 
+    if (props.mode === 'range') {
+      const range = dayjsRange.value
+
+      return range
+        ? `${range[0].format(props.labelFormat)}${RANGE_SEPARATOR}${range[1].format(props.labelFormat)}`
+        : ''
+    }
+
     return dayjsDateTime.value ? dayjsDateTime.value.format(props.labelFormat) : ''
   },
 })
@@ -59,7 +88,19 @@ useAgentNode({
   state: () => ({ value: modelValue.value ?? null, open: popoverVisible.value }),
   actions: {
     setValue: (value) => {
-      const date = parseIncomingValue(value as DatePickerProps['modelValue'])
+      if (props.mode === 'range') {
+        if (Array.isArray(value)) {
+          const range = parseRangeValue(value)
+
+          if (range) {
+            commitRange(range, { reason: 'api' })
+          }
+        }
+
+        return
+      }
+
+      const date = parseIncomingValue(value as ComponentDateTimeValue)
 
       if (date) {
         commitDate(date, { reason: 'api' })
@@ -75,7 +116,7 @@ function togglePopoverVisible(visible: boolean) {
   popoverVisible.value = visible
 }
 
-function formatEmittedValue(date: dayjs.Dayjs): ComponentDateTimeValue {
+function formatEmittedValue(date: dayjs.Dayjs): CalendarDateInput {
   if (props.valueFormat === 'timestamp') {
     return date.valueOf()
   }
@@ -103,7 +144,55 @@ function commitDate(date: dayjs.Dayjs | null, at: ChangeAt<DatePickerChangeReaso
   change(date ? formatEmittedValue(date) : null, at)
 }
 
-function parseIncomingValue(value: DatePickerProps['modelValue']): dayjs.Dayjs | null {
+function sortRange(start: dayjs.Dayjs, end: dayjs.Dayjs): [dayjs.Dayjs, dayjs.Dayjs] {
+  return start.isAfter(end, 'day') ? [end, start] : [start, end]
+}
+
+function isSameCommittedRange(range: [dayjs.Dayjs, dayjs.Dayjs] | null) {
+  const current = dayjsRange.value
+
+  if (range === null || current === null) {
+    return range === current
+  }
+
+  return range[0].isSame(current[0], 'day') && range[1].isSame(current[1], 'day')
+}
+
+function commitRange(
+  range: [dayjs.Dayjs, dayjs.Dayjs] | null,
+  at: ChangeAt<DatePickerChangeReason>,
+) {
+  const next = range ? sortRange(range[0], range[1]) : null
+  const shouldEmit = !isSameCommittedRange(next)
+
+  dayjsRange.value = next
+  draftInput.value = null
+
+  if (!shouldEmit) {
+    return
+  }
+
+  change(next ? [formatEmittedValue(next[0]), formatEmittedValue(next[1])] : null, at)
+}
+
+function parseRangeValue(
+  value: CalendarValue | DatePickerValue | undefined,
+): [dayjs.Dayjs, dayjs.Dayjs] | null {
+  if (!Array.isArray(value)) {
+    return null
+  }
+
+  const start = parseIncomingValue(value[0])
+  const end = parseIncomingValue(value[1])
+
+  if (!start || !end) {
+    return null
+  }
+
+  return sortRange(start, end)
+}
+
+function parseIncomingValue(value: ComponentDateTimeValue | undefined): dayjs.Dayjs | null {
   if (isNil(value) || value === '') {
     return null
   }
@@ -211,7 +300,30 @@ function consumeDateToken(token: string, input: string): { value: number; length
 
 function tryCommitInput(value: string): boolean {
   if (value === '') {
-    commitDate(null, { reason: 'cleared' })
+    if (props.mode === 'range') {
+      commitRange(null, { reason: 'cleared' })
+    } else {
+      commitDate(null, { reason: 'cleared' })
+    }
+
+    return true
+  }
+
+  if (props.mode === 'range') {
+    const parts = value.split(RANGE_SEPARATOR)
+
+    if (parts.length !== 2) {
+      return false
+    }
+
+    const start = parseDateString(parts[0], props.labelFormat)
+    const end = parseDateString(parts[1], props.labelFormat)
+
+    if (!start || !end) {
+      return false
+    }
+
+    commitRange([start, end], { reason: 'typed' })
     return true
   }
 
@@ -229,12 +341,36 @@ function onDraftInput(value: string) {
 }
 
 function onInputValueChange(value: string) {
-  if (tryCommitInput(value)) {
+  if (tryCommitInput(value) && (props.mode !== 'range' || props.closeOnSelect)) {
     togglePopoverVisible(false)
   }
 }
 
-function onCalendarChange(value: ComponentDateTimeValue) {
+function onCalendarChange(value: CalendarValue) {
+  if (props.mode === 'range') {
+    if (!Array.isArray(value)) {
+      return
+    }
+
+    const range = parseRangeValue(value)
+
+    if (!range) {
+      return
+    }
+
+    commitRange(range, { reason: 'item-press' })
+
+    if (props.closeOnSelect) {
+      togglePopoverVisible(false)
+    }
+
+    return
+  }
+
+  if (Array.isArray(value)) {
+    return
+  }
+
   const date = parseIncomingValue(value)
   if (!date) {
     return
@@ -254,11 +390,56 @@ function onOutsideClick() {
   }
 }
 
-function updateDayjsDateTime(value: DatePickerProps['modelValue']) {
-  dayjsDateTime.value = parseIncomingValue(value)
+function selectPreset(preset: DatePickerPreset) {
+  if (props.mode === 'range') {
+    if (!Array.isArray(preset.value)) {
+      return
+    }
+
+    const start = parseIncomingValue(preset.value[0])
+    const end = parseIncomingValue(preset.value[1])
+
+    if (!start || !end) {
+      return
+    }
+
+    commitRange([start, end], { reason: 'item-press' })
+
+    if (props.closeOnSelect) {
+      togglePopoverVisible(false)
+    }
+
+    return
+  }
+
+  if (Array.isArray(preset.value)) {
+    return
+  }
+
+  const date = parseIncomingValue(preset.value)
+
+  if (!date) {
+    return
+  }
+
+  commitDate(date, { reason: 'item-press' })
+  togglePopoverVisible(false)
 }
 
-watch(() => props.modelValue, updateDayjsDateTime, { immediate: true })
+function updateDayjsState(value: DatePickerValue | undefined) {
+  if (props.mode === 'range') {
+    dayjsRange.value = parseRangeValue(value)
+    dayjsDateTime.value = null
+    return
+  }
+
+  dayjsDateTime.value = Array.isArray(value) ? null : parseIncomingValue(value)
+  dayjsRange.value = null
+}
+
+watch([() => props.modelValue, () => props.mode], ([value]) => updateDayjsState(value), {
+  immediate: true,
+})
 </script>
 
 <template>
@@ -300,12 +481,26 @@ watch(() => props.modelValue, updateDayjsDateTime, { immediate: true })
     </PInput>
 
     <template #content>
+      <div v-if="presets.length" class="gap-1 p-2 flex flex-wrap border-b">
+        <PButton
+          v-for="preset in presets"
+          :key="String(preset.label)"
+          size="xs"
+          variant="ghost"
+          :data-preset="String(preset.label)"
+          @click="selectPreset(preset)"
+        >
+          {{ preset.label }}
+        </PButton>
+      </div>
+
       <PCalendar
         compact
         class="p-3"
+        :mode="mode === 'range' ? 'range' : 'single'"
         :value-format="valueFormat"
         :model-value="calendarModelValue"
-        :is-date-disabled="isDateDisabled"
+        :date-disabled="dateDisabled"
         @change="onCalendarChange"
       />
     </template>

@@ -5,6 +5,7 @@ export type SwitchChangeReason = Extract<ChangeReason, 'api' | 'item-press'>
 
 export interface SwitchProps {
   disabled?: boolean
+  readonly?: boolean
   id?: string
   invalid?: boolean
   fullWidth?: boolean

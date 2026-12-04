@@ -146,7 +146,7 @@ function onPopoverHide() {
     return
   }
 
-  // Must wait until focus-trap finishes deactivating; sync focus is pulled back into the trap.
+  // Restore focus after the popover closes without pulling it back from outside clicks.
   editorRef.value?.restoreCaret()
 }
 
@@ -253,7 +253,7 @@ defineExpose({
     keep-height
     match-width
     :initial-focus="!inlineQuery"
-    :return-focus-on-deactivate="false"
+    :return-focus="false"
     :disabled="isDisabled"
     :close-on-press-escape="closeOnPressEscape"
     v-bind="$attrs"

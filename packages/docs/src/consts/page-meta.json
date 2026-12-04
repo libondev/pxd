@@ -45,7 +45,7 @@
   },
   "/components/calendar": {
     "title": "Calendar",
-    "description": "Display and select a date."
+    "description": "Display and select one date, a range, or several dates."
   },
   "/components/card": {
     "title": "Card",
@@ -113,7 +113,7 @@
   },
   "/components/date-picker": {
     "title": "Date Picker",
-    "description": "Select a calendar date from an input."
+    "description": "Select a calendar date or a date range from an input."
   },
   "/components/description": {
     "title": "Description",
@@ -424,8 +424,8 @@
     "description": "Display text using well-defined typographic styles."
   },
   "/components/textarea": {
-    "title": "Textarea",
-    "description": "Retrieve multi-line user input."
+    "title": "Use PXD",
+    "description": "You are a coding agent. agent-install.md set PXD up in a project; this guide is what comes after — how to find out what the library does, and how to write code…"
   },
   "/components/theme-switcher": {
     "title": "Theme Switcher",

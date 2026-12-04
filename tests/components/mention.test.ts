@@ -41,6 +41,27 @@ function typeText(el: HTMLElement, text: string, isTrigger = false) {
   el.dispatchEvent(new InputEvent('input', { bubbles: true }))
 }
 
+function deleteBackward(el: HTMLElement) {
+  const text = el.firstChild as Text
+  text.data = text.data.slice(0, -1)
+
+  const range = document.createRange()
+  range.setStart(text, text.data.length)
+  range.collapse(true)
+  const selection = getSelection()!
+  selection.removeAllRanges()
+  selection.addRange(range)
+
+  el.dispatchEvent(
+    new InputEvent('beforeinput', {
+      inputType: 'deleteContentBackward',
+      bubbles: true,
+      cancelable: true,
+    }),
+  )
+  el.dispatchEvent(new InputEvent('input', { bubbles: true }))
+}
+
 function listLabels(): string[] {
   return [...document.body.querySelectorAll('[data-list-item]')].map((el) => el.textContent ?? '')
 }
@@ -389,6 +410,27 @@ describe('mention', () => {
 
     expect(wrapper.findComponent(Popover).props('modelValue')).toBe(false)
     expect(el.textContent).toBe('Hello @ali ')
+
+    wrapper.unmount()
+  })
+
+  it('closes the inline query when the trigger is deleted before a query is typed', async () => {
+    const wrapper = mount(Mention, {
+      attachTo: document.body,
+      props: { options, inlineQuery: true },
+    })
+    const el = editor()!
+
+    typeText(el, 'Hello ')
+    typeText(el, '@', true)
+    await flushPopover()
+
+    expect(wrapper.findComponent(Popover).props('modelValue')).toBe(true)
+
+    deleteBackward(el)
+    await flushPopover()
+
+    expect(wrapper.findComponent(Popover).props('modelValue')).toBe(false)
 
     wrapper.unmount()
   })

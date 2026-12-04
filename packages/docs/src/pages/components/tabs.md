@@ -26,6 +26,33 @@ const options = [
 </template>
 ```
 
+## Vertical
+
+Set `direction="vertical"` to place the tab bar beside the panels and use Up/Down Arrow for
+navigation.
+
+```vue demo
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const value = ref('overview')
+
+const options = [
+  { label: 'Overview', value: 'overview' },
+  { label: 'Account', value: 'account' },
+  { disabled: true, label: 'Settings', value: 'settings' },
+]
+</script>
+
+<template>
+  <PTabs v-model="value" direction="vertical" :options="options">
+    <template #item="{ option }">
+      This is {{ option.value }} tab content.
+    </template>
+  </PTabs>
+</template>
+```
+
 ## Label slot
 
 Use the `label` slot when a trigger needs more than plain text. It receives the same
@@ -104,6 +131,31 @@ const options = [
 </template>
 ```
 
+## Scroll into view
+
+When the tab bar overflows, the active tab is scrolled into view on mount and whenever the
+selection changes, including keyboard navigation, controlled updates, and option reordering. It
+works for both horizontal and vertical tabs.
+
+```vue demo
+<script setup lang="ts">
+import { ref } from 'vue'
+
+const value = ref('1')
+const options = Array.from({ length: 20 }, (_, index) => ({
+  label: `Tab ${index + 1}`,
+  value: String(index + 1),
+}))
+</script>
+
+<template>
+  <PStack gap="3">
+    <PButton size="sm" @click="value = '20'">Select the last tab</PButton>
+    <PTabs v-model="value" :options="options" class="max-w-sm" />
+  </PStack>
+</template>
+```
+
 ## Keep alive
 
 Each panel is mounted the first time its tab becomes active and is then kept alive, so
@@ -172,6 +224,7 @@ const options = [
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | variant | `'default' \| 'secondary' \| 'segmented'` | `default` | Visual style of the tab bar |
+| direction | `'horizontal' \| 'vertical'` | `horizontal` | Layout of the tab bar and the arrow keys that navigate it |
 | keep-alive | `boolean` | - | Mount every panel on its first activation and keep it alive afterwards, so its state survives switching |
 | model-value | `string \| number` | - | Value of the active tab; binds the component in controlled mode |
 | default-value | `string \| number` | - | Tab selected before the consumer binds `v-model` |

@@ -20,13 +20,41 @@ describe('progress', () => {
     wrapper.unmount()
   })
 
-  it('should default to a 0-100 range', () => {
+  it('should render an indeterminate bar when no value is given', () => {
     const wrapper = mount(Progress)
 
     const bar = wrapper.find('progress')
 
     expect(bar.attributes('max')).toBe('100')
-    expect(bar.attributes('value')).toBe('0')
+    expect(bar.attributes('value')).toBeUndefined()
+    expect(bar.attributes('aria-valuenow')).toBeUndefined()
+    expect(bar.attributes('data-indeterminate')).toBe('true')
+    expect(wrapper.attributes('data-indeterminate')).toBe('true')
+
+    wrapper.unmount()
+  })
+
+  it('should treat null as indeterminate and zero as determinate', () => {
+    const empty = mount(Progress, { props: { modelValue: null } })
+
+    expect(empty.find('progress').attributes('value')).toBeUndefined()
+    empty.unmount()
+
+    const zero = mount(Progress, { props: { modelValue: 0 } })
+
+    expect(zero.find('progress').attributes('value')).toBe('0')
+    expect(zero.find('progress').attributes('data-indeterminate')).toBeUndefined()
+    zero.unmount()
+  })
+
+  it('should not show a numeric label while indeterminate', () => {
+    const wrapper = mount(Progress, {
+      props: {
+        showLabel: true,
+      },
+    })
+
+    expect(wrapper.find('span').exists()).toBe(false)
 
     wrapper.unmount()
   })

@@ -1,4 +1,5 @@
 <script lang="ts" setup>
+import type { ListKeyboardMap } from '../../composables/_internal/use-list-keyboard-controller'
 import type { ComponentValue } from '../../types/shared/props'
 import type { TabsEmits, TabsProps, TabsOptions } from './types'
 import ChevronRightIcon from '@gdsicon/vue/chevron-right'
@@ -19,6 +20,7 @@ defineOptions({
 
 const props = withDefaults(defineProps<TabsProps>(), {
   variant: 'default',
+  direction: 'horizontal',
   options: () => [],
 })
 const emits = defineEmits<TabsEmits>()
@@ -51,6 +53,7 @@ const activatedValues = shallowRef<ComponentValue[]>([])
 const rootRef = shallowRef<HTMLElement>()
 
 const optionValues = computed(() => props.options.map((option) => option.value))
+const isVertical = computed(() => props.direction === 'vertical')
 
 /** Uncontrolled fallback: a bound `modelValue` always wins. */
 const { modelValue: activeValue, commit } = useModelCommit(props, emits, {
@@ -66,12 +69,20 @@ const navigation = useListNavigation({
 })
 
 const { onKeydown: onNavKeydown } = useListKeyboardController({
-  keymap: {
-    ArrowRight: 'next',
-    ArrowLeft: 'previous',
-    Home: 'first',
-    End: 'last',
-  },
+  keymap: (): ListKeyboardMap =>
+    props.direction === 'vertical'
+      ? {
+          ArrowDown: 'next',
+          ArrowUp: 'previous',
+          Home: 'first',
+          End: 'last',
+        }
+      : {
+          ArrowRight: 'next',
+          ArrowLeft: 'previous',
+          Home: 'first',
+          End: 'last',
+        },
   onCommand: (command) => {
     if (!navigation.dispatch(command)) {
       return false
@@ -166,11 +177,13 @@ function updateScrollState() {
     return
   }
 
-  const { scrollLeft, scrollWidth, clientWidth } = el
+  const scroll = isVertical.value ? el.scrollTop : el.scrollLeft
+  const size = isVertical.value ? el.clientHeight : el.clientWidth
+  const total = isVertical.value ? el.scrollHeight : el.scrollWidth
 
-  overflowing.value = scrollWidth > clientWidth + BORDER_WIDTH
-  canScrollLeft.value = scrollLeft > SCROLL_EPSILON
-  canScrollRight.value = scrollLeft + clientWidth < scrollWidth - SCROLL_EPSILON
+  overflowing.value = total > size + BORDER_WIDTH
+  canScrollLeft.value = scroll > SCROLL_EPSILON
+  canScrollRight.value = scroll + size < total - SCROLL_EPSILON
 }
 
 function scrollTabs(direction: 'prev' | 'next') {
@@ -180,12 +193,13 @@ function scrollTabs(direction: 'prev' | 'next') {
     return
   }
 
-  const delta = Math.max(Math.floor(el.clientWidth * 0.65), 96)
+  const size = isVertical.value ? el.clientHeight : el.clientWidth
+  const delta = Math.max(Math.floor(size * 0.65), 96)
+  const offset = direction === 'next' ? delta : -delta
 
-  el.scrollBy({
-    left: direction === 'next' ? delta : -delta,
-    behavior: 'smooth',
-  })
+  el.scrollBy(
+    isVertical.value ? { top: offset, behavior: 'smooth' } : { left: offset, behavior: 'smooth' },
+  )
 }
 
 function scrollActiveTabIntoView() {
@@ -206,6 +220,22 @@ function scrollActiveTabIntoView() {
   const wrapRect = wrap.getBoundingClientRect()
   const tabRect = active.getBoundingClientRect()
 
+  if (isVertical.value) {
+    if (tabRect.top < wrapRect.top) {
+      wrap.scrollBy({
+        top: tabRect.top - wrapRect.top - SCROLL_EPSILON,
+        behavior: 'smooth',
+      })
+    } else if (tabRect.bottom > wrapRect.bottom) {
+      wrap.scrollBy({
+        top: tabRect.bottom - wrapRect.bottom + SCROLL_EPSILON,
+        behavior: 'smooth',
+      })
+    }
+
+    return
+  }
+
   if (tabRect.left < wrapRect.left) {
     wrap.scrollBy({
       left: tabRect.left - wrapRect.left - SCROLL_EPSILON,
@@ -217,6 +247,11 @@ function scrollActiveTabIntoView() {
       behavior: 'smooth',
     })
   }
+}
+
+function refreshScroll() {
+  updateScrollState()
+  scrollActiveTabIntoView()
 }
 
 function focusTab(index: number) {
@@ -238,7 +273,7 @@ function setupScrollObservers() {
   const navEl = innerNavRef.value
 
   if (typeof ResizeObserver === 'undefined' || !scrollEl) {
-    updateScrollState()
+    refreshScroll()
 
     return
   }
@@ -252,7 +287,7 @@ function setupScrollObservers() {
     resizeObserver.observe(navEl)
   }
 
-  updateScrollState()
+  refreshScroll()
 }
 
 watch(
@@ -274,6 +309,8 @@ watch(
     if (kept.length !== activatedValues.value.length) {
       activatedValues.value = kept
     }
+
+    nextTick(refreshScroll)
   },
 )
 watch(
@@ -285,12 +322,19 @@ watch(
 )
 
 watch(
+  isVertical,
+  () => {
+    nextTick(setupScrollObservers)
+  },
+  { flush: 'post' },
+)
+
+watch(
   activeValue,
   async () => {
     await nextTick()
 
-    updateScrollState()
-    scrollActiveTabIntoView()
+    refreshScroll()
   },
   { flush: 'post' },
 )
@@ -317,31 +361,53 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div ref="rootRef" data-tabs class="pxd-tabs" :data-variant="variant" v-bind="$attrs">
+  <div
+    ref="rootRef"
+    data-tabs
+    class="pxd-tabs"
+    :class="isVertical ? 'gap-4 flex items-stretch' : ''"
+    :data-variant="variant"
+    :data-direction="direction"
+    v-bind="$attrs"
+  >
     <div
       class="pxd-tabs--header min-w-0 text-sm relative flex items-stretch"
+      :class="isVertical ? 'shrink-0 flex-col' : ''"
       :data-variant="variant"
+      :data-direction="direction"
     >
       <button
         v-if="overflowing"
         type="button"
-        class="pxd-tabs--arrow px-1.5 inline-flex shrink-0 items-center justify-center self-stretch border-r border-border text-foreground-secondary self-focus-ring outline-none hover:text-foreground enabled:cursor-pointer disabled:pointer-events-none disabled:border-transparent disabled:opacity-35 motion-safe:transition-colors"
+        class="pxd-tabs--arrow px-1.5 inline-flex shrink-0 items-center justify-center self-stretch border-border text-foreground-secondary self-focus-ring outline-none hover:text-foreground enabled:cursor-pointer disabled:pointer-events-none disabled:border-transparent disabled:opacity-35 motion-safe:transition-colors"
+        :class="isVertical ? 'border-b' : 'border-r'"
         :disabled="!canScrollLeft"
         :aria-label="configProvider.locale.tabs.scrollPrev"
         @click="scrollTabs('prev')"
       >
-        <ChevronRightIcon class="size-em rotate-180" aria-hidden="true" />
+        <ChevronRightIcon
+          class="size-em"
+          :class="isVertical ? '-rotate-90' : 'rotate-180'"
+          aria-hidden="true"
+        />
       </button>
 
       <div
         ref="scrollRef"
-        class="pxd-tabs--scroll min-h-0 min-w-0 scrollbar-none flex-1 overflow-x-auto overscroll-x-contain has-focus-visible:overflow-x-visible"
+        class="pxd-tabs--scroll min-h-0 min-w-0 scrollbar-none flex-1"
+        :class="
+          isVertical
+            ? 'overflow-y-auto overscroll-y-contain'
+            : 'overflow-x-auto overscroll-x-contain'
+        "
         @scroll.passive="updateScrollState"
       >
         <div
           ref="innerNavRef"
           role="tablist"
           class="pxd-tabs--nav inline-flex flex-nowrap"
+          :class="isVertical ? 'flex-col' : ''"
+          :aria-orientation="direction"
           @keydown="onNavKeydown"
         >
           <button
@@ -355,7 +421,8 @@ onBeforeUnmount(() => {
             :tabindex="isActiveOption(option) ? 0 : -1"
             :aria-controls="panelId(index)"
             :aria-selected="isActiveOption(option)"
-            class="pxd-tabs--nav-item flex cursor-pointer items-center justify-center self-focus-ring outline-none enabled:hover:text-foreground disabled:cursor-not-allowed disabled:text-foreground-secondary motion-safe:transition-colors"
+            class="pxd-tabs--nav-item flex cursor-pointer items-center self-focus-ring outline-none enabled:hover:text-foreground disabled:cursor-not-allowed disabled:text-foreground-secondary motion-safe:transition-colors"
+            :class="isVertical ? 'justify-start' : 'justify-center'"
             @click="select(option.value)"
           >
             <PTabSlot v-if="slots.label" :render="getTabCallbacks(option).label" />
@@ -369,16 +436,21 @@ onBeforeUnmount(() => {
       <button
         v-if="overflowing"
         type="button"
-        class="pxd-tabs--arrow px-1.5 inline-flex shrink-0 items-center justify-center self-stretch border-l border-border text-foreground-secondary self-focus-ring outline-none hover:text-foreground enabled:cursor-pointer disabled:pointer-events-none disabled:border-transparent disabled:opacity-35 motion-safe:transition-colors"
+        class="pxd-tabs--arrow px-1.5 inline-flex shrink-0 items-center justify-center self-stretch border-border text-foreground-secondary self-focus-ring outline-none hover:text-foreground enabled:cursor-pointer disabled:pointer-events-none disabled:border-transparent disabled:opacity-35 motion-safe:transition-colors"
+        :class="isVertical ? 'border-t' : 'border-l'"
         :disabled="!canScrollRight"
         :aria-label="configProvider.locale.tabs.scrollNext"
         @click="scrollTabs('next')"
       >
-        <ChevronRightIcon class="size-em" aria-hidden="true" />
+        <ChevronRightIcon
+          class="size-em"
+          :class="isVertical ? 'rotate-90' : ''"
+          aria-hidden="true"
+        />
       </button>
     </div>
 
-    <div class="pxd-tabs--content">
+    <div class="pxd-tabs--content" :class="isVertical ? 'min-w-0 flex-1' : ''">
       <div
         v-for="(option, index) in options"
         :key="option.value"
@@ -397,6 +469,10 @@ onBeforeUnmount(() => {
   </div>
 </template>
 <style lang="postcss">
+.pxd-tabs .pxd-tabs--nav-item:focus-visible {
+  outline-offset: -2px;
+}
+
 .pxd-tabs--header {
   &[data-variant='default'] {
     padding-bottom: 1px;
@@ -492,6 +568,37 @@ onBeforeUnmount(() => {
         background-color: var(--color-background-100);
         color: var(--color-foreground);
         box-shadow: var(--shadow-small);
+      }
+    }
+  }
+
+  &[data-direction='vertical'] {
+    padding-bottom: 0;
+
+    & + .pxd-tabs--content {
+      padding-top: 0;
+    }
+
+    .pxd-tabs--nav {
+      width: 100%;
+    }
+  }
+
+  &[data-variant='default'][data-direction='vertical'] {
+    border-inline-end: 1px solid var(--color-border);
+    box-shadow: none;
+
+    .pxd-tabs--nav {
+      gap: 0.25rem;
+    }
+
+    .pxd-tabs--nav-item {
+      border-bottom: 0;
+      border-inline-start: 0.125rem solid transparent;
+      padding: 0.5rem 0.75rem;
+
+      &[aria-selected='true'] {
+        border-color: currentColor;
       }
     }
   }

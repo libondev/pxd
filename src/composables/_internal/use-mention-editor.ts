@@ -164,7 +164,7 @@ export function useMentionEditor({
     return serialized
   }
 
-  // Deferred: focusing while the popover focus-trap is still active gets pulled back in.
+  // Deferred to the next task so caret restoration lands after the popover closes.
   function restoreCaret() {
     cancelScheduledRestore()
 
@@ -362,6 +362,16 @@ export function useMentionEditor({
       onQuery?.(span.query)
     }
   }
+
+  // `suggestOpen` arrives a tick after the trigger opens; sync now so deleting it can end the query.
+  watch(
+    () => isSuggestOpen?.(),
+    (open) => {
+      if (open) {
+        syncInlineQuery()
+      }
+    },
+  )
 
   // A chip needs a separator unless what follows already separates it: whitespace, or a
   // line ending that no one reads as the chip running into the next token.

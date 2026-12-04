@@ -7,6 +7,7 @@ export interface RadioProps {
   label?: ComponentText
   value: ComponentValue
   disabled?: boolean
+  readonly?: boolean
   modelValue?: ComponentValue
 }
 

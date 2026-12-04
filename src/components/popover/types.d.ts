@@ -31,10 +31,11 @@ export interface PopoverProps {
   ariaTarget?: HTMLElement
   toggleOnTrigger?: boolean
   initialFocus?: string | boolean
+  trapFocus?: boolean
+  returnFocus?: boolean
   closeOnInvisible?: boolean
   closeOnPressEscape?: boolean
   closeOnOutsideClick?: boolean
-  returnFocusOnDeactivate?: boolean
   agent?: boolean
 }
 

@@ -202,6 +202,151 @@ describe('date-picker', () => {
     wrapper.unmount()
   })
 
+  it('selects a complete range and closes by default', async () => {
+    const wrapper = mount(DatePicker, {
+      attachTo: document.body,
+      props: {
+        mode: 'range',
+        modelValue: ['2024-08-01', '2024-08-02'],
+      },
+    })
+
+    await wrapper.find('input').trigger('click')
+    await flushPopover()
+
+    const cells = Array.from(document.body.querySelectorAll<HTMLElement>('[role="gridcell"]'))
+
+    cells.find((cell) => cell.textContent?.trim() === '10')!.click()
+    await nextTick()
+    cells.find((cell) => cell.textContent?.trim() === '15')!.click()
+    await nextTick()
+    await flushPopover()
+
+    expect(wrapper.emitted('update:model-value')).toEqual([[['2024-08-10', '2024-08-15']]])
+    expect(document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible')).toBe(
+      'false',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('keeps the popover open after a range when close-on-select is false', async () => {
+    const wrapper = mount(DatePicker, {
+      attachTo: document.body,
+      props: {
+        mode: 'range',
+        closeOnSelect: false,
+        modelValue: ['2024-08-01', '2024-08-02'],
+      },
+    })
+
+    await wrapper.find('input').trigger('click')
+    await flushPopover()
+
+    const cells = Array.from(document.body.querySelectorAll<HTMLElement>('[role="gridcell"]'))
+
+    cells.find((cell) => cell.textContent?.trim() === '10')!.click()
+    await nextTick()
+    cells.find((cell) => cell.textContent?.trim() === '15')!.click()
+    await nextTick()
+    await flushPopover()
+
+    expect(wrapper.emitted('update:model-value')).toEqual([[['2024-08-10', '2024-08-15']]])
+    expect(document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible')).toBe(
+      'true',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('selects a range from a preset', async () => {
+    const wrapper = mount(DatePicker, {
+      attachTo: document.body,
+      props: {
+        mode: 'range',
+        modelValue: ['2024-08-01', '2024-08-02'],
+        presets: [{ label: 'Mid month', value: ['2024-08-10', '2024-08-15'] }],
+      },
+    })
+
+    await wrapper.find('input').trigger('click')
+    await flushPopover()
+
+    const preset = Array.from(document.body.querySelectorAll<HTMLElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Mid month',
+    )
+
+    preset!.click()
+    await nextTick()
+    await flushPopover()
+
+    expect(wrapper.emitted('update:model-value')).toEqual([[['2024-08-10', '2024-08-15']]])
+
+    wrapper.unmount()
+  })
+
+  it('selects a single date from a preset', async () => {
+    const wrapper = mount(DatePicker, {
+      attachTo: document.body,
+      props: {
+        presets: [{ label: 'Mid month', value: '2024-08-15' }],
+      },
+    })
+
+    await wrapper.find('input').trigger('click')
+    await flushPopover()
+
+    const preset = Array.from(document.body.querySelectorAll<HTMLElement>('button')).find(
+      (button) => button.textContent?.trim() === 'Mid month',
+    )
+
+    preset!.click()
+    await nextTick()
+    await flushPopover()
+
+    expect(wrapper.emitted('update:model-value')).toEqual([['2024-08-15']])
+    expect(document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible')).toBe(
+      'false',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('formats and parses a range value', async () => {
+    const wrapper = mount(DatePicker, {
+      props: {
+        mode: 'range',
+        labelFormat: 'YYYY/MM/DD',
+        modelValue: ['2024-08-15', '2024-08-20'],
+      },
+    })
+
+    expect(wrapper.find('input').element.value).toBe('2024/08/15 - 2024/08/20')
+
+    await typeAndChange(wrapper, '2024/09/01 - 2024/09/05')
+
+    expect(wrapper.emitted('update:model-value')).toEqual([[['2024-09-01', '2024-09-05']]])
+
+    wrapper.unmount()
+  })
+
+  it('emits timestamp pairs for a range when value-format is timestamp', async () => {
+    const wrapper = mount(DatePicker, {
+      props: {
+        mode: 'range',
+        valueFormat: 'timestamp',
+      },
+    })
+
+    await typeAndChange(wrapper, '2024-08-15 - 2024-08-20')
+
+    expect(wrapper.emitted('update:model-value')).toEqual([
+      [[new Date(2024, 7, 15).getTime(), new Date(2024, 7, 20).getTime()]],
+    ])
+
+    wrapper.unmount()
+  })
+
   it('should display invalid state', () => {
     const wrapper = mount(DatePicker, {
       props: {

@@ -71,6 +71,7 @@ const {
   visible: () => isVisible.value,
   loading: () => props.loading,
   initialFocus: () => props.initialFocus,
+  beforeClose: (reason) => props.beforeClose?.(reason) ?? true,
   closeOnPressEscape: () => props.closeOnPressEscape,
   closeOnOutsideClick: () => props.closeOnOutsideClick,
   onClose: (reason, event) => {

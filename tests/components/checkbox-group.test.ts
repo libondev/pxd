@@ -121,6 +121,144 @@ describe('checkbox-group', () => {
     wrapper.unmount()
   })
 
+  it('should select every enabled option with selectAll', () => {
+    const wrapper = mount(CheckboxGroup, {
+      props: {
+        options,
+        modelValue: ['a'],
+      },
+    })
+
+    wrapper.vm.selectAll()
+
+    expect(wrapper.emitted('update:model-value')?.[0]).toEqual([['a', 'b']])
+    expect(changePayloads(wrapper)?.[0]).toEqual(['a', 'b'])
+
+    const details = wrapper.emitted('change')?.[0]?.[1] as { reason?: string }
+    expect(details.reason).toBe('api')
+
+    wrapper.unmount()
+  })
+
+  it('should keep disabled values and skip disabled options in selectAll', () => {
+    const wrapper = mount(CheckboxGroup, {
+      props: {
+        options: [
+          { label: 'Option A', value: 'a' },
+          { label: 'Option B', value: 'b', disabled: true },
+          { label: 'Option C', value: 'c' },
+        ],
+        modelValue: ['b'],
+      },
+    })
+
+    wrapper.vm.selectAll()
+
+    expect(wrapper.emitted('update:model-value')?.[0]).toEqual([['b', 'a', 'c']])
+
+    wrapper.unmount()
+  })
+
+  it('should not emit when every enabled option is already selected', () => {
+    const wrapper = mount(CheckboxGroup, {
+      props: {
+        options,
+        modelValue: ['a', 'b'],
+      },
+    })
+
+    wrapper.vm.selectAll()
+
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+    expect(wrapper.emitted('change')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('should do nothing when selectAll is called on a disabled group', () => {
+    const wrapper = mount(CheckboxGroup, {
+      props: {
+        options,
+        modelValue: [],
+        disabled: true,
+      },
+    })
+
+    wrapper.vm.selectAll()
+
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('should report whether every enabled option is selected', async () => {
+    const wrapper = mount(CheckboxGroup, {
+      props: {
+        options,
+        modelValue: ['a'],
+      },
+    })
+
+    expect(wrapper.vm.isAllSelected()).toBe(false)
+
+    await wrapper.setProps({ modelValue: ['a', 'b'] })
+
+    expect(wrapper.vm.isAllSelected()).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('should ignore disabled options when checking isAllSelected', () => {
+    const wrapper = mount(CheckboxGroup, {
+      props: {
+        options: [
+          { label: 'Option A', value: 'a' },
+          { label: 'Option B', value: 'b', disabled: true },
+          { label: 'Option C', value: 'c' },
+        ],
+        modelValue: ['a', 'c'],
+      },
+    })
+
+    expect(wrapper.vm.isAllSelected()).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('should return false when there are no enabled options', () => {
+    const wrapper = mount(CheckboxGroup, {
+      props: {
+        options: [{ label: 'Option A', value: 'a', disabled: true }],
+        modelValue: ['a'],
+      },
+    })
+
+    expect(wrapper.vm.isAllSelected()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('should keep every checkbox read-only when the group is read-only', async () => {
+    const wrapper = mount(CheckboxGroup, {
+      props: {
+        options,
+        modelValue: ['a'],
+        readonly: true,
+      },
+    })
+
+    const group = wrapper.find('[data-checkbox-group]')
+
+    expect(group.attributes('aria-readonly')).toBe('true')
+    expect(wrapper.findAll('input')[0].attributes('aria-readonly')).toBe('true')
+
+    await wrapper.findAll('input')[1].setValue(true)
+
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
   it('should mark the group invalid', () => {
     const wrapper = mount(CheckboxGroup, {
       props: {

@@ -68,6 +68,7 @@ const options = [
 | label | `string \| number \| null` | - | Text shown next to the dot, overridable by the default slot |
 | value | `string \| number \| boolean` | - | Value this radio writes into the group model |
 | disabled | `boolean` | - | Block selection of this single radio |
+| readonly | `boolean` | - | Keep the radio focusable and submitted, but block user changes; inherited from the group |
 | model-value | `string \| number \| boolean` | - | Selected value, read from the group when nested |
 
 ## Events
@@ -82,6 +83,7 @@ const options = [
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | disabled | `boolean` | - | Disable every radio in the group |
+| readonly | `boolean` | - | Keep every radio focusable and submitted, but block user changes |
 | invalid | `boolean` | - | Set `aria-invalid` on the group |
 | model-value | `string \| number \| boolean` | - | Value of the selected radio |
 | options | `{ label, value, disabled? }[]` | - | Options rendered as radios when the default slot is empty |

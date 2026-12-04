@@ -7,6 +7,7 @@ export interface SwitchItemProps {
   label?: ComponentText
   value: string | number
   disabled?: boolean
+  readonly?: boolean
   modelValue?: string | number
 }
 

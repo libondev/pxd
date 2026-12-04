@@ -17,7 +17,7 @@ export interface CommandMenuProps {
   options?: ListOptions
   modelValue?: boolean
   placeholder?: string
-  closeOnSelectItem?: boolean
+  closeOnSelect?: boolean
   closeOnPressEscape?: boolean
   closeOnOutsideClick?: boolean
   filterMethod?: ListFilterMethodFn

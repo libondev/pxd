@@ -60,6 +60,9 @@ provideRadioGroupContext({
   get disabled() {
     return isDisabled.value
   },
+  get readonly() {
+    return props.readonly
+  },
 })
 </script>
 
@@ -71,6 +74,7 @@ provideRadioGroupContext({
     :id="controlId"
     :aria-invalid="isInvalid || undefined"
     :aria-disabled="isDisabled || undefined"
+    :aria-readonly="readonly || undefined"
     :aria-required="isRequired || undefined"
     :aria-describedby="describedBy || undefined"
     :aria-labelledby="labelId || undefined"

@@ -122,6 +122,7 @@ const modelValue = ref('1')
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | disabled | `boolean` | - | Disable every item in the group |
+| readonly | `boolean` | - | Keep every item focusable and submitted, but block user changes |
 | invalid | `boolean` | - | Set `aria-invalid` on the group |
 | full-width | `boolean` | - | Stretch the group to the full width of its container |
 | size | `'sm' \| 'md' \| 'lg'` | - | Height of the group, falls back to the config provider size |
@@ -142,6 +143,7 @@ const modelValue = ref('1')
 | label | `string \| number \| null` | - | Item text, overridable by the default slot |
 | value | `string \| number` | - | Value written to the model when the item is selected |
 | disabled | `boolean` | - | Disable this item only, the group `disabled` also applies |
+| readonly | `boolean` | - | Keep this item focusable and submitted, but block user changes; inherited from the group |
 
 ## Slots
 

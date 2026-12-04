@@ -1,20 +1,31 @@
 import type { ComponentPosition, PopoverTrigger } from '../../types/shared/props'
 import type { VirtualElement } from '@floating-ui/dom'
 import type { CSSProperties, MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
-import { arrow, autoUpdate, computePosition, flip, hide, shift, size } from '@floating-ui/dom'
+import {
+  arrow,
+  autoUpdate,
+  computePosition,
+  flip,
+  hide as floatingHide,
+  shift,
+  size,
+} from '@floating-ui/dom'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, toValue, watch } from 'vue'
 import { withResolvers } from '../../utils/_internal/promise.js'
 import { caf, raf, throttleByRaf } from '../../utils/event.js'
-import { getCssUnitValue, isTruthyProp, toArray } from '../../utils/format.js'
+import { getCssUnitValue, toArray } from '../../utils/format.js'
 import { getUniqueId } from '../../utils/helper.js'
-import { useDelayDestroy } from '../use-delay-destroy.js'
 import { useOutsideClick } from '../use-outside-click.js'
 
-export interface PopupOptions {
+export interface PopoverPoint {
+  x: number
+  y: number
+}
+
+export interface PopoverOptions {
   alignPoint?: MaybeRefOrGetter<boolean | undefined>
   ariaTarget?: MaybeRefOrGetter<HTMLElement | null | undefined>
   arrowColor?: MaybeRefOrGetter<string | undefined>
-  initialFocus?: MaybeRefOrGetter<string | boolean | undefined>
   autoPosition?: MaybeRefOrGetter<boolean | undefined>
   closeOnInvisible?: MaybeRefOrGetter<boolean | undefined>
   closeOnOutsideClick?: MaybeRefOrGetter<boolean | undefined>
@@ -23,7 +34,8 @@ export interface PopupOptions {
   disabled?: MaybeRefOrGetter<boolean | undefined>
   hideDelay?: MaybeRefOrGetter<number | undefined>
   interactive?: MaybeRefOrGetter<boolean | undefined>
-  matchReferenceWidth?: MaybeRefOrGetter<boolean | undefined>
+  keepHeight?: MaybeRefOrGetter<boolean | undefined>
+  matchWidth?: MaybeRefOrGetter<boolean | undefined>
   maxHeight?: MaybeRefOrGetter<number | string | undefined>
   maxWidth?: MaybeRefOrGetter<number | string | undefined>
   modelValue?: MaybeRefOrGetter<boolean | undefined>
@@ -32,33 +44,33 @@ export interface PopupOptions {
   sheet?: MaybeRefOrGetter<boolean | undefined>
   showArrow?: MaybeRefOrGetter<boolean | undefined>
   showDelay?: MaybeRefOrGetter<number | undefined>
-  stableHeight?: MaybeRefOrGetter<boolean | undefined>
   toggleOnTrigger?: MaybeRefOrGetter<boolean | undefined>
   trigger?: MaybeRefOrGetter<PopoverTrigger | PopoverTrigger[] | undefined>
   triggerSelector?: MaybeRefOrGetter<string | undefined>
   zIndex?: MaybeRefOrGetter<number | string | undefined>
 }
 
-export interface PopupEngineCallbacks {
+export interface PopoverCallbacks {
+  onBeforeShow?: () => void
   onVisibleChange?: (visible: boolean) => void
   onShow?: () => void
   onHide?: () => void
   onEscape?: (ev: KeyboardEvent) => void
   onOutsideClick?: (ev: PointerEvent) => void
   onTriggerClick?: (ev: PointerEvent) => void
-  onWrapperKeydown?: (ev: KeyboardEvent) => void
+  onKeydown?: (ev: KeyboardEvent) => void
 }
 
-export interface PopupEngineOptions extends PopupOptions, PopupEngineCallbacks {
+export interface UsePopoverOptions extends PopoverOptions, PopoverCallbacks {
   triggerRef: Ref<HTMLElement | null>
-  wrapperRef: Ref<HTMLElement>
-  containerRef: Ref<HTMLElement>
-  arrowRef: Ref<HTMLElement>
+  wrapperRef: Ref<HTMLElement | null>
+  containerRef: Ref<HTMLElement | null>
+  arrowRef: Ref<HTMLElement | null>
 }
 
-// One pending delay at a time: `wait` settles true when it elapses, `cancel` wakes the caller with
-// false so a superseded show/hide never leaves it parked on a promise.
-function createDelay() {
+const HIDDEN_TRANSFORM = 'translate(0, -200%)'
+
+function createTimer() {
   let timer: ReturnType<typeof setTimeout> | null = null
   let settle: ((done: boolean) => void) | null = null
 
@@ -83,26 +95,70 @@ function createDelay() {
         timer = null
       }
 
-      settle?.(false)
+      const prev = settle
       settle = null
+      prev?.(false)
     },
   }
 }
 
-export function usePopupEngine(options: PopupEngineOptions): {
+function createFrameWait() {
+  let frameId = 0
+  let settle: ((done: boolean) => void) | null = null
+
+  return {
+    wait(frames = 2) {
+      this.cancel()
+
+      const { promise, resolve } = withResolvers<boolean>()
+      settle = resolve
+
+      let remaining = frames
+      const tick = () => {
+        if (--remaining <= 0) {
+          frameId = 0
+          settle = null
+          resolve(true)
+          return
+        }
+
+        frameId = raf(tick)
+      }
+
+      frameId = raf(tick)
+      return promise
+    },
+    cancel() {
+      if (frameId) {
+        caf(frameId)
+        frameId = 0
+      }
+
+      const prev = settle
+      settle = null
+      prev?.(false)
+    },
+  }
+}
+
+function roundByDPR(value: number) {
+  const dpr = window.devicePixelRatio || 1
+
+  return Math.round(value * dpr) / dpr
+}
+
+export function usePopover(options: UsePopoverOptions): {
   contentId: string
   isRender: Ref<boolean>
   isVisible: Ref<boolean>
   isRevealed: Ref<boolean>
-  focusTrapContainer: Ref<HTMLElement | null>
   activeTriggerRef: ShallowRef<HTMLElement | null>
   activeTriggerIndex: Ref<number>
   localPosition: Ref<ComponentPosition | undefined>
   wrapperStyle: Ref<CSSProperties>
-  handlePopoverShow: () => Promise<void>
-  handlePopoverHide: (immediate?: boolean) => Promise<void>
-  handlePopoverEscape: (ev: KeyboardEvent) => void
-  setPointerPosition: (point: { x: number; y: number } | null) => void
+  show: (point?: PopoverPoint) => Promise<void>
+  hide: (immediate?: boolean) => Promise<void>
+  escape: (ev: KeyboardEvent) => void
   updatePosition: () => Promise<void>
   throttledUpdatePosition: (() => void) & { cancel: () => void }
   onTriggerClick: (ev: Event) => void
@@ -118,26 +174,48 @@ export function usePopupEngine(options: PopupEngineOptions): {
 } {
   const { triggerRef, wrapperRef, containerRef, arrowRef } = options
 
-  // The layer is fixed, so its box never joins the document's scrollable overflow — no pre-reveal
-  // frame can flash a page scrollbar — and it stays at the origin, moving by transform only, which
-  // also keeps its width independent of where it lands.
-  const HIDDEN_TRANSFORM = 'translate(0, -200%)'
-
   const contentId = getUniqueId()
+  const showTimer = createTimer()
+  const hideTimer = createTimer()
+  const destroyTimer = createTimer()
+  const revealFrames = createFrameWait()
 
-  const showTimer = createDelay()
-  const hideTimer = createDelay()
   let hideFrame = 0
   let cleanupAutoUpdate: (() => void) | null = null
   let positionSeq = 0
+  let showSeq = 0
   let stablePadding: number | null = null
+
   const throttledUpdatePosition = throttleByRaf(updatePosition)
 
+  const initialOpen = Boolean(toValue(options.modelValue))
+  const isRender = shallowRef(initialOpen)
+  const isVisible = shallowRef(initialOpen)
+  const positionReady = shallowRef(false)
   const activeTriggerRef = shallowRef<HTMLElement | null>(null)
   const activeTriggerIndex = shallowRef(-1)
-  const pointerPosition = shallowRef<{ x: number; y: number } | null>(null)
-  // A point handed to `setPointerPosition` outlives `alignPoint`; a pointer-tracked one does not.
+  const pointerPosition = shallowRef<PopoverPoint | null>(null)
   const pinnedPoint = shallowRef(false)
+  const lockedHeight = shallowRef(0)
+  const localPosition = shallowRef(toValue(options.position))
+  const wrapperTransform = shallowRef(HIDDEN_TRANSFORM)
+
+  const triggerMethods = computed<PopoverTrigger[]>(() => toArray(toValue(options.trigger)))
+  const isManual = computed(() => triggerMethods.value.includes('manual'))
+
+  // Reveal waits for the first resolved position so the enter transition never starts at (0, 0).
+  const isRevealed = computed(() => isVisible.value && positionReady.value)
+
+  const wrapperStyle = computed<CSSProperties>(() => ({
+    '--popover-index': toValue(options.zIndex),
+    '--popover-offset': toValue(options.offset),
+    '--popover-arrow-color': toValue(options.arrowColor),
+    '--popover-max-width': getCssUnitValue(toValue(options.maxWidth), '100%'),
+    '--popover-max-height': getCssUnitValue(toValue(options.maxHeight), 'min(50rem, 80svh)'),
+    left: 0,
+    top: 0,
+    transform: wrapperTransform.value,
+  }))
 
   const pointReference: VirtualElement = {
     getBoundingClientRect() {
@@ -157,81 +235,50 @@ export function usePopupEngine(options: PopupEngineOptions): {
     },
   }
 
-  const positionReady = shallowRef(false)
-  const lockedHeight = shallowRef(0)
-  const localPosition = shallowRef(toValue(options.position))
-  const wrapperTransform = shallowRef(HIDDEN_TRANSFORM)
-  const triggerMethods = computed<PopoverTrigger[]>(() => toArray(toValue(options.trigger)))
-  const isManual = computed(() => triggerMethods.value.includes('manual'))
-  // Everything visible or interactive waits for the first position: the reveal, the overlay and the
-  // focus trap all hang off this one flag.
-  const isRevealed = computed(() => isVisible.value && positionReady.value)
-  const wrapperStyle = computed<CSSProperties>(() => ({
-    '--popover-index': toValue(options.zIndex),
-    '--popover-offset': toValue(options.offset),
-    '--popover-arrow-color': toValue(options.arrowColor),
-    // An unset var resolves `sm:max-w-(--popover-max-width)` to `none`, dropping the viewport cap.
-    '--popover-max-width': getCssUnitValue(toValue(options.maxWidth), '100%'),
-    // The design ceiling, folded with the space cap by the wrapper's own `max-height`.
-    '--popover-max-height': getCssUnitValue(toValue(options.maxHeight), 'min(50rem, 80svh)'),
-    left: 0,
-    top: 0,
-    transform: wrapperTransform.value,
-  }))
-  // Hover popovers must not steal focus; click ones trap Tab but only focus on request.
-  const focusTrapContainer = computed(() =>
-    isRevealed.value &&
-    (isTruthyProp(toValue(options.initialFocus)) || triggerMethods.value.includes('click'))
-      ? wrapperRef.value
-      : null,
-  )
+  function onOutsidePress(ev: PointerEvent) {
+    options.onOutsideClick?.(ev)
 
-  const {
-    render: isRender,
-    visible: isVisible,
-    show: showPopover,
-    hide: hidePopover,
-  } = useDelayDestroy(() => toValue(options.modelValue), {
-    delay: () => toValue(options.destroyDelay) ?? 0,
-    visibleChange(v) {
-      if (isManual.value) {
-        return
-      }
+    if (!isManual.value && toValue(options.closeOnOutsideClick)) {
+      void hide()
+    }
+  }
 
-      options.onVisibleChange?.(v)
-
-      if (v) {
-        options.onShow?.()
-      } else {
-        options.onHide?.()
-      }
-    },
-  })
-
+  // Press-anchored outside detection: a drag starting inside and releasing outside must not close.
   useOutsideClick(wrapperRef, {
-    // Judged on the press, not the browser's click: a drag that starts inside must not dismiss.
     eventName: 'pointerdown',
     allowList: [triggerRef, wrapperRef],
     enabled: () => isVisible.value,
-    onTrigger: (ev) => {
-      options.onOutsideClick?.(ev)
-
-      if (!isManual.value && toValue(options.closeOnOutsideClick)) {
-        void handlePopoverHide()
-      }
-    },
+    onTrigger: onOutsidePress,
   })
 
-  function clearShowTimer() {
+  // --- Timers & visibility state ---
+
+  function cancelShow() {
+    showSeq++
     showTimer.cancel()
+    revealFrames.cancel()
   }
 
-  function clearHideTimer() {
+  function cancelHide() {
     caf(hideFrame)
     hideFrame = 0
     hideTimer.cancel()
   }
-  // One frame of grace lets a pointer crossing the gap between matched triggers reach the next one.
+
+  function notifyVisibility(visible: boolean) {
+    if (isManual.value) {
+      return
+    }
+
+    options.onVisibleChange?.(visible)
+
+    if (visible) {
+      options.onShow?.()
+    } else {
+      options.onHide?.()
+    }
+  }
+
   function hideOnNextFrame() {
     if (hideFrame) {
       return
@@ -239,8 +286,14 @@ export function usePopupEngine(options: PopupEngineOptions): {
 
     hideFrame = raf(() => {
       hideFrame = 0
-      void handlePopoverHide()
+      void hide()
     })
+  }
+
+  // --- Trigger resolution ---
+
+  function hasTrigger(method: PopoverTrigger): boolean {
+    return !toValue(options.disabled) && triggerMethods.value.includes(method)
   }
 
   function getTriggerElements(): HTMLElement[] {
@@ -266,15 +319,10 @@ export function usePopupEngine(options: PopupEngineOptions): {
 
     const matched = target.closest<HTMLElement>(selector)
 
-    if (!matched || !triggerRef.value.contains(matched)) {
-      return null
-    }
-
-    return matched
+    return matched && triggerRef.value.contains(matched) ? matched : null
   }
-  // Capture phase makes the nearest popover own the event; an ignored subtree owns none, and
-  // leaving it must not close the popover that owns it.
-  function closeIfForeign(target: EventTarget | null) {
+
+  function isForeignTarget(target: EventTarget | null): boolean {
     if (!(target instanceof Element) || target.closest('[data-popover-ignore]')) {
       return true
     }
@@ -284,22 +332,14 @@ export function usePopupEngine(options: PopupEngineOptions): {
     }
 
     if (isVisible.value) {
-      void handlePopoverHide()
+      void hide()
     }
 
     return true
   }
 
-  function isTriggerMethod(method: PopoverTrigger): boolean {
-    return !toValue(options.disabled) && triggerMethods.value.includes(method)
-  }
-
   function resolveTrigger(ev: Event): HTMLElement | null {
-    if (closeIfForeign(ev.target)) {
-      return null
-    }
-
-    return resolveTriggerElement(ev.target)
+    return isForeignTarget(ev.target) ? null : resolveTriggerElement(ev.target)
   }
 
   function setActiveTrigger(trigger: HTMLElement | null) {
@@ -315,8 +355,6 @@ export function usePopupEngine(options: PopupEngineOptions): {
 
   function ensureActiveTrigger() {
     if (!toValue(options.triggerSelector)) {
-      // A single trigger is the element the caller rendered, which `as-child` may replace on any
-      // re-render; keep the reference on the live node instead of the one first resolved.
       if (activeTriggerRef.value !== triggerRef.value) {
         setActiveTrigger(triggerRef.value)
       }
@@ -329,18 +367,22 @@ export function usePopupEngine(options: PopupEngineOptions): {
     }
   }
 
+  function setPointerPosition(point: PopoverPoint | null, pinned = point !== null) {
+    pointerPosition.value = point
+    pinnedPoint.value = pinned
+  }
+
   function getReferenceElement(): HTMLElement | VirtualElement {
-    // A point set by hand (`setPointerPosition`) anchors regardless of `alignPoint`; an element
-    // trigger clears it first, so the two anchors never fight over a stale coordinate.
     if (pointerPosition.value && (pinnedPoint.value || toValue(options.alignPoint))) {
       return pointReference
     }
 
     ensureActiveTrigger()
 
-    // Callers only position once a trigger exists; the fallback keeps the type honest.
     return activeTriggerRef.value || triggerRef.value!
   }
+
+  // --- Positioning & sizing ---
 
   function syncWidth() {
     const wrapper = wrapperRef.value
@@ -349,7 +391,6 @@ export function usePopupEngine(options: PopupEngineOptions): {
       return
     }
 
-    // The active trigger may still name the element this `as-child` child replaced.
     ensureActiveTrigger()
 
     const trigger = activeTriggerRef.value || triggerRef.value
@@ -365,7 +406,7 @@ export function usePopupEngine(options: PopupEngineOptions): {
       wrapper.style.setProperty('--popover-trigger-width', widthValue)
     }
 
-    if (toValue(options.alignPoint) || !toValue(options.matchReferenceWidth)) {
+    if (toValue(options.alignPoint) || !toValue(options.matchWidth)) {
       if (wrapper.style.minWidth !== '') {
         wrapper.style.minWidth = ''
       }
@@ -385,28 +426,19 @@ export function usePopupEngine(options: PopupEngineOptions): {
     const wrapper = wrapperRef.value
     const container = containerRef.value
 
-    if (!wrapper || !container || !toValue(options.stableHeight) || toValue(options.sheet)) {
+    if (!wrapper || !container || !toValue(options.keepHeight) || toValue(options.sheet)) {
       return
     }
 
-    // `min-height` would be inherited by the container through `min-h-inherit` and then push the
-    // wrapper past it by its own padding, growing a few pixels every frame. A fixed height has no
-    // such feedback, and `scrollHeight` still reports the content once it outgrows the box.
     if (stablePadding === null) {
       const style = getComputedStyle(wrapper)
       stablePadding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0)
     }
 
-    // Held at the height a previous pass picked, the container reports that height instead of the
-    // content, so the lock could never follow the content back up: a panel cut short by the space
-    // it opened into would keep its scrollbar after the space grew. Read unheld — nothing paints
-    // before the height goes back on — and let `max-height` keep the panel inside the viewport.
     wrapper.style.height = ''
 
     const contentHeight = container.scrollHeight + stablePadding
 
-    // The first pass runs while the panel is still parked and pre-reveal, where a layout that has
-    // not settled yet can read short. Only a revealed panel records a height it then keeps.
     if (isRevealed.value && contentHeight > lockedHeight.value) {
       lockedHeight.value = contentHeight
     }
@@ -429,15 +461,6 @@ export function usePopupEngine(options: PopupEngineOptions): {
     }
   }
 
-  function roundByDPR(value: number) {
-    const dpr = window.devicePixelRatio || 1
-
-    return Math.round(value * dpr) / dpr
-  }
-
-  // The cap stays a variable so the wrapper folds it together with the design limit in one
-  // `max-height`. Scroll frames re-run this pass with the same space, and rewriting the same value
-  // would only dirty the style and lay the panel out again.
   function syncAvailableHeight(wrapper: HTMLElement, availableHeight: number) {
     const value = `${Math.max(0, Math.round(availableHeight))}px`
 
@@ -446,28 +469,29 @@ export function usePopupEngine(options: PopupEngineOptions): {
     }
   }
 
-  function getPositionMiddleware() {
+  function getMiddleware() {
+    const isAuto = Boolean(toValue(options.autoPosition))
+    const isSheet = Boolean(toValue(options.sheet))
+    const closeOnInvisible = Boolean(toValue(options.closeOnInvisible))
+
     return [
-      toValue(options.autoPosition) && flip(),
+      isAuto && flip(),
       shift({ padding: 4, crossAxis: true }),
-      // Cap what is left after flip picked a side: content taller than the space scrolls inside the
-      // panel instead of spilling past the viewport edge.
-      toValue(options.autoPosition) &&
-        !toValue(options.sheet) &&
+      isAuto &&
+        !isSheet &&
         size({
           padding: 4,
           apply({ availableHeight, elements }) {
             syncAvailableHeight(elements.floating, availableHeight)
           },
         }),
-      toValue(options.showArrow) && arrow({ element: arrowRef.value }),
-      toValue(options.closeOnInvisible) && hide({ strategy: 'escaped' }),
-      toValue(options.closeOnInvisible) && hide({ strategy: 'referenceHidden' }),
+      toValue(options.showArrow) && arrowRef.value && arrow({ element: arrowRef.value }),
+      closeOnInvisible && floatingHide({ strategy: 'escaped' }),
+      closeOnInvisible && floatingHide({ strategy: 'referenceHidden' }),
     ]
   }
 
   async function updatePosition() {
-    // An as-child trigger that never resolved to an element has nothing to measure.
     if (!wrapperRef.value || !triggerRef.value) {
       return
     }
@@ -476,27 +500,27 @@ export function usePopupEngine(options: PopupEngineOptions): {
 
     syncWidth()
 
-    const result = await computePosition(getReferenceElement(), wrapperRef.value, {
-      strategy: 'fixed',
-      placement: toValue(options.position),
-      middleware: getPositionMiddleware(),
-    })
+    const { x, y, placement, middlewareData } = await computePosition(
+      getReferenceElement(),
+      wrapperRef.value,
+      {
+        strategy: 'fixed',
+        placement: toValue(options.position),
+        middleware: getMiddleware(),
+      },
+    )
 
-    // A scroll can queue several computes; a stale one must not overwrite a newer result.
     if (seq !== positionSeq) {
       return
     }
 
-    const { x, y, placement, middlewareData } = result
-
-    // The open-time compute runs pre-reveal, where a still parked layer reads as escaped; only a
-    // revealed popover may close itself.
     if (
       !isManual.value &&
-      isRevealed.value &&
+      isVisible.value &&
+      positionReady.value &&
       (middlewareData.hide?.referenceHidden || middlewareData.hide?.escaped)
     ) {
-      void handlePopoverHide(true)
+      void hide(true)
       return
     }
 
@@ -506,8 +530,6 @@ export function usePopupEngine(options: PopupEngineOptions): {
       ? ''
       : `translate(${roundByDPR(x)}px, ${roundByDPR(y)}px)`
 
-    // autoUpdate computes several times per open (its own first call, resize observer, scroll); only
-    // a changed result is worth touching the DOM.
     if (transform === wrapperTransform.value && placement === localPosition.value) {
       return
     }
@@ -515,7 +537,7 @@ export function usePopupEngine(options: PopupEngineOptions): {
     localPosition.value = placement
     wrapperTransform.value = transform
 
-    if (middlewareData.arrow) {
+    if (middlewareData.arrow && arrowRef.value) {
       const { x: arrowX, y: arrowY } = middlewareData.arrow
       Object.assign(arrowRef.value.style, {
         left: arrowX != null ? `${Math.max(Math.ceil(arrowX), 5)}px` : '',
@@ -548,12 +570,136 @@ export function usePopupEngine(options: PopupEngineOptions): {
     startAutoUpdate()
   }
 
-  async function updateActiveTrigger(trigger: HTMLElement | null) {
-    if (!trigger) {
+  // --- Lifecycle ---
+
+  async function show(point?: PopoverPoint) {
+    const wasRevealed = isRevealed.value
+
+    if (point) {
+      setPointerPosition(point, true)
+    }
+
+    if (toValue(options.disabled)) {
       return
     }
 
-    clearHideTimer()
+    cancelHide()
+    destroyTimer.cancel()
+
+    if (showTimer.pending) {
+      return
+    }
+
+    if (wasRevealed && cleanupAutoUpdate) {
+      if (point) {
+        await updatePosition()
+      }
+
+      return
+    }
+
+    options.onBeforeShow?.()
+
+    const shown = await showTimer.wait(toValue(options.showDelay) ?? 0)
+
+    if (!shown) {
+      return
+    }
+
+    const needReveal = !isVisible.value
+
+    if (needReveal) {
+      positionReady.value = false
+      wrapperTransform.value = HIDDEN_TRANSFORM
+      resetStableHeight()
+    }
+
+    if (needReveal) {
+      const seq = ++showSeq
+      isRender.value = true
+      const framesPromise = revealFrames.wait(2)
+      await syncPosition()
+
+      if (seq !== showSeq) {
+        return
+      }
+
+      positionReady.value = true
+
+      const ready = await framesPromise
+
+      if (!ready || seq !== showSeq) {
+        return
+      }
+
+      isVisible.value = true
+      notifyVisibility(true)
+    } else {
+      const seq = ++showSeq
+      isRender.value = true
+      await syncPosition()
+
+      if (seq !== showSeq) {
+        return
+      }
+
+      positionReady.value = true
+    }
+
+    if (point && wasRevealed) {
+      await updatePosition()
+    }
+  }
+
+  async function hide(immediate = false) {
+    if (hideTimer.pending) {
+      if (!immediate) {
+        return
+      }
+
+      cancelHide()
+    }
+
+    cancelShow()
+
+    const hidden = await hideTimer.wait(immediate ? 0 : (toValue(options.hideDelay) ?? 0))
+
+    if (!hidden) {
+      return
+    }
+
+    disposeAutoUpdate()
+    positionReady.value = false
+
+    if (isVisible.value) {
+      isVisible.value = false
+      notifyVisibility(false)
+    }
+
+    destroyTimer.cancel()
+
+    if (!isRender.value) {
+      return
+    }
+
+    const destroyDelay = toValue(options.destroyDelay) ?? 0
+    void destroyTimer.wait(destroyDelay).then((elapsed) => {
+      if (elapsed && !isVisible.value) {
+        isRender.value = false
+      }
+    })
+  }
+
+  function escape(ev: KeyboardEvent) {
+    options.onEscape?.(ev)
+
+    if (!isManual.value) {
+      void hide()
+    }
+  }
+
+  async function switchTrigger(trigger: HTMLElement) {
+    cancelHide()
 
     if (trigger === activeTriggerRef.value) {
       return
@@ -566,101 +712,31 @@ export function usePopupEngine(options: PopupEngineOptions): {
     }
   }
 
-  async function handlePopoverShow() {
-    if (showTimer.pending || toValue(options.disabled)) {
-      return
-    }
-
-    clearHideTimer()
-
-    // Fully shown and tracked: a modelValue echo must not restart the position sync.
-    if (isRevealed.value && cleanupAutoUpdate) {
-      return
-    }
-
-    const shown = await showTimer.wait(toValue(options.showDelay) ?? 0)
-
-    if (!shown) {
-      return
-    }
-
-    // Position before the enter transition starts, while data-visible is still false.
-    if (!isVisible.value) {
-      positionReady.value = false
-      wrapperTransform.value = HIDDEN_TRANSFORM
-      resetStableHeight()
-    }
-
-    const visiblePromise = showPopover()
-    await syncPosition()
-    positionReady.value = true
-    await visiblePromise
-  }
-
-  function handlePopoverEscape(ev: KeyboardEvent) {
-    options.onEscape?.(ev)
-
-    if (!isManual.value) {
-      void handlePopoverHide()
-    }
-  }
-
-  async function handlePopoverHide(immediate: boolean = false) {
-    if (hideTimer.pending) {
-      if (!immediate) {
-        return
-      }
-
-      clearHideTimer()
-    }
-
-    clearShowTimer()
-
-    const hidden = await hideTimer.wait(immediate ? 0 : (toValue(options.hideDelay) ?? 0))
-
-    if (!hidden) {
-      return
-    }
-
-    disposeAutoUpdate()
-
-    void hidePopover()
-  }
-
-  function activateTrigger(trigger: HTMLElement, toggleSameTrigger: boolean = true) {
-    // The trigger element is the anchor here, so a point left by `show` must not outrank it.
+  function activateTrigger(trigger: HTMLElement, toggleSame = true) {
     if (!toValue(options.alignPoint)) {
-      setPointerPosition(null)
+      setPointerPosition(null, false)
     }
 
-    const isSameTrigger = trigger === activeTriggerRef.value || !toValue(options.triggerSelector)
+    const isSame = trigger === activeTriggerRef.value || !toValue(options.triggerSelector)
 
-    if (isVisible.value && isSameTrigger && toggleSameTrigger) {
-      void handlePopoverHide()
+    if (isVisible.value && isSame && toggleSame) {
+      void hide()
       return
     }
 
     if (isVisible.value) {
-      void updateActiveTrigger(trigger)
+      void switchTrigger(trigger)
       return
     }
 
     setActiveTrigger(trigger)
-    void handlePopoverShow()
+    void show()
   }
 
-  function setPointerPosition(point: { x: number; y: number } | null) {
-    pointerPosition.value = point
-    pinnedPoint.value = point !== null
-  }
-
-  function updatePointerPosition(ev: PointerEvent) {
-    setPointerPosition({ x: ev.clientX, y: ev.clientY })
-    pinnedPoint.value = false
-  }
+  // --- Trigger & wrapper event handlers ---
 
   function onTriggerClick(ev: Event) {
-    if (toValue(options.disabled) || closeIfForeign(ev.target)) {
+    if (toValue(options.disabled) || isForeignTarget(ev.target)) {
       return
     }
 
@@ -668,7 +744,7 @@ export function usePopupEngine(options: PopupEngineOptions): {
 
     if (!trigger) {
       if (!isManual.value && toValue(options.closeOnOutsideClick) && isVisible.value) {
-        void handlePopoverHide()
+        void hide()
       }
 
       return
@@ -682,38 +758,41 @@ export function usePopupEngine(options: PopupEngineOptions): {
       }
 
       if (toValue(options.alignPoint) && !isVisible.value) {
-        updatePointerPosition(ev as PointerEvent)
+        const pointer = ev as PointerEvent
+        setPointerPosition({ x: pointer.clientX, y: pointer.clientY }, false)
       }
 
-      activateTrigger(trigger, toValue(options.toggleOnTrigger))
+      activateTrigger(trigger, Boolean(toValue(options.toggleOnTrigger)))
     } else if (
       toValue(options.alignPoint) &&
       isVisible.value &&
       triggerMethods.value.includes('contextmenu') &&
       !triggerMethods.value.includes('hover')
     ) {
-      void handlePopoverHide()
+      void hide()
     }
   }
 
   function onTriggerPointerOver(ev: PointerEvent) {
-    if (!isTriggerMethod('hover')) {
+    if (!hasTrigger('hover')) {
       return
     }
 
     const trigger = resolveTrigger(ev)
 
-    if (trigger) {
-      if (toValue(options.alignPoint)) {
-        updatePointerPosition(ev)
-      }
-
-      activateTrigger(trigger, false)
+    if (!trigger) {
+      return
     }
+
+    if (toValue(options.alignPoint)) {
+      setPointerPosition({ x: ev.clientX, y: ev.clientY }, false)
+    }
+
+    activateTrigger(trigger, false)
   }
-  // pointerout bubbles, so it also covers what pointerleave used to handle.
+
   function onTriggerPointerOut(ev: PointerEvent) {
-    if (!isTriggerMethod('hover')) {
+    if (!hasTrigger('hover')) {
       return
     }
 
@@ -721,21 +800,19 @@ export function usePopupEngine(options: PopupEngineOptions): {
     const isInside = next instanceof Node && (triggerRef.value?.contains(next) ?? false)
 
     if (!isInside) {
-      // Focus may still rest on the trigger or the content even after the pointer left.
       if (
         triggerMethods.value.includes('focus') &&
         ((triggerRef.value?.contains(document.activeElement) ?? false) ||
-          wrapperRef.value?.contains(document.activeElement))
+          (wrapperRef.value?.contains(document.activeElement) ?? false))
       ) {
         return
       }
 
-      clearHideTimer()
-      void handlePopoverHide()
+      cancelHide()
+      void hide()
       return
     }
 
-    // Still inside: only the gap between matched triggers gets a frame of grace.
     if (
       !toValue(options.triggerSelector) ||
       !resolveTriggerElement(ev.target) ||
@@ -748,11 +825,11 @@ export function usePopupEngine(options: PopupEngineOptions): {
   }
 
   function onTriggerPointerMove(ev: PointerEvent) {
-    if (!isTriggerMethod('hover') || !toValue(options.alignPoint)) {
+    if (!hasTrigger('hover') || !toValue(options.alignPoint)) {
       return
     }
 
-    updatePointerPosition(ev)
+    setPointerPosition({ x: ev.clientX, y: ev.clientY }, false)
 
     if (isVisible.value) {
       throttledUpdatePosition()
@@ -760,7 +837,7 @@ export function usePopupEngine(options: PopupEngineOptions): {
   }
 
   function onTriggerContextmenu(ev: PointerEvent) {
-    if (!isTriggerMethod('contextmenu')) {
+    if (!hasTrigger('contextmenu')) {
       return
     }
 
@@ -774,12 +851,12 @@ export function usePopupEngine(options: PopupEngineOptions): {
 
     if (toValue(options.alignPoint)) {
       setActiveTrigger(trigger)
-      updatePointerPosition(ev)
+      setPointerPosition({ x: ev.clientX, y: ev.clientY }, false)
 
       if (isVisible.value) {
         throttledUpdatePosition()
       } else {
-        void handlePopoverShow()
+        void show()
       }
 
       return
@@ -789,7 +866,7 @@ export function usePopupEngine(options: PopupEngineOptions): {
   }
 
   function onTriggerFocusIn(ev: FocusEvent) {
-    if (!isTriggerMethod('focus')) {
+    if (!hasTrigger('focus')) {
       return
     }
 
@@ -801,7 +878,7 @@ export function usePopupEngine(options: PopupEngineOptions): {
   }
 
   function onTriggerFocusOut(ev: FocusEvent) {
-    if (!isTriggerMethod('focus')) {
+    if (!hasTrigger('focus')) {
       return
     }
 
@@ -814,7 +891,7 @@ export function usePopupEngine(options: PopupEngineOptions): {
       return
     }
 
-    void handlePopoverHide()
+    void hide()
   }
 
   function onWrapperKeydown(ev: KeyboardEvent) {
@@ -822,7 +899,7 @@ export function usePopupEngine(options: PopupEngineOptions): {
       return
     }
 
-    options.onWrapperKeydown?.(ev)
+    options.onKeydown?.(ev)
   }
 
   function onWrapperPointerEnter() {
@@ -830,7 +907,7 @@ export function usePopupEngine(options: PopupEngineOptions): {
       return
     }
 
-    void handlePopoverShow()
+    void show()
   }
 
   function onWrapperPointerLeave() {
@@ -838,11 +915,11 @@ export function usePopupEngine(options: PopupEngineOptions): {
       return
     }
 
-    void handlePopoverHide()
+    void hide()
   }
 
-  // Elements the popup announces itself on, and whether the `aria-haspopup` there is its own, so
-  // a target that moves — a field's input mounting after the anchor — leaves nothing behind.
+  // --- Trigger ARIA sync ---
+
   const ariaElements = new Map<HTMLElement, boolean>()
 
   function releaseAria(element: HTMLElement) {
@@ -859,8 +936,6 @@ export function usePopupEngine(options: PopupEngineOptions): {
 
   function syncTriggerAria() {
     const ariaTarget = toValue(options.ariaTarget)
-    // A field's control is often not the element its popover anchors to: when a target is given,
-    // the popup state is announced there only, never on the anchor.
     const triggers = ariaTarget
       ? [ariaTarget]
       : toValue(options.triggerSelector)
@@ -891,8 +966,6 @@ export function usePopupEngine(options: PopupEngineOptions): {
         continue
       }
 
-      // A control that already declares its own popup role, like a select's listbox, knows better
-      // than this default: only an unclaimed trigger is announced as a dialog.
       if (trigger.hasAttribute('aria-haspopup')) {
         ariaElements.set(trigger, ariaElements.get(trigger) === true)
       } else {
@@ -907,13 +980,15 @@ export function usePopupEngine(options: PopupEngineOptions): {
     }
   }
 
+  // --- Watchers & cleanup ---
+
   watch(
     () => toValue(options.modelValue),
     (visible) => {
       if (visible) {
-        void handlePopoverShow()
-      } else {
-        void handlePopoverHide(true)
+        void show()
+      } else if (visible === false && (isVisible.value || isRender.value || showTimer.pending)) {
+        void hide(true)
       }
     },
   )
@@ -925,7 +1000,6 @@ export function usePopupEngine(options: PopupEngineOptions): {
         return
       }
 
-      // `as-child` may swap the element it clones; the panel follows the live node.
       void syncPosition()
     },
     { flush: 'post' },
@@ -934,24 +1008,21 @@ export function usePopupEngine(options: PopupEngineOptions): {
   watch(
     [isVisible, activeTriggerRef, triggerRef, () => toValue(options.ariaTarget)],
     syncTriggerAria,
-    {
-      flush: 'post',
-    },
+    { flush: 'post' },
   )
 
   onMounted(() => {
     if (toValue(options.modelValue)) {
-      void handlePopoverShow()
+      void show()
     }
   })
 
   onBeforeUnmount(() => {
-    clearShowTimer()
-    clearHideTimer()
+    cancelShow()
+    cancelHide()
+    destroyTimer.cancel()
     disposeAutoUpdate()
 
-    // The announce target may outlive this popover (an external element), and a control that
-    // stays `aria-expanded=true` after its popup is gone lies to assistive tech.
     for (const element of ariaElements.keys()) {
       releaseAria(element)
     }
@@ -962,15 +1033,13 @@ export function usePopupEngine(options: PopupEngineOptions): {
     isRender,
     isVisible,
     isRevealed,
-    focusTrapContainer,
     activeTriggerRef,
     activeTriggerIndex,
     localPosition,
     wrapperStyle,
-    handlePopoverShow,
-    handlePopoverHide,
-    handlePopoverEscape,
-    setPointerPosition,
+    show,
+    hide,
+    escape,
     updatePosition,
     throttledUpdatePosition,
     onTriggerClick,

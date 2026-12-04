@@ -3,12 +3,12 @@ import type { PopoverEmits, PopoverProps } from './types'
 import type { ComponentPublicInstance } from 'vue'
 import { computed, mergeProps, onUpdated, shallowRef, useAttrs, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
-import { useFocusTrap } from '../../composables/_internal/use-focus-trap.js'
-import { usePopupEngine } from '../../composables/_internal/use-popup-engine.js'
+import { useFocusScope } from '../../composables/_internal/use-focus-scope.js'
+import { usePopover } from '../../composables/_internal/use-popover.js'
 import { PRESET_MEDIA_QUERIES, useMediaQuery } from '../../composables/use-media-query.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getElement } from '../../utils/dom.js'
-import { isTruthyProp } from '../../utils/format.js'
+import { isTruthyProp, toArray } from '../../utils/format.js'
 import PPopoverArrow from '../_internal/popover-arrow.vue'
 import PPopoverTrigger from '../_internal/popover-trigger.vue'
 import POverlay from '../overlay/index.vue'
@@ -32,19 +32,24 @@ const props = withDefaults(defineProps<PopoverProps>(), {
   toggleOnTrigger: true,
   closeOnInvisible: true,
   initialFocus: false,
+  returnFocus: true,
   closeOnPressEscape: true,
   closeOnOutsideClick: true,
-  returnFocusOnDeactivate: true,
   agent: true,
   asChild: false,
 })
 
 const emits = defineEmits<PopoverEmits>()
 
-const arrowRef = shallowRef<HTMLElement>(null!)
+let triggerSource: Element | ComponentPublicInstance | null = null
+let warnedResolve = false
+let warnedForward = false
+
+const arrowRef = shallowRef<HTMLElement | null>(null)
 const triggerRef = shallowRef<HTMLElement | null>(null)
-const wrapperRef = shallowRef<HTMLElement>(null!)
-const containerRef = shallowRef<HTMLElement>(null!)
+const wrapperRef = shallowRef<HTMLElement | null>(null)
+const containerRef = shallowRef<HTMLElement | null>(null)
+
 const overlayZIndex = computed(() => {
   if (props.zIndex === undefined || props.zIndex === '') {
     return undefined
@@ -54,26 +59,15 @@ const overlayZIndex = computed(() => {
 
   return Number.isFinite(value) ? value : undefined
 })
+
 const panelRole = computed(() => props.contentRole || 'dialog')
 const panelZIndex = computed(() => (props.zIndex === '' ? undefined : props.zIndex))
-
 const teleportTarget = computed(
   () => triggerRef.value?.closest<HTMLElement>('dialog[open]') ?? 'body',
 )
+const isAsChild = computed(() => props.asChild && !props.triggerSelector)
 
 const isSmallScreen = useMediaQuery(PRESET_MEDIA_QUERIES.IS_XS)
-
-// `auto` anchors the panel next to its trigger on wide screens and hands it to a bottom sheet on
-// narrow ones, so no caller has to read the breakpoint or carry the sheet classes itself.
-const layoutMode = computed(() =>
-  props.layout === 'auto' ? (isSmallScreen.value ? 'sheet' : 'anchored') : props.layout,
-)
-const isSheet = computed(() => layoutMode.value === 'sheet')
-// A sheet is modal only when it really is a dialog; a tooltip sheet is not.
-const isPanelModal = computed(
-  () => isSheet.value && (panelRole.value === 'dialog' || panelRole.value === 'alertdialog'),
-)
-
 const configProvider = useConfigProvider()
 const attrs = useAttrs()
 
@@ -83,13 +77,25 @@ if (props.asChild && props.triggerSelector) {
   )
 }
 
-let triggerSource: Element | ComponentPublicInstance | null = null
-let warnedResolve = false
-let warnedForward = false
+const layoutMode = computed(() =>
+  props.layout === 'auto' ? (isSmallScreen.value ? 'sheet' : 'anchored') : props.layout,
+)
+const isSheet = computed(() => layoutMode.value === 'sheet')
+const isPanelModal = computed(
+  () => isSheet.value && (panelRole.value === 'dialog' || panelRole.value === 'alertdialog'),
+)
+const shouldTrapFocus = computed(() => {
+  if (props.trapFocus !== undefined) {
+    return props.trapFocus
+  }
 
-const isAsChild = computed(() => props.asChild && !props.triggerSelector)
+  return isTruthyProp(props.initialFocus) || toArray(props.trigger).includes('click')
+})
 
-const engine = usePopupEngine({
+let capturePreOpenFocus = () => {}
+let suppressReturnFocus = () => {}
+
+const popover = usePopover({
   modelValue: () => props.modelValue,
   trigger: () => props.trigger,
   triggerSelector: () => props.triggerSelector,
@@ -110,9 +116,8 @@ const engine = usePopupEngine({
   contentRole: () => props.contentRole,
   ariaTarget: () => props.ariaTarget,
   toggleOnTrigger: () => props.toggleOnTrigger,
-  initialFocus: () => props.initialFocus,
-  matchReferenceWidth: () => props.matchWidth,
-  stableHeight: () => props.keepHeight,
+  matchWidth: () => props.matchWidth,
+  keepHeight: () => props.keepHeight,
   closeOnInvisible: () => props.closeOnInvisible,
   closeOnOutsideClick: () => props.closeOnOutsideClick,
   zIndex: () => panelZIndex.value,
@@ -120,6 +125,7 @@ const engine = usePopupEngine({
   wrapperRef,
   containerRef,
   arrowRef,
+  onBeforeShow: () => capturePreOpenFocus(),
   onVisibleChange: (visible) => emits('visible-change', visible),
   onShow: () => {
     emits('show')
@@ -130,40 +136,65 @@ const engine = usePopupEngine({
     emits('update:model-value', false)
   },
   onEscape: (ev) => emits('escape', ev),
-  onOutsideClick: (ev) => emits('outside-click', ev),
+  onOutsideClick: (ev) => {
+    if (props.closeOnOutsideClick && !toArray(props.trigger).includes('manual')) {
+      suppressReturnFocus()
+    }
+
+    emits('outside-click', ev)
+  },
   onTriggerClick: (ev) => emits('trigger-click', ev),
-  onWrapperKeydown: (ev) => emits('wrapper-keydown', ev),
+  onKeydown: (ev) => emits('wrapper-keydown', ev),
 })
+
+const focusScope = useFocusScope(wrapperRef, {
+  enabled: () => popover.isRevealed.value,
+  trap: shouldTrapFocus,
+  initialFocus: () => props.initialFocus,
+  returnFocus: () => props.returnFocus,
+  returnTarget: () => props.ariaTarget ?? popover.activeTriggerRef.value ?? triggerRef.value,
+})
+
+capturePreOpenFocus = focusScope.captureReturnTarget
+suppressReturnFocus = focusScope.suppressReturnFocus
 
 const triggerProps = computed(() =>
   mergeProps(
     {
       'data-popover': '',
-      'data-visible': engine.isVisible.value,
+      'data-visible': popover.isVisible.value,
       'data-disabled': props.disabled,
       ref: setTriggerElement,
     },
     attrs,
     {
-      onClickCapture: withTriggerRefresh(engine.onTriggerClick),
-      onContextmenu: withTriggerRefresh(engine.onTriggerContextmenu),
-      onFocusinCapture: withTriggerRefresh(engine.onTriggerFocusIn),
-      onFocusoutCapture: engine.onTriggerFocusOut,
-      onPointerover: withTriggerRefresh(engine.onTriggerPointerOver),
-      onPointerout: engine.onTriggerPointerOut,
-      onPointermove: engine.onTriggerPointerMove,
+      onClickCapture: withTriggerRefresh(popover.onTriggerClick),
+      onContextmenu: withTriggerRefresh(popover.onTriggerContextmenu),
+      onFocusinCapture: withTriggerRefresh(popover.onTriggerFocusIn),
+      onFocusoutCapture: popover.onTriggerFocusOut,
+      onPointerover: withTriggerRefresh(popover.onTriggerPointerOver),
+      onPointerout: popover.onTriggerPointerOut,
+      onPointermove: popover.onTriggerPointerMove,
     },
   ),
 )
 
-useFocusTrap(engine.focusTrapContainer, () => {
-  const options = {
-    initialFocus: props.initialFocus,
-    returnFocusOnDeactivate: props.returnFocusOnDeactivate,
-  }
-
-  return isTruthyProp(props.initialFocus) ? options : { ...options, initialFocus: false }
-})
+if (props.agent) {
+  useAgentNode({
+    name: 'popover',
+    namedBy: 'button',
+    el: () => triggerRef.value || undefined,
+    state: () => ({ open: popover.isVisible.value }),
+    actions: {
+      setOpen: async (open) => {
+        await (open ? popover.show() : popover.hide())
+      },
+      toggle: async () => {
+        await (popover.isVisible.value ? popover.hide() : popover.show())
+      },
+    },
+  })
+}
 
 function setTriggerElement(element: Element | ComponentPublicInstance | null) {
   triggerSource = element
@@ -177,8 +208,7 @@ function setTriggerElement(element: Element | ComponentPublicInstance | null) {
 
   triggerRef.value = node
 }
-// The element a component renders can change without the ref firing again (a swapped root),
-// and the engine must measure the node that is on screen now.
+
 function refreshTriggerElement() {
   if (!isAsChild.value) {
     return
@@ -198,28 +228,9 @@ function withTriggerRefresh<T extends (event: never) => void>(handler: T): T {
   }) as T
 }
 
-/** Opens at a viewport point when one is given, for a caller whose event never reaches a trigger. */
-async function show(point?: { x: number; y: number }): Promise<void> {
-  const wasRevealed = engine.isRevealed.value
-
-  if (point) {
-    engine.setPointerPosition(point)
-  }
-
-  // Always through the engine: a pending hide has to be cancelled even when the panel is still up.
-  await engine.handlePopoverShow()
-
-  // The engine leaves a revealed panel alone, so a new point has to be applied here.
-  if (point && wasRevealed) {
-    await engine.updatePosition()
-  }
-}
-
 watch(
   triggerRef,
   (element) => {
-    // A child that drops the merged attributes leaves no `data-popover`, which the engine reads
-    // as a foreign element: the popover would never open, silently.
     if (warnedForward || !isAsChild.value || !element || element.hasAttribute('data-popover')) {
       return
     }
@@ -230,29 +241,12 @@ watch(
   { flush: 'post' },
 )
 
-if (props.agent) {
-  useAgentNode({
-    name: 'popover',
-    namedBy: 'button',
-    el: () => triggerRef.value || undefined,
-    state: () => ({ open: engine.isVisible.value }),
-    actions: {
-      setOpen: async (open) => {
-        await (open ? engine.handlePopoverShow() : engine.handlePopoverHide())
-      },
-      toggle: async () => {
-        await (engine.isVisible.value ? engine.handlePopoverHide() : engine.handlePopoverShow())
-      },
-    },
-  })
-}
-
 onUpdated(refreshTriggerElement)
 
 defineExpose({
-  show,
-  hide: engine.handlePopoverHide,
-  update: engine.throttledUpdatePosition,
+  show: popover.show,
+  hide: popover.hide,
+  update: popover.throttledUpdatePosition,
 })
 </script>
 
@@ -262,34 +256,33 @@ defineExpose({
 
     <template #panel>
       <POverlay
-        v-if="engine.isRender.value"
-        :model-value="engine.isRevealed.value"
+        v-if="popover.isRender.value"
+        :model-value="popover.isRevealed.value"
         :z-index="overlayZIndex"
         :to="teleportTarget"
         :variant="isSheet ? 'default' : 'none'"
         :close-on-press-escape="closeOnPressEscape"
         :lock-scroll-on-visible="isSheet"
-        @escape="engine.handlePopoverEscape"
+        @escape="popover.escape"
       >
         <div
           ref="wrapperRef"
           tabindex="-1"
-          :id="engine.contentId"
+          :id="popover.contentId"
           :role="panelRole"
           :aria-modal="isPanelModal ? 'true' : undefined"
-          :data-visible="engine.isRevealed.value"
-          :inert="engine.isRevealed.value ? undefined : true"
-          :aria-hidden="engine.isRevealed.value ? undefined : 'true'"
+          :data-visible="popover.isRevealed.value"
+          :inert="popover.isRevealed.value ? undefined : true"
           :data-layout="layoutMode"
-          :data-position="engine.localPosition.value"
+          :data-position="popover.localPosition.value"
           :data-interactive="interactive"
           :class="wrapperClass"
-          :style="engine.wrapperStyle.value"
+          :style="popover.wrapperStyle.value"
           :aria-labelledby="ariaLabelledby"
           class="pxd-popover--wrapper sm:max-w-(--popover-max-width) fixed isolate z-(--popover-index) flex max-w-full will-change-transform outline-none data-[interactive=false]:pointer-events-none data-[visible=false]:pointer-events-none data-[visible=false]:transition-none! motion-reduce:data-[visible=false]:invisible"
-          @keydown="engine.onWrapperKeydown"
-          @pointerenter="engine.onWrapperPointerEnter"
-          @pointerleave="engine.onWrapperPointerLeave"
+          @keydown="popover.onWrapperKeydown"
+          @pointerenter="popover.onWrapperPointerEnter"
+          @pointerleave="popover.onWrapperPointerLeave"
         >
           <div
             ref="containerRef"
@@ -304,8 +297,8 @@ defineExpose({
             >
               <slot
                 name="content"
-                :active-trigger="engine.activeTriggerRef.value"
-                :active-trigger-index="engine.activeTriggerIndex.value"
+                :active-trigger="popover.activeTriggerRef.value"
+                :active-trigger-index="popover.activeTriggerIndex.value"
               />
             </div>
 

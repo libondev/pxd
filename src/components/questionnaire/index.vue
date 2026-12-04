@@ -493,7 +493,7 @@ watch(
         >
           <div class="pxd-questionnaire--content border-t">
             <PList
-              class="max-h-60"
+              class="max-h-60 overflow-auto"
               :model-value="currentAnswer.selected"
               :multiple="currentQuestion.multiSelect"
               :options="currentQuestion.options"

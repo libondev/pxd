@@ -207,4 +207,22 @@ describe('useOverlayManager', () => {
     unmountOuter()
     unmountInner()
   })
+
+  it('should react to lockScrollOnVisible changing while the overlay is open', async () => {
+    const visible = ref(true)
+    const lockScrollOnVisible = ref(false)
+    const { unmount } = useSetupWrapper(() => useOverlayManager({ visible, lockScrollOnVisible }))
+
+    expect(document.documentElement.classList.contains('pointer-events-none')).toBe(false)
+
+    lockScrollOnVisible.value = true
+    await nextTick()
+    expect(document.documentElement.classList.contains('pointer-events-none')).toBe(true)
+
+    lockScrollOnVisible.value = false
+    await nextTick()
+    expect(document.documentElement.classList.contains('pointer-events-none')).toBe(false)
+
+    unmount()
+  })
 })

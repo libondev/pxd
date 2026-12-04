@@ -64,6 +64,32 @@ const options = [
 </template>
 ```
 
+## Select all
+
+In `multiple` mode, call `selectAll()` from your own trigger. It selects every enabled option
+currently shown, so an active search narrows what it covers.
+
+```vue demo
+<script setup>
+const value = ref([1])
+const select = ref()
+
+const options = [
+  { label: 'One', value: 1 },
+  { label: 'Two', value: 2 },
+  { label: 'Three', value: 3, disabled: true },
+]
+</script>
+
+<template>
+  <PSelect ref="select" v-model="value" :options="options" multiple>
+    <template #footer>
+      <PButton size="sm" variant="ghost" @click="select?.selectAll()">Select all</PButton>
+    </template>
+  </PSelect>
+</template>
+```
+
 ## Label format
 
 ```vue demo
@@ -301,7 +327,7 @@ const options = [
 
 | Name | Type | Description |
 | --- | --- | --- |
-| change | `(value: ListModelValue, details: ChangeDetails<SelectChangeReason>) => void` | Emitted when the selection is committed, right after an option is picked in single mode and once when the popover closes in multiple mode. |
+| change | `(value: ListModelValue, details: ChangeDetails<SelectChangeReason>) => void` | Emitted when the selection is committed, right after an option is picked in single mode, once when the popover closes in multiple mode, and immediately when `selectAll()` runs. |
 | update:model-value | `(value: ListModelValue) => void` | Emitted whenever the selected value changes. In multiple mode this fires on every toggle. |
 | retry | `() => void` | Emitted when the remote-search error message is clicked; the rejected query is re-run first. |
 
@@ -315,3 +341,9 @@ const options = [
 | empty | Shown when the visible option list is empty. |
 | suffix | Trigger suffix area. Replaces the default chevron icon. |
 | footer | Bottom area of the dropdown, below the option list. |
+
+## Methods
+
+| Name | Type | Description |
+| --- | --- | --- |
+| selectAll | `() => void` | In `multiple` mode, select every enabled option currently shown, keeping disabled and current values. Does nothing in single mode or while disabled. |

@@ -19,14 +19,16 @@ const props = withDefaults(defineProps<ProgressProps>(), {
   variant: 'primary',
 })
 
-const progress = computed(() => props.modelValue || 0)
+const isIndeterminate = computed(() => props.modelValue === null || props.modelValue === undefined)
+
+const progress = computed(() => props.modelValue ?? 0)
 
 const computedLabel = computed(() => {
   if (props.label) {
     return String(props.label)
   }
 
-  if (props.showLabel) {
+  if (props.showLabel && !isIndeterminate.value) {
     return String(progress.value)
   }
 
@@ -38,6 +40,8 @@ const percentage = computed(() => {
   const range = props.max - props.min
   return range > 0 ? (relativeProgress.value / range) * 100 : 0
 })
+
+const progressValue = computed(() => (isIndeterminate.value ? undefined : percentage.value))
 
 const computedColors = computed(() => {
   const { colors, variant } = props
@@ -85,10 +89,11 @@ useAgentNode({
   name: 'progress',
   el: () => progressRef.value,
   state: () => ({
-    value: progress.value,
+    value: isIndeterminate.value ? null : progress.value,
     min: props.min,
     max: props.max,
     percentage: Math.round(percentage.value),
+    indeterminate: isIndeterminate.value,
   }),
   actions: {},
 })
@@ -99,6 +104,7 @@ useAgentNode({
     data-progress
     class="pxd-progress flex w-full items-center"
     :data-variant="variant"
+    :data-indeterminate="isIndeterminate || undefined"
     v-bind="wrapperAttrs"
   >
     <progress
@@ -106,7 +112,8 @@ useAgentNode({
       v-bind="progressAttrs"
       :class="classes"
       max="100"
-      :value="percentage"
+      :data-indeterminate="isIndeterminate || undefined"
+      :value="progressValue"
       :style="computedProgressBarStyles"
     />
 
@@ -135,6 +142,30 @@ useAgentNode({
   &::-moz-progress-bar {
     background-color: var(--progress-fill);
     border-radius: 9999px;
+  }
+
+  &[data-indeterminate] {
+    background-image: linear-gradient(90deg, transparent, var(--progress-fill), transparent);
+    background-repeat: no-repeat;
+    background-size: 40% 100%;
+    animation: pxd-progress-indeterminate 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes pxd-progress-indeterminate {
+  from {
+    background-position: -50% 0;
+  }
+
+  to {
+    background-position: 150% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pxd-progress-bar[data-indeterminate] {
+    animation: none;
+    background-position: center;
   }
 }
 </style>

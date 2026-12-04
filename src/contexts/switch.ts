@@ -7,6 +7,7 @@ export interface SwitchContext {
   props: SwitchProps
   emits: EmitFn<SwitchEmits>
   disabled?: boolean
+  readonly?: boolean
 }
 
 export const [provideSwitchContext, useSwitchContext] = createContext<SwitchContext>('Switch')

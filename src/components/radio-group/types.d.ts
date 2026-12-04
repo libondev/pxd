@@ -5,6 +5,7 @@ export type RadioGroupChangeReason = Extract<ChangeReason, 'api' | 'item-press'>
 
 export interface RadioGroupProps {
   disabled?: boolean
+  readonly?: boolean
   id?: string
   invalid?: boolean
   modelValue?: ComponentValue

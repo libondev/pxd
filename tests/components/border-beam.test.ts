@@ -1,8 +1,13 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { nextTick } from 'vue'
 import BorderBeam from '../../src/components/border-beam/index.vue'
+import { installResizeObserverMock } from '../helpers/setup'
 
 describe('border-beam', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
   it('renders properly', () => {
     const wrapper = mount(BorderBeam, {
       slots: {
@@ -199,6 +204,76 @@ describe('border-beam', () => {
 
     expect(wrapper.classes()).toContain('custom-class')
     expect(wrapper.attributes('style')).toContain('width: 120px')
+
+    wrapper.unmount()
+  })
+
+  it('should compute an arc-length orbit path from element size and border-radius', async () => {
+    const ro = installResizeObserverMock()
+    const wrapper = mount(BorderBeam, {
+      attachTo: document.body,
+      attrs: {
+        style: 'border-radius: 12px;',
+      },
+    })
+
+    await nextTick()
+
+    const el = wrapper.element as HTMLElement
+    Object.defineProperty(el, 'offsetWidth', { value: 600, configurable: true })
+    Object.defineProperty(el, 'offsetHeight', { value: 100, configurable: true })
+
+    ro.fireAll()
+    await nextTick()
+
+    expect(wrapper.attributes('data-orbit-ready')).toBe('')
+    expect(wrapper.attributes('style')).toContain(
+      "--pxd-border-beam-path: path('M 12 0 L 588 0 A 12 12 0 0 1 600 12 L 600 88 A 12 12 0 0 1 588 100 L 12 100 A 12 12 0 0 1 0 88 L 0 12 A 12 12 0 0 1 12 0 Z')",
+    )
+
+    wrapper.unmount()
+  })
+
+  it('should clamp pill border-radius to half the shorter edge', async () => {
+    const ro = installResizeObserverMock()
+    const wrapper = mount(BorderBeam, {
+      attachTo: document.body,
+      props: {
+        variant: 'line',
+      },
+      attrs: {
+        style: 'border-radius: 9999px;',
+      },
+    })
+
+    await nextTick()
+
+    const el = wrapper.element as HTMLElement
+    Object.defineProperty(el, 'offsetWidth', { value: 300, configurable: true })
+    Object.defineProperty(el, 'offsetHeight', { value: 40, configurable: true })
+
+    ro.fireAll()
+    await nextTick()
+
+    expect(wrapper.attributes('style')).toContain(
+      "--pxd-border-beam-path: path('M 20 0 L 280 0 A 20 20 0 0 1 300 20 A 20 20 0 0 1 280 40 L 20 40 A 20 20 0 0 1 0 20 A 20 20 0 0 1 20 0 Z')",
+    )
+
+    wrapper.unmount()
+  })
+
+  it('should not observe or emit orbit path for bottom variant', async () => {
+    const ro = installResizeObserverMock()
+    const wrapper = mount(BorderBeam, {
+      props: {
+        variant: 'bottom',
+      },
+    })
+
+    await nextTick()
+    expect(ro.observed()).toHaveLength(0)
+    expect(wrapper.attributes('data-orbit-ready')).toBeUndefined()
+    expect(wrapper.attributes('style') ?? '').not.toContain('--pxd-border-beam-path')
 
     wrapper.unmount()
   })

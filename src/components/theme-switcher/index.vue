@@ -44,9 +44,7 @@ watch(
     @click="toggleDarkMode()"
   >
     <span class="grid shrink-0">
-      <Transition name="pxd-transition--fade-scale">
-        <Component :is="renderIcon" class="col-start-1 row-start-1 size-em" />
-      </Transition>
+      <Component :is="renderIcon" class="col-start-1 row-start-1 size-em" />
     </span>
   </PButton>
 </template>

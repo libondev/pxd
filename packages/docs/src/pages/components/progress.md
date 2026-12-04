@@ -18,6 +18,21 @@ const value = ref(30)
 </template>
 ```
 
+## Indeterminate
+
+Omit `model-value`, or pass `null`, while the amount of work is unknown. The native progress omits
+`value`, the wrapper and bar get `data-indeterminate`, and a numeric label is hidden. A custom label
+or the default slot still renders.
+
+```vue demo
+<template>
+  <PStack>
+    <PProgress />
+    <PProgress>Syncing…</PProgress>
+  </PStack>
+</template>
+```
+
 ## Custom min/max
 
 ```vue demo
@@ -94,7 +109,7 @@ function decrease() {
 | show-label | `boolean` | `false` | Show the current value as text |
 | variant | `'primary' \| 'error' \| 'warning' \| 'success' \| 'secondary'` | `primary` | Color of the filled bar |
 | colors | `Record<string, string>` | - | Threshold-to-color map; the highest key below the value wins |
-| model-value | `number \| null` | - | Current progress value, clamped between `min` and `max` |
+| model-value | `number \| null` | - | Current progress value, clamped between `min` and `max`; omit or pass `null` for indeterminate |
 
 
 ## Slots

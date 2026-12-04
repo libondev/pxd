@@ -28,6 +28,9 @@ const uniqueId = getUniqueId()
 const rootRef = shallowRef<HTMLElement>()
 
 const checkboxGroupContext = useCheckboxGroupContext()
+
+const isReadonly = computed(() => props.readonly || checkboxGroupContext?.readonly || false)
+
 const formItem = useFormItem()
 
 const isDisabled = computed(
@@ -105,6 +108,7 @@ if (!checkboxGroupContext?.props.options?.length) {
     state: () => ({
       checked: isSelected.value,
       disabled: isDisabled.value,
+      readonly: isReadonly.value,
       indeterminate: props.indeterminate ?? false,
     }),
     actions: {
@@ -134,7 +138,20 @@ function setChecked(checked: boolean, at: ChangeAt<CheckboxChangeReason>) {
 }
 
 function onInputChange(event: Event) {
-  setChecked((event.target as HTMLInputElement).checked, { reason: 'item-press', event })
+  const input = event.target as HTMLInputElement
+
+  if (isReadonly.value) {
+    input.checked = isSelected.value
+    return
+  }
+
+  setChecked(input.checked, { reason: 'item-press', event })
+}
+
+function onInputClick(event: MouseEvent) {
+  if (isReadonly.value) {
+    event.preventDefault()
+  }
 }
 </script>
 
@@ -143,7 +160,8 @@ function onInputChange(event: Event) {
     ref="rootRef"
     data-checkbox
     :data-disabled="isDisabled"
-    class="pxd-checkbox group/checkbox gap-2 relative inline-flex max-w-full cursor-pointer touch-manipulation items-center data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-gray-500"
+    :data-readonly="isReadonly"
+    class="pxd-checkbox group/checkbox gap-2 relative inline-flex max-w-full cursor-pointer touch-manipulation items-center data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-gray-500 data-[readonly=true]:cursor-default"
     :for="uniqueId"
     v-bind="$attrs"
   >
@@ -155,8 +173,10 @@ function onInputChange(event: Event) {
       :checked="isSelected"
       :indeterminate="indeterminate"
       :disabled="isDisabled"
+      :aria-readonly="isReadonly || undefined"
       :name="uniqueId"
       @change="onInputChange"
+      @click="onInputClick"
     />
 
     <span aria-hidden="true" :class="classes">

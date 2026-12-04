@@ -97,7 +97,7 @@ function search(query) {
 | remote-filter | `(query: string) => ListOptions \| Promise<ListOptions>` | - | Search through it instead of the local `filter-method`; the options it returns replace `options` while the query is active |
 | virtual | `boolean` | `false` | Enable virtualized rendering for large option sets |
 | placeholder | `string` | `` | Placeholder for the filter input |
-| close-on-select-item | `boolean` | `true` | Close the menu after an item is selected |
+| close-on-select | `boolean` | `true` | Close the menu after an item is selected |
 | close-on-press-escape | `boolean` | `true` | Close the menu when `Esc` is pressed |
 | close-on-outside-click | `boolean` | `true` | Close the menu when the overlay is clicked |
 

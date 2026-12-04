@@ -16,6 +16,26 @@ const page = ref(1)
 </template>
 ```
 
+## Page Count
+
+When the server returns the number of pages instead of the number of items, pass `page-count`
+instead of `total` and `page-size`. It takes precedence over both.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const page = ref(5)
+</script>
+
+<template>
+  <PPageNumber v-model="page" :page-count="20" :show-page-size="false" />
+</template>
+```
+
+A `model-value` outside `1..page-count` is displayed as the first or last page, and the controls
+never emit a page outside the range.
+
 ## Sizes
 
 ```vue demo
@@ -58,6 +78,7 @@ const page = ref(1)
 | --- | --- | --- | --- |
 | model-value | `number` | `1` | Current page, supports `v-model` |
 | page-size | `number` | `10` | Number of items per page |
+| page-count | `number` | - | Total pages, used instead of deriving them from `total` and `page-size`; takes precedence |
 | page-size-options | `number[]` | `() => [10, 25, 50, 100]` | Page sizes offered by the size selector |
 | total | `number` | `0` | Total number of items |
 | disabled | `boolean` | `false` | Disables all page controls |

@@ -9,6 +9,7 @@ export interface ToggleProps {
   size?: ComponentSize
   loading?: boolean
   disabled?: boolean
+  readonly?: boolean
   modelValue?: ToggleValueType
   activeValue?: ToggleValueType
   inactiveValue?: ToggleValueType

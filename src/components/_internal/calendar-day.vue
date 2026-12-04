@@ -9,14 +9,23 @@ defineOptions({
   inheritAttrs: false,
 })
 
-const props = defineProps<{
-  day: CalendarDay
-  selected: boolean
-  compact: boolean
-}>()
+const props = withDefaults(
+  defineProps<{
+    day: CalendarDay
+    selected: boolean
+    compact: boolean
+    inRange?: boolean
+    rangeInvalid?: boolean
+  }>(),
+  {
+    inRange: false,
+    rangeInvalid: false,
+  },
+)
 
 const emits = defineEmits<{
   change: [day: CalendarDay, details: ChangeDetails<'item-press'>]
+  preview: [day: CalendarDay]
 }>()
 
 const { attrs, classes: cellClasses } = useTailwindVariant(
@@ -29,7 +38,15 @@ const { attrs, classes: cellClasses } = useTailwindVariant(
       },
       selected: {
         true: 'bg-primary text-primary-foreground',
-        false: 'hover:bg-background-hover active:bg-background-active',
+      },
+      hoverable: {
+        true: 'hover:bg-background-hover active:bg-background-active',
+      },
+      inRange: {
+        true: 'bg-background-active',
+      },
+      rangeInvalid: {
+        true: 'cursor-not-allowed',
       },
       disabled: {
         true: 'cursor-not-allowed',
@@ -42,6 +59,9 @@ const { attrs, classes: cellClasses } = useTailwindVariant(
     selection: () => ({
       compact: props.compact,
       selected: props.selected,
+      hoverable: !props.selected && !props.inRange && !props.rangeInvalid,
+      inRange: props.inRange,
+      rangeInvalid: props.rangeInvalid,
       disabled: props.day.isDisabled,
     }),
   },
@@ -58,7 +78,10 @@ const { classes: dateClasses } = useTailwindVariant(
         true: 'text-foreground-secondary opacity-60',
       },
       disabled: {
-        true: 'opacity-35',
+        true: 'line-through opacity-40',
+      },
+      rangeInvalid: {
+        true: 'opacity-40',
       },
     },
   },
@@ -68,33 +91,46 @@ const { classes: dateClasses } = useTailwindVariant(
       today: props.day.isToday && !props.selected,
       outsideMonth: !props.day.isCurrentMonth && !props.selected,
       disabled: props.day.isDisabled,
+      rangeInvalid: props.rangeInvalid,
     }),
   },
 )
 
 function selectDate() {
-  if (props.day.isDisabled) {
+  if (props.day.isDisabled || props.rangeInvalid) {
     return
   }
 
   emits('change', props.day, changeDetailsFor({ reason: 'item-press' }))
+}
+
+function previewDate() {
+  emits('preview', props.day)
 }
 </script>
 
 <template>
   <button
     data-calendar-day
+    :data-date="day.key"
     type="button"
     role="gridcell"
     :class="cellClasses"
     :aria-current="day.isToday ? 'date' : undefined"
-    :aria-selected="selected"
+    :aria-selected="selected || inRange"
+    :aria-disabled="day.isDisabled || rangeInvalid || undefined"
+    :data-in-range="inRange || undefined"
+    :data-range-invalid="rangeInvalid || undefined"
     :disabled="day.isDisabled"
     v-bind="attrs"
     @click="selectDate"
+    @focus="previewDate"
+    @mouseenter="previewDate"
   >
     <span :class="dateClasses">
-      <slot v-bind="day" :is-selected="selected">{{ day.date }}</slot>
+      <slot v-bind="day" :is-selected="selected" :in-range="inRange" :range-invalid="rangeInvalid">
+        {{ day.date }}
+      </slot>
     </span>
   </button>
 </template>

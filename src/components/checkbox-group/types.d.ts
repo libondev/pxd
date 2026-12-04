@@ -7,6 +7,7 @@ type CheckboxGroupModelValue = ComponentValue | boolean
 
 export interface CheckboxGroupProps {
   disabled?: boolean
+  readonly?: boolean
   id?: string
   invalid?: boolean
   options?: ComponentOption[]

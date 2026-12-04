@@ -208,6 +208,45 @@ const isVisible = ref(false)
 </template>
 ```
 
+## Confirm Before Closing
+
+`before-close` runs before every dismissal and receives its reason: `escape-key`, `outside-press`,
+`close-press` or `swipe`. Return `false` to keep the modal open, or a Promise resolving to one. You
+can allow the header close button while still blocking Escape and the backdrop. Changing `v-model`
+directly is programmatic control and does not call the guard.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const isVisible = ref(false)
+const blocked = ref(0)
+
+function beforeClose(reason) {
+  if (reason === 'close-press') {
+    return true
+  }
+
+  blocked.value += 1
+  return false
+}
+</script>
+
+<template>
+  <PButton variant="primary" @click="isVisible = true">Open Modal</PButton>
+  <PText v-if="blocked" class="mt-2">Blocked closes: {{ blocked }}</PText>
+
+  <PModal
+    v-model="isVisible"
+    heading="Unsaved changes"
+    closeable
+    :before-close="beforeClose"
+  >
+    <PText>Escape and the backdrop are blocked. Use the close button to leave.</PText>
+  </PModal>
+</template>
+```
+
 ## Without Close on Click Overlay
 
 Disable closing the modal when clicking on the overlay mask.
@@ -310,6 +349,7 @@ const isVisible = ref(false)
 | wrapper-class | `string \| any[] \| object` | - | Class applied to the modal panel element |
 | content-class | `string \| any[] \| object` | - | Class applied to the scrollable content element |
 | initial-focus | `string \| boolean` | `false` | Focus the first tabbable element on open, or the one matching a selector |
+| before-close | `(reason: 'escape-key' \| 'outside-press' \| 'close-press' \| 'swipe') => boolean \| Promise<boolean>` | - | Return `false` to keep the modal open |
 | default-header-style | `boolean` | `false` | Apply the default header background and bottom border |
 | default-footer-style | `boolean` | `true` | Apply the default footer background and top border |
 | close-on-press-escape | `boolean` | `true` | Close the modal when `Esc` is pressed |

@@ -129,19 +129,26 @@ export function useOverlayManager(options: OverlayManagerOptions) {
   let isLockedScroll = false
   const overlayId = Symbol('pxd-overlay-id')
 
-  function registerOverlay() {
-    const shouldLockScroll = toValue(lockScrollOnVisible) ?? true
-
-    if (shouldLockScroll && !isLockedScroll) {
+  function syncScrollLock(shouldLock: boolean) {
+    if (shouldLock && !isLockedScroll) {
       lockScroll()
       lockRootInteraction()
       isLockedScroll = true
+      return
     }
 
-    const idx = overlayStack.findIndex((item) => item.id === overlayId)
+    if (!shouldLock && isLockedScroll) {
+      unlockScroll()
+      unlockRootInteraction()
+      isLockedScroll = false
+    }
+  }
 
-    if (idx !== -1) {
-      overlayStack.splice(idx, 1)
+  function registerOverlay(shouldLock: boolean) {
+    syncScrollLock(shouldLock)
+
+    if (overlayStack.some((item) => item.id === overlayId)) {
+      return
     }
 
     overlayStack.push({
@@ -161,29 +168,23 @@ export function useOverlayManager(options: OverlayManagerOptions) {
       overlayStack.splice(idx, 1)
     }
 
-    if (isLockedScroll) {
-      unlockScroll()
-      unlockRootInteraction()
-      isLockedScroll = false
-    }
-
+    syncScrollLock(false)
     removeKeydownListener()
   }
 
   watch(
-    () => toValue(options.visible),
-    (visible) => {
+    [() => toValue(options.visible), () => toValue(lockScrollOnVisible) ?? true],
+    ([visible, shouldLock]) => {
       if (isServer()) {
         return
       }
 
-      if (visible) {
-        registerOverlay()
-
+      if (!visible) {
+        unregisterOverlay()
         return
       }
 
-      unregisterOverlay()
+      registerOverlay(shouldLock)
     },
     { immediate: true },
   )

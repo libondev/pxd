@@ -881,11 +881,158 @@ describe('PStickToBottom', () => {
     await flushRaf()
     expect(container.scrollTop).toBe(1500)
 
-    // Once height stabilizes, one verification frame ends cleanly with no extra scrollTo calls.
+    // Once height stabilizes, settle ends cleanly with no extra scrollTo calls.
     scrollTo.mockClear()
     await flushRaf()
     await flushRaf()
+    await flushRaf()
     expect(scrollTo).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('keeps following when scrollHeight and scrollTop both shift without user scroll input (content-visibility / scroll-anchoring)', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(container, {
+      scrollHeight: 10000,
+      clientHeight: 800,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    expect(container.scrollTop).toBe(9200)
+
+    const vm = wrapper.vm as unknown as { isAtBottom: boolean; stickIfNeeded: () => void }
+
+    // Browser scroll-anchoring + content-visibility: auto shrinks an offscreen item and grows a
+    // visible one: scrollTop drops while scrollHeight also changes, with NO user scroll gesture.
+    metrics.scrollHeight = 10400
+    container.scrollTop = 9000
+    container.dispatchEvent(new Event('scroll'))
+    await flushRaf()
+
+    expect(vm.isAtBottom).toBe(true)
+    expect(container.scrollTop).toBe(9600)
+
+    wrapper.unmount()
+  })
+
+  it('still stops following when the user wheels up even if scrollHeight changes in the same frame', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(container, {
+      scrollHeight: 5000,
+      clientHeight: 800,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    expect(container.scrollTop).toBe(4200)
+
+    const vm = wrapper.vm as unknown as { isAtBottom: boolean; stickIfNeeded: () => void }
+
+    // User genuinely wheels upward while content also grows in the same frame
+    container.dispatchEvent(new WheelEvent('wheel', { deltaY: -120 }))
+    metrics.scrollHeight = 5200
+    container.scrollTop = 4080
+    container.dispatchEvent(new Event('scroll'))
+    await flushRaf()
+
+    expect(vm.isAtBottom).toBe(false)
+
+    metrics.scrollHeight = 5600
+    vm.stickIfNeeded()
+    expect(container.scrollTop).toBe(4080)
+
+    wrapper.unmount()
+  })
+
+  it('keeps following across multi-frame deferred layout waves (e.g. async Suspense + content-visibility)', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(container, {
+      scrollHeight: 1500,
+      clientHeight: 800,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    expect(container.scrollTop).toBe(700)
+
+    const vm = wrapper.vm as unknown as { forceStickToBottom: () => void; isAtBottom: boolean }
+    vm.forceStickToBottom()
+
+    // Simulate 10 waves of staggered async layout expansion across frames without observer triggers
+    for (let wave = 1; wave <= 10; wave++) {
+      metrics.scrollHeight = 1500 + wave * 800
+      await flushRaf()
+    }
+
+    expect(container.scrollTop).toBe(1500 + 10 * 800 - 800)
+    expect(vm.isAtBottom).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('does not drop follow when scrollHeight shrinks and scrollTop drops by the same amount while not at physical bottom', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(container, {
+      scrollHeight: 6000,
+      clientHeight: 800,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    expect(container.scrollTop).toBe(5200)
+
+    const vm = wrapper.vm as unknown as { isAtBottom: boolean }
+
+    // Scroll anchoring pulls scrollTop down by 400px while scrollHeight shrinks by 400px.
+    metrics.scrollHeight = 5600
+    container.scrollTop = 4800
+    container.dispatchEvent(new Event('scroll'))
+    await flushRaf()
+
+    expect(vm.isAtBottom).toBe(true)
+    expect(container.scrollTop).toBe(4800)
+
+    wrapper.unmount()
+  })
+
+  it('re-sticks when settleTick sees an upward scroll-anchor drift while scrollHeight grows', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(container, {
+      scrollHeight: 4000,
+      clientHeight: 800,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    expect(container.scrollTop).toBe(3200)
+
+    const vm = wrapper.vm as unknown as { forceStickToBottom: () => void; isAtBottom: boolean }
+    vm.forceStickToBottom()
+
+    // Before the scroll event fires, layout grows scrollHeight and anchor shifts scrollTop up
+    metrics.scrollHeight = 4600
+    container.scrollTop = 3100
+    await flushRaf()
+
+    expect(vm.isAtBottom).toBe(true)
+    expect(container.scrollTop).toBe(3800)
 
     wrapper.unmount()
   })

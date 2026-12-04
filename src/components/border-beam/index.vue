@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { BorderBeamProps } from './types'
-import { computed } from 'vue'
+import { computed, shallowRef } from 'vue'
+import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { clampValue, toArray } from '../../utils/format.js'
 
 defineOptions({
@@ -14,6 +15,10 @@ const props = withDefaults(defineProps<BorderBeamProps>(), {
   animated: true,
 })
 
+const containerRef = shallowRef<HTMLElement>()
+const orbitPath = shallowRef('')
+const orbitTarget = computed(() => (props.variant === 'bottom' ? null : containerRef.value))
+
 const computedStyle = computed(() => {
   const style: Record<string, string | number> = {
     '--border-beam-strength': clampValue(props.strength, 0, 1),
@@ -25,8 +30,26 @@ const computedStyle = computed(() => {
     style['--pxd-border-beam-gradient'] = buildGradient(colors)
   }
 
+  if (props.variant !== 'bottom' && orbitPath.value) {
+    style['--pxd-border-beam-path'] = orbitPath.value
+  }
+
   return style
 })
+
+useResizeObserver(
+  orbitTarget,
+  (items) => {
+    const item = items[0]
+
+    if (!item) {
+      return
+    }
+
+    orbitPath.value = buildOrbitPath(item.target, item.entry)
+  },
+  { box: 'border-box' },
+)
 
 function buildGradient(colors: string[]) {
   if (colors.length === 1) {
@@ -43,14 +66,107 @@ function buildGradient(colors: string[]) {
 
   return `linear-gradient(90deg, transparent 0%, ${stops}, transparent 100%)`
 }
+
+function buildOrbitPath(el: HTMLElement, entry?: ResizeObserverEntry) {
+  const boxSize = entry?.borderBoxSize?.[0]
+  const cs = getComputedStyle(el)
+  const isVertical = cs.writingMode.startsWith('vertical') || cs.writingMode.startsWith('sideways')
+  const w = boxSize ? (isVertical ? boxSize.blockSize : boxSize.inlineSize) : el.offsetWidth
+  const h = boxSize ? (isVertical ? boxSize.inlineSize : boxSize.blockSize) : el.offsetHeight
+
+  if (w <= 0 || h <= 0) {
+    return ''
+  }
+
+  const [tl, tr, br, bl] = [
+    parseCornerRadius(cs.borderTopLeftRadius, w, h),
+    parseCornerRadius(cs.borderTopRightRadius, w, h),
+    parseCornerRadius(cs.borderBottomRightRadius, w, h),
+    parseCornerRadius(cs.borderBottomLeftRadius, w, h),
+  ] as const
+
+  const scale = Math.min(
+    1,
+    tl[0] + tr[0] > 0 ? w / (tl[0] + tr[0]) : 1,
+    bl[0] + br[0] > 0 ? w / (bl[0] + br[0]) : 1,
+    tl[1] + bl[1] > 0 ? h / (tl[1] + bl[1]) : 1,
+    tr[1] + br[1] > 0 ? h / (tr[1] + br[1]) : 1,
+  )
+
+  const [tlx, tly] = [round(tl[0] * scale), round(tl[1] * scale)]
+  const [trx, try_] = [round(tr[0] * scale), round(tr[1] * scale)]
+  const [brx, bry] = [round(br[0] * scale), round(br[1] * scale)]
+  const [blx, bly] = [round(bl[0] * scale), round(bl[1] * scale)]
+  const rw = round(w)
+  const rh = round(h)
+
+  const segments = [
+    `M ${tlx} 0`,
+    lineSegment(tlx, 0, round(rw - trx), 0),
+    arcSegment(trx, try_, rw, try_),
+    lineSegment(rw, try_, rw, round(rh - bry)),
+    arcSegment(brx, bry, round(rw - brx), rh),
+    lineSegment(round(rw - brx), rh, blx, rh),
+    arcSegment(blx, bly, 0, round(rh - bly)),
+    lineSegment(0, round(rh - bly), 0, tly),
+    arcSegment(tlx, tly, tlx, 0),
+    'Z',
+  ].filter(Boolean)
+
+  return `path('${segments.join(' ')}')`
+}
+
+function round(value: number) {
+  return Math.round(value * 100) / 100
+}
+
+function lineSegment(x1: number, y1: number, x2: number, y2: number) {
+  if (x1 === x2 && y1 === y2) {
+    return ''
+  }
+
+  return `L ${x2} ${y2}`
+}
+
+function parseCornerRadius(value: string, width: number, height: number): [number, number] {
+  const parts = value.trim().split(/\s+/)
+  const rx = parseRadiusToken(parts[0], width)
+  const ry = parseRadiusToken(parts[1] ?? parts[0], height)
+
+  return [rx, ry]
+}
+
+function parseRadiusToken(token: string | undefined, basis: number) {
+  if (!token) {
+    return 0
+  }
+
+  const num = Number.parseFloat(token)
+
+  if (!Number.isFinite(num) || num <= 0) {
+    return 0
+  }
+
+  return token.endsWith('%') ? (num / 100) * basis : num
+}
+
+function arcSegment(rx: number, ry: number, x: number, y: number) {
+  if (rx <= 0 || ry <= 0) {
+    return ''
+  }
+
+  return `A ${rx} ${ry} 0 0 1 ${x} ${y}`
+}
 </script>
 
 <template>
   <div
+    ref="containerRef"
     data-border-beam
     class="pxd-border-beam relative overflow-hidden"
     :data-variant="variant"
     :data-animated="animated"
+    :data-orbit-ready="orbitPath ? '' : undefined"
     :style="computedStyle"
     v-bind="$attrs"
   >
@@ -136,7 +252,6 @@ function buildGradient(colors: string[]) {
 
 .pxd-border-beam--track {
   transform-origin: 0 0;
-  transform: translate3d(50%, 0, 0);
 }
 
 .pxd-border-beam--track::before {
@@ -148,8 +263,19 @@ function buildGradient(colors: string[]) {
   transform: translate3d(-50%, -50%, 0);
 }
 
+.pxd-border-beam:not([data-variant='bottom']) .pxd-border-beam--track::before {
+  offset-path: var(--pxd-border-beam-path, none);
+  offset-distance: 0%;
+  offset-rotate: auto;
+  transform: none;
+}
+
+.pxd-border-beam:not([data-variant='bottom']) .pxd-border-beam--track {
+  container-type: size;
+}
+
 .pxd-border-beam--glow .pxd-border-beam--track::before {
-  width: clamp(120px, 46%, 360px);
+  width: clamp(72px, min(46%, 180cqmin), 360px);
   height: min(92px, 65%);
   opacity: 0.48;
   background: var(--pxd-border-beam-gradient);
@@ -157,7 +283,7 @@ function buildGradient(colors: string[]) {
 }
 
 .pxd-border-beam--stroke .pxd-border-beam--track::before {
-  width: clamp(110px, 44%, 340px);
+  width: clamp(68px, min(44%, 170cqmin), 340px);
   height: clamp(32px, 85%, 96px);
   background:
     radial-gradient(ellipse 38% 100% at 62% 50%, rgba(255, 255, 255, 0.72), transparent 75%),
@@ -170,7 +296,7 @@ function buildGradient(colors: string[]) {
 }
 
 .pxd-border-beam--bloom .pxd-border-beam--track::before {
-  width: clamp(96px, 36%, 260px);
+  width: clamp(60px, min(36%, 150cqmin), 260px);
   height: clamp(32px, 85%, 96px);
   opacity: 0.9;
   background:
@@ -178,14 +304,20 @@ function buildGradient(colors: string[]) {
     var(--pxd-border-beam-gradient);
 }
 
+.pxd-border-beam:not([data-variant='bottom']):not([data-orbit-ready]) .pxd-border-beam--glow,
+.pxd-border-beam:not([data-variant='bottom']):not([data-orbit-ready]) .pxd-border-beam--stroke,
+.pxd-border-beam:not([data-variant='bottom']):not([data-orbit-ready]) .pxd-border-beam--bloom {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .pxd-border-beam:not([data-variant='bottom']) .pxd-border-beam--track {
+  .pxd-border-beam[data-orbit-ready]:not([data-variant='bottom']) .pxd-border-beam--track::before {
     animation: pxd-animation-border-beam-orbit var(--pxd-border-beam-duration) linear infinite;
   }
 }
 
 .pxd-border-beam[data-variant='line'] .pxd-border-beam--stroke .pxd-border-beam--track::before {
-  width: clamp(100px, 40%, 300px);
+  width: clamp(64px, min(40%, 170cqmin), 300px);
   height: clamp(32px, 85%, 96px);
   background: var(--pxd-border-beam-gradient);
   filter: none;
@@ -225,7 +357,8 @@ function buildGradient(colors: string[]) {
   }
 }
 
-.pxd-border-beam[data-animated='false'] .pxd-border-beam--track {
+.pxd-border-beam[data-animated='false'] .pxd-border-beam--track,
+.pxd-border-beam[data-animated='false'] .pxd-border-beam--track::before {
   animation-play-state: paused;
 }
 
@@ -236,44 +369,11 @@ function buildGradient(colors: string[]) {
 }
 
 @keyframes pxd-animation-border-beam-orbit {
-  0% {
-    transform: translate3d(0, 0, 0) rotate(-45deg);
+  from {
+    offset-distance: 0%;
   }
-  4% {
-    transform: translate3d(11.76%, 0, 0) rotate(0deg);
-  }
-  30% {
-    transform: translate3d(88.24%, 0, 0) rotate(0deg);
-  }
-  34% {
-    transform: translate3d(100%, 0, 0) rotate(45deg);
-  }
-  38% {
-    transform: translate3d(100%, 25%, 0) rotate(90deg);
-  }
-  46% {
-    transform: translate3d(100%, 75%, 0) rotate(90deg);
-  }
-  50% {
-    transform: translate3d(100%, 100%, 0) rotate(135deg);
-  }
-  54% {
-    transform: translate3d(88.24%, 100%, 0) rotate(180deg);
-  }
-  80% {
-    transform: translate3d(11.76%, 100%, 0) rotate(180deg);
-  }
-  84% {
-    transform: translate3d(0, 100%, 0) rotate(225deg);
-  }
-  88% {
-    transform: translate3d(0, 75%, 0) rotate(270deg);
-  }
-  96% {
-    transform: translate3d(0, 25%, 0) rotate(270deg);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) rotate(315deg);
+  to {
+    offset-distance: 100%;
   }
 }
 

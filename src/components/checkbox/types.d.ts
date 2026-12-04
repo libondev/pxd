@@ -10,6 +10,7 @@ export interface CheckboxProps {
   value?: CheckboxModelValue
   shape?: ComponentShape
   disabled?: boolean
+  readonly?: boolean
   modelValue?: CheckboxModelValue | CheckboxModelValue[]
   indeterminate?: boolean
 }

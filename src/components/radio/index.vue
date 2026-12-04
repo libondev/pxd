@@ -22,6 +22,8 @@ const radioGroupContext = useRadioGroupContext()
 
 const radioGroupName = radioGroupContext?.name ?? getUniqueId()
 
+const isReadonly = computed(() => props.readonly || radioGroupContext?.readonly || false)
+
 const formItem = useFormItem()
 
 const isDisabled = computed(
@@ -63,7 +65,11 @@ const { classes } = useTailwindVariant(
 if (!radioGroupContext?.props.options?.length) {
   useAgentNode({
     name: 'radio',
-    state: () => ({ checked: isSelected.value, disabled: isDisabled.value }),
+    state: () => ({
+      checked: isSelected.value,
+      disabled: isDisabled.value,
+      readonly: isReadonly.value,
+    }),
     actions: {
       select: () => {
         change(props.value, { reason: 'api' })
@@ -77,7 +83,29 @@ function onInputChange(event: Event) {
     return
   }
 
+  const input = event.target as HTMLInputElement
+
+  if (isReadonly.value) {
+    input.checked = isSelected.value
+    return
+  }
+
   change(props.value, { reason: 'item-press', event })
+}
+
+function onInputClick(event: MouseEvent) {
+  if (isReadonly.value) {
+    event.preventDefault()
+  }
+}
+
+function onInputKeydown(event: KeyboardEvent) {
+  if (
+    isReadonly.value &&
+    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', ' '].includes(event.key)
+  ) {
+    event.preventDefault()
+  }
 }
 </script>
 
@@ -85,7 +113,8 @@ function onInputChange(event: Event) {
   <label
     data-radio
     :data-disabled="isDisabled"
-    class="pxd-radio group/radio gap-2 relative inline-flex max-w-full cursor-pointer touch-manipulation items-center data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-gray-500"
+    :data-readonly="isReadonly"
+    class="pxd-radio group/radio gap-2 relative inline-flex max-w-full cursor-pointer touch-manipulation items-center data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-gray-500 data-[readonly=true]:cursor-default"
     :for="uniqueId"
     v-bind="$attrs"
   >
@@ -96,8 +125,11 @@ function onInputChange(event: Event) {
       class="peer visually-hidden"
       :checked="isSelected"
       :disabled="isDisabled"
+      :aria-readonly="isReadonly || undefined"
       :name="radioGroupName"
       @change="onInputChange"
+      @click="onInputClick"
+      @keydown="onInputKeydown"
     />
 
     <span aria-hidden="true" :class="classes" />

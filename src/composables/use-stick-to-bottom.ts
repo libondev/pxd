@@ -8,11 +8,33 @@ import { useMutationObserver } from './use-mutation-observer.js'
 import { useResizeObserver } from './use-resize-observer.js'
 
 const INTERACTION_QUIET_MS = 350
-const MAX_VERIFY_FRAMES = 6
 
 // On fractional DPR (e.g. 1.25), max scrollTop can sit within 1px of the rounded integer
 // `scrollHeight - clientHeight`; treat that rounding slack as already at the bottom.
 const SUBPIXEL_SLACK = 1
+
+// Keep checking across frames until layout has been completely quiet for this many consecutive
+// frames (covers async Suspense resolves, content-visibility re-measurements, virtual row resizes,
+// and image/font reflows that settle after a write without triggering another observer callback).
+const SETTLE_QUIET_FRAMES = 3
+const MAX_SETTLE_FRAMES = 30
+
+// A browser wheel / touch / scrollbar / keyboard input marks a real user scroll intent.
+// Programmatic/browser layout shifts (scroll-anchoring, content-visibility: auto, virtualizer
+// corrections) do not fire user scroll inputs, so gating follow-release when geometry is also
+// changing prevents false follow drops during long async/content-visibility renders.
+const USER_INTENT_MS = 250
+
+const SCROLL_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  ' ',
+  'Spacebar',
+])
 
 export interface UseStickToBottomOptions {
   threshold?: MaybeRefOrGetter<number>
@@ -44,13 +66,17 @@ export function useStickToBottom(
 
   let following = true
   let lastScrollTop = 0
+  let lastScrollHeight = 0
   let upwardDelta = 0
   let quietUntil = 0
+  let userIntentUntil = 0
+  let pointerScrollActive = false
   let judgeFrame = 0
   let judgeHeight = 0
-  let verifyFrame = 0
-  let verifyHeight = -1
-  let verifyRuns = 0
+  let settleFrame = 0
+  let settleQuietRuns = 0
+  let settleTotalRuns = 0
+  let settleHeight = -1
 
   function getContainerEl() {
     return getElement(toValue(container))
@@ -76,6 +102,19 @@ export function useStickToBottom(
     return el.scrollHeight - top - el.clientHeight <= toValue(threshold)
   }
 
+  function hasRecentUserIntent() {
+    return pointerScrollActive || (userIntentUntil > 0 && performance.now() < userIntentUntil)
+  }
+
+  function markUserIntent() {
+    userIntentUntil = performance.now() + USER_INTENT_MS
+  }
+
+  function syncSnapshot(el: HTMLElement, top = el.scrollTop, height = el.scrollHeight) {
+    lastScrollTop = top
+    lastScrollHeight = height
+  }
+
   function cancelJudge() {
     if (judgeFrame) {
       caf(judgeFrame)
@@ -85,22 +124,37 @@ export function useStickToBottom(
     upwardDelta = 0
   }
 
-  function cancelVerify() {
-    if (verifyFrame) {
-      caf(verifyFrame)
-      verifyFrame = 0
+  function cancelSettle() {
+    if (settleFrame) {
+      caf(settleFrame)
+      settleFrame = 0
     }
 
-    verifyRuns = 0
+    settleQuietRuns = 0
+    settleTotalRuns = 0
+    settleHeight = -1
   }
 
-  function verifyTick() {
-    verifyFrame = 0
+  function scheduleSettle(height: number, resetBudget = false) {
+    if (resetBudget) {
+      settleTotalRuns = 0
+      settleQuietRuns = 0
+    }
+
+    settleHeight = height
+
+    if (!settleFrame && settleTotalRuns < MAX_SETTLE_FRAMES) {
+      settleFrame = raf(settleTick)
+    }
+  }
+
+  function settleTick() {
+    settleFrame = 0
 
     const el = getContainerEl()
 
     if (!el || !following || !toValue(enabled) || judgeFrame) {
-      verifyRuns = 0
+      cancelSettle()
       return
     }
 
@@ -111,45 +165,52 @@ export function useStickToBottom(
     }
 
     if (quietUntil && performance.now() < quietUntil) {
-      verifyRuns = 0
+      if (!measureAtBottom(el, top)) {
+        following = false
+        isAtBottom.value = false
+      }
+      cancelSettle()
       return
     }
+
+    settleTotalRuns++
 
     const height = el.scrollHeight
     const bottom = Math.max(0, height - el.clientHeight)
 
     if (bottom - top > SUBPIXEL_SLACK) {
-      writeBottom(el, bottom)
-    } else if (height !== verifyHeight && verifyRuns < MAX_VERIFY_FRAMES) {
-      // Geometry moved again in this frame (e.g. virtual row re-measure); check once more next frame
-      verifyHeight = height
-      verifyRuns++
-      verifyFrame = raf(verifyTick)
+      settleQuietRuns = 0
+      writeBottom(el, bottom, true, false)
+      return
+    }
+
+    syncSnapshot(el, top, height)
+
+    if (height !== settleHeight) {
+      settleHeight = height
+      settleQuietRuns = 0
     } else {
-      verifyRuns = 0
+      settleQuietRuns++
+    }
+
+    if (settleQuietRuns < SETTLE_QUIET_FRAMES && settleTotalRuns < MAX_SETTLE_FRAMES) {
+      settleFrame = raf(settleTick)
+    } else {
+      cancelSettle()
     }
   }
 
-  function scheduleVerify(height: number) {
-    verifyHeight = height
-
-    if (!verifyFrame && verifyRuns < MAX_VERIFY_FRAMES) {
-      verifyRuns++
-      verifyFrame = raf(verifyTick)
-    }
-  }
-
-  function writeBottom(el: HTMLElement, bottom: number, verify = true) {
+  function writeBottom(el: HTMLElement, bottom: number, settle = true, resetBudget = true) {
     cancelJudge()
     quietUntil = 0
 
     el.scrollTo({ top: bottom, behavior: 'instant' })
-    lastScrollTop = el.scrollTop
+    const height = el.scrollHeight
+    syncSnapshot(el, el.scrollTop, height)
     isAtBottom.value = true
 
-    if (verify) {
-      // Re-check once on the next frame in case post-write layout / virtual re-measure grew the range
-      scheduleVerify(el.scrollHeight)
+    if (settle) {
+      scheduleSettle(height, resetBudget)
     }
   }
 
@@ -165,7 +226,10 @@ export function useStickToBottom(
       return false
     }
 
-    lastScrollTop = top
+    const height = el.scrollHeight
+    const prevHeight = lastScrollHeight
+    const shrink = Math.max(prevHeight - height, 0)
+    syncSnapshot(el, top, height)
 
     // Clamped to the new bottom after content shrank — not a user scroll up
     if (isAtPhysicalBottom(el, top)) {
@@ -173,11 +237,27 @@ export function useStickToBottom(
       return false
     }
 
-    cancelVerify()
-    upwardDelta += delta
+    // Already explained by content shrinking above/around the viewport (e.g. scroll-anchoring +
+    // content-visibility: auto) — not a user scroll up
+    const unexplained = delta - shrink
+
+    if (unexplained <= 0) {
+      return false
+    }
+
+    // If geometry itself shifted (e.g. content-visibility / anchor / async markdown reflow) while
+    // the user did not initiate a scroll gesture, do not treat the browser's compensation as a
+    // user scroll-away. Pure scrollTop moves with unchanged height still enter judgement.
+    if (height !== prevHeight && !hasRecentUserIntent()) {
+      upwardDelta = 0
+      return false
+    }
+
+    cancelSettle()
+    upwardDelta += unexplained
 
     if (!judgeFrame) {
-      judgeHeight = el.scrollHeight
+      judgeHeight = height
       judgeFrame = raf(decide)
     }
 
@@ -195,19 +275,27 @@ export function useStickToBottom(
     }
 
     const top = el.scrollTop
+    const height = el.scrollHeight
+    const prevHeight = lastScrollHeight
     const liveDelta = lastScrollTop - top
 
     if (liveDelta > 0) {
-      lastScrollTop = top
+      const shrink = Math.max(prevHeight - height, 0)
+      syncSnapshot(el, top, height)
 
-      if (!isAtPhysicalBottom(el, top)) {
-        upwardDelta += liveDelta
-      } else {
+      if (isAtPhysicalBottom(el, top)) {
         upwardDelta = 0
+      } else {
+        const unexplained = liveDelta - shrink
+
+        if (unexplained > 0 && (height === prevHeight || hasRecentUserIntent())) {
+          upwardDelta += unexplained
+        }
       }
+    } else {
+      syncSnapshot(el, top, height)
     }
 
-    const height = el.scrollHeight
     const travel = upwardDelta - Math.max(judgeHeight - height, 0)
 
     if (travel <= 0) {
@@ -219,7 +307,7 @@ export function useStickToBottom(
     const limit = toValue(threshold)
 
     if (travel <= limit || height - top - el.clientHeight <= limit) {
-      if (judgeHeight < height) {
+      if (judgeHeight < height || Math.max(0, height - el.clientHeight) - top > SUBPIXEL_SLACK) {
         stickIfNeeded()
       }
       return
@@ -247,7 +335,7 @@ export function useStickToBottom(
       return
     }
 
-    cancelVerify()
+    cancelSettle()
     writeBottom(el, getBottomTop(el), following)
   }
 
@@ -281,12 +369,10 @@ export function useStickToBottom(
     const bottom = Math.max(0, height - el.clientHeight)
 
     if (bottom - top > SUBPIXEL_SLACK) {
-      verifyRuns = 0
       writeBottom(el, bottom)
     } else {
-      // Content may still be measuring (virtual items, fonts, deferred layout); verify next frame
-      verifyRuns = 0
-      scheduleVerify(height)
+      syncSnapshot(el, top, height)
+      scheduleSettle(height, true)
     }
   }
 
@@ -294,6 +380,10 @@ export function useStickToBottom(
     const target = event.target
 
     if (target === getContainerEl()) {
+      // Pressing the container itself targets the native scrollbar or empty gutter: mark scroll
+      // intent without opening the content-interaction quiet window.
+      pointerScrollActive = true
+      markUserIntent()
       return
     }
 
@@ -302,6 +392,29 @@ export function useStickToBottom(
     }
 
     quietUntil = performance.now() + INTERACTION_QUIET_MS
+  }
+
+  function handlePointerEnd() {
+    if (pointerScrollActive) {
+      pointerScrollActive = false
+      markUserIntent()
+    }
+  }
+
+  function handleWheel(event: WheelEvent) {
+    if (event.deltaY < 0) {
+      markUserIntent()
+    }
+  }
+
+  function handleTouchMove() {
+    markUserIntent()
+  }
+
+  function handleKeydown(event: KeyboardEvent) {
+    if (SCROLL_KEYS.has(event.key)) {
+      markUserIntent()
+    }
   }
 
   function handleScroll() {
@@ -322,13 +435,25 @@ export function useStickToBottom(
     }
 
     const delta = lastScrollTop - top
-    lastScrollTop = top
+    const height = el.scrollHeight
+    syncSnapshot(el, top, height)
 
     if (delta < 0) {
       upwardDelta = 0
     }
 
     if (following) {
+      const bottom = Math.max(0, height - el.clientHeight)
+
+      if (
+        toValue(enabled) &&
+        !judgeFrame &&
+        !(quietUntil && performance.now() < quietUntil) &&
+        bottom - top > SUBPIXEL_SLACK
+      ) {
+        scheduleSettle(height, false)
+      }
+
       return
     }
 
@@ -355,26 +480,46 @@ export function useStickToBottom(
       attributeFilter: ['style', 'class', 'hidden'],
     })
 
+    const bindContainer = (el: HTMLElement) => {
+      cachedOn(el, 'scroll', handleScroll, { passive: true })
+      cachedOn(el, 'pointerdown', handlePointerdown)
+      cachedOn(el, 'wheel', handleWheel, { passive: true })
+      cachedOn(el, 'touchmove', handleTouchMove, { passive: true })
+      cachedOn(el, 'keydown', handleKeydown, { passive: true })
+      cachedOn(window, 'pointerup', handlePointerEnd, { passive: true })
+      cachedOn(window, 'pointercancel', handlePointerEnd, { passive: true })
+    }
+
+    const unbindContainer = (el: HTMLElement) => {
+      cachedOff(el, 'scroll', handleScroll, { passive: true })
+      cachedOff(el, 'pointerdown', handlePointerdown)
+      cachedOff(el, 'wheel', handleWheel, { passive: true })
+      cachedOff(el, 'touchmove', handleTouchMove, { passive: true })
+      cachedOff(el, 'keydown', handleKeydown, { passive: true })
+      cachedOff(window, 'pointerup', handlePointerEnd, { passive: true })
+      cachedOff(window, 'pointercancel', handlePointerEnd, { passive: true })
+    }
+
     const stopWatch = watch(
       getContainerEl,
       (el, oldEl) => {
         if (oldEl) {
-          cachedOff(oldEl, 'scroll', handleScroll, { passive: true })
-          cachedOff(oldEl, 'pointerdown', handlePointerdown)
+          unbindContainer(oldEl)
         }
 
         cancelJudge()
-        cancelVerify()
+        cancelSettle()
         scheduleStick.cancel()
         quietUntil = 0
+        userIntentUntil = 0
+        pointerScrollActive = false
 
         if (!el) {
           return
         }
 
-        lastScrollTop = el.scrollTop
-        cachedOn(el, 'scroll', handleScroll, { passive: true })
-        cachedOn(el, 'pointerdown', handlePointerdown)
+        syncSnapshot(el)
+        bindContainer(el)
         update()
         stickIfNeeded()
       },
@@ -386,14 +531,14 @@ export function useStickToBottom(
 
     onScopeDispose(() => {
       cancelJudge()
-      cancelVerify()
+      cancelSettle()
       scheduleStick.cancel()
+      pointerScrollActive = false
 
       const el = getContainerEl()
 
       if (el) {
-        cachedOff(el, 'scroll', handleScroll, { passive: true })
-        cachedOff(el, 'pointerdown', handlePointerdown)
+        unbindContainer(el)
       }
 
       stopWatch()

@@ -1,6 +1,7 @@
 import type { OverlayCloseReason } from '../../composables/_internal/use-dialog-layer'
 import type { ChangeDetails, ChangeReason } from '../../types/shared/change'
 import type { BasePosition, ComponentClass, ComponentText } from '../../types/shared/props'
+import type { Awaitable } from '../../types/shared/utils'
 
 export type DrawerChangeReason = Extract<ChangeReason, OverlayCloseReason | 'api'>
 
@@ -17,6 +18,7 @@ export interface DrawerProps {
   initialFocus?: string | boolean
   defaultHeaderStyle?: boolean
   defaultFooterStyle?: boolean
+  beforeClose?: (reason: OverlayCloseReason) => Awaitable<boolean>
   closeOnPressEscape?: boolean
   closeOnOutsideClick?: boolean
   closeable?: boolean

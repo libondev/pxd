@@ -12,7 +12,7 @@ interface SwipeDismissOptions {
   visible?: MaybeRefOrGetter<boolean>
   enabled?: MaybeRefOrGetter<boolean>
   motionReduced?: MaybeRefOrGetter<boolean>
-  onDismiss: (event: PointerEvent) => boolean | void
+  onDismiss: (event: PointerEvent) => boolean | void | Promise<boolean>
 }
 
 const HANDLE_SELECTOR = '[data-swipe-handle]'
@@ -220,6 +220,19 @@ export function useSwipeDismiss(
 
       if (axisLocked && (dismissByDistance || dismissByVelocity)) {
         const accepted = options.onDismiss(event)
+
+        if (accepted && typeof accepted === 'object' && typeof accepted.then === 'function') {
+          void accepted.then(
+            (allowed) => {
+              if (allowed === false) {
+                settle(releaseVelocity)
+              }
+            },
+            () => settle(releaseVelocity),
+          )
+
+          return
+        }
 
         if (accepted === false) {
           settle(releaseVelocity)

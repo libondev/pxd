@@ -219,6 +219,45 @@ const isVisible = ref(false)
 </template>
 ```
 
+## Confirm Before Closing
+
+`before-close` runs before every dismissal and receives its reason: `escape-key`, `outside-press`,
+`close-press` or `swipe`. Return `false` to keep the drawer open, or a Promise resolving to one. You
+can allow the header close button while still blocking Escape and the backdrop. Changing `v-model`
+directly is programmatic control and does not call the guard.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const isVisible = ref(false)
+const blocked = ref(0)
+
+function beforeClose(reason) {
+  if (reason === 'close-press') {
+    return true
+  }
+
+  blocked.value += 1
+  return false
+}
+</script>
+
+<template>
+  <PButton variant="primary" @click="isVisible = true">Open Drawer</PButton>
+  <PText v-if="blocked" class="mt-2">Blocked closes: {{ blocked }}</PText>
+
+  <PDrawer
+    v-model="isVisible"
+    heading="Unsaved changes"
+    closeable
+    :before-close="beforeClose"
+  >
+    <PText>Escape and the backdrop are blocked. Use the close button to leave.</PText>
+  </PDrawer>
+</template>
+```
+
 ## Without Close on Click Overlay
 
 Disable closing the drawer when clicking on the overlay.
@@ -559,6 +598,7 @@ const isVisible = ref(false)
 | wrapper-class | `string \| any[] \| object` | - | Class applied to the drawer panel |
 | content-class | `string \| any[] \| object` | - | Class applied to the scrollable content area |
 | initial-focus | `string \| boolean` | `false` | Focus the first tabbable element on open, or the element matching a CSS selector |
+| before-close | `(reason: 'escape-key' \| 'outside-press' \| 'close-press' \| 'swipe') => boolean \| Promise<boolean>` | - | Return `false` to keep the drawer open |
 | default-header-style | `boolean` | `false` | Apply the default header padding, border and background |
 | default-footer-style | `boolean` | `true` | Apply the default footer padding, border and background |
 | close-on-press-escape | `boolean` | `true` | Close the drawer when the `Esc` key is pressed |

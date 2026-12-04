@@ -9,6 +9,7 @@ export interface TabsOptions extends ComponentOption {
 
 export interface TabsProps {
   variant?: 'default' | 'secondary' | 'segmented'
+  direction?: 'horizontal' | 'vertical'
   keepAlive?: boolean
   modelValue?: ComponentValue
   defaultValue?: ComponentValue

@@ -26,19 +26,22 @@ const props = withDefaults(defineProps<PageNumberProps>(), {
 })
 const emits = defineEmits<PageNumberEmits>()
 
-const pageInput = ref(String(props.modelValue))
 const internalPageSize = ref(props.pageSize)
-const pageCount = computed(() => Math.max(1, Math.ceil(props.total / props.pageSize)))
+const pageCount = computed(() =>
+  Math.max(1, Math.trunc(props.pageCount ?? Math.ceil(props.total / props.pageSize))),
+)
+const currentPage = computed(() => clampPage(props.modelValue))
+const pageInput = ref(String(currentPage.value))
 const pageItems = computed<(number | 'ellipsis-left' | 'ellipsis-right')[]>(() => {
   if (pageCount.value <= 7) {
     return Array.from({ length: pageCount.value }, (_, index) => index + 1)
   }
 
-  if (props.modelValue <= 4) {
+  if (currentPage.value <= 4) {
     return [1, 2, 3, 4, 5, 'ellipsis-right', pageCount.value]
   }
 
-  if (props.modelValue >= pageCount.value - 3) {
+  if (currentPage.value >= pageCount.value - 3) {
     return [
       1,
       'ellipsis-left',
@@ -53,9 +56,9 @@ const pageItems = computed<(number | 'ellipsis-left' | 'ellipsis-right')[]>(() =
   return [
     1,
     'ellipsis-left',
-    props.modelValue - 1,
-    props.modelValue,
-    props.modelValue + 1,
+    currentPage.value - 1,
+    currentPage.value,
+    currentPage.value + 1,
     'ellipsis-right',
     pageCount.value,
   ]
@@ -87,7 +90,7 @@ const pageItemClass = computed(
 useAgentNode({
   name: 'page-number',
   state: () => ({
-    value: props.modelValue,
+    value: currentPage.value,
     pageCount: pageCount.value,
     pageSize: internalPageSize.value,
     total: props.total,
@@ -115,8 +118,10 @@ function clampPage(page: number) {
 }
 
 function setPage(page: number) {
-  if (!props.disabled && page !== props.modelValue) {
-    emits('update:model-value', page)
+  const nextPage = clampPage(page)
+
+  if (!props.disabled && nextPage !== props.modelValue) {
+    emits('update:model-value', nextPage)
   }
 }
 
@@ -124,11 +129,11 @@ function submitPageInput() {
   const page = Number(pageInput.value)
 
   if (!Number.isInteger(page)) {
-    pageInput.value = String(props.modelValue)
+    pageInput.value = String(currentPage.value)
     return
   }
 
-  const nextPage = Math.min(Math.max(page, 1), pageCount.value)
+  const nextPage = clampPage(page)
   pageInput.value = String(nextPage)
   setPage(nextPage)
 }
@@ -143,12 +148,9 @@ function onPageSizeChange(value: ListModelValue) {
   emits('update:pageSize', Number(value))
 }
 
-watch(
-  () => props.modelValue,
-  (page) => {
-    pageInput.value = String(page)
-  },
-)
+watch(currentPage, (page) => {
+  pageInput.value = String(page)
+})
 
 watch(
   () => props.pageSize,
@@ -156,6 +158,12 @@ watch(
     internalPageSize.value = value
   },
 )
+
+watch(pageCount, () => {
+  if (props.modelValue !== currentPage.value) {
+    emits('update:model-value', currentPage.value)
+  }
+})
 </script>
 
 <template>
@@ -170,9 +178,9 @@ watch(
       type="button"
       class="pxd-page-number--prev inline-flex aspect-square items-center justify-center rounded-md border border-transparent self-focus-ring outline-none enabled:cursor-pointer enabled:hover:bg-background-hover enabled:hover:text-foreground enabled:active:bg-background-active disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-700 motion-safe:transition-colors"
       :class="pageItemClass"
-      :disabled="disabled || modelValue <= 1"
+      :disabled="disabled || currentPage <= 1"
       :aria-label="configProvider.locale.pagination.prev"
-      @click="setPage(modelValue - 1)"
+      @click="setPage(currentPage - 1)"
     >
       <ChevronRightIcon class="size-em rotate-180" aria-hidden="true" />
     </button>
@@ -195,11 +203,11 @@ watch(
         class="pxd-page-number--item inline-flex aspect-square shrink-0 items-center justify-center rounded-md self-focus-ring outline-none enabled:cursor-pointer disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-700 motion-safe:transition-colors"
         :class="[
           pageItemClass,
-          item === modelValue
+          item === currentPage
             ? 'font-medium bg-primary text-primary-foreground'
             : 'hover:bg-background-hover hover:text-foreground',
         ]"
-        :aria-current="item === modelValue ? 'page' : undefined"
+        :aria-current="item === currentPage ? 'page' : undefined"
         :aria-label="configProvider.locale.pagination.page.replace('{value}', String(item))"
         :disabled="disabled"
         @click="setPage(item)"
@@ -238,9 +246,9 @@ watch(
       type="button"
       class="pxd-page-number--next inline-flex aspect-square items-center justify-center rounded-md border border-transparent self-focus-ring outline-none enabled:cursor-pointer enabled:hover:bg-background-hover enabled:hover:text-foreground enabled:active:bg-background-active disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-700 motion-safe:transition-colors"
       :class="pageItemClass"
-      :disabled="disabled || modelValue >= pageCount"
+      :disabled="disabled || currentPage >= pageCount"
       :aria-label="configProvider.locale.pagination.next"
-      @click="setPage(modelValue + 1)"
+      @click="setPage(currentPage + 1)"
     >
       <ChevronRightIcon class="size-em" aria-hidden="true" />
     </button>

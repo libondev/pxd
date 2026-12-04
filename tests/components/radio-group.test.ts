@@ -47,6 +47,29 @@ describe('radio-group', () => {
     wrapper.unmount()
   })
 
+  it('should keep every radio read-only when the group is read-only', async () => {
+    const wrapper = mount(RadioGroup, {
+      props: {
+        modelValue: '1',
+        readonly: true,
+        options: [
+          { label: 'Option 1', value: '1' },
+          { label: 'Option 2', value: '2' },
+        ],
+      },
+    })
+
+    expect(wrapper.find('[data-radio-group]').attributes('aria-readonly')).toBe('true')
+    expect(wrapper.findAll('input')[0].attributes('aria-readonly')).toBe('true')
+
+    await wrapper.findAll('input')[1].setValue(true)
+    await wrapper.findAll('input')[1].trigger('keydown', { key: 'ArrowDown' })
+
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
   it('should mark the group invalid', () => {
     const wrapper = mount(RadioGroup, {
       props: {

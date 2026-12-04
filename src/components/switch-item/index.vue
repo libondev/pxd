@@ -21,6 +21,8 @@ const switchGroupContext = useSwitchContext()
 
 const switchGroupName = switchGroupContext?.name ?? getUniqueId()
 
+const isReadonly = computed(() => props.readonly || switchGroupContext?.readonly || false)
+
 const formItem = useFormItem()
 
 const isDisabled = computed(
@@ -54,7 +56,30 @@ function onInputChange(event: Event) {
     return
   }
 
+  if (isReadonly.value) {
+    if (event.target instanceof HTMLInputElement) {
+      event.target.checked = isChecked.value
+    }
+
+    return
+  }
+
   change(props.value, { reason: 'item-press', event })
+}
+
+function onInputClick(event: MouseEvent) {
+  if (isReadonly.value) {
+    event.preventDefault()
+  }
+}
+
+function onInputKeydown(event: KeyboardEvent) {
+  if (
+    isReadonly.value &&
+    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', ' '].includes(event.key)
+  ) {
+    event.preventDefault()
+  }
 }
 </script>
 
@@ -62,7 +87,8 @@ function onInputChange(event: Event) {
   <label
     data-switch-item
     :data-disabled="isDisabled"
-    class="pxd-switch-item relative flex-1 shrink-0 cursor-pointer"
+    :data-readonly="isReadonly"
+    class="pxd-switch-item relative flex-1 shrink-0 cursor-pointer data-[readonly=true]:cursor-default"
     :for="uniqueId"
     v-bind="$attrs"
   >
@@ -74,7 +100,10 @@ function onInputChange(event: Event) {
       :checked="isChecked"
       :name="switchGroupName"
       :disabled="isDisabled"
+      :aria-readonly="isReadonly || undefined"
       @change="onInputChange"
+      @click="onInputClick"
+      @keydown="onInputKeydown"
     />
 
     <div :class="classes" @focusin="onInputChange">

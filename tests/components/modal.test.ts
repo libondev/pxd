@@ -95,6 +95,62 @@ describe('modal', () => {
     wrapper.unmount()
   })
 
+  it('should ask beforeClose with the close reason', async () => {
+    const beforeClose = vi.fn((reason: string) => reason === 'close-press')
+    const wrapper = mount(Modal, {
+      attachTo: document.body,
+      props: {
+        modelValue: true,
+        closeable: true,
+        beforeClose,
+      },
+    })
+    await nextTick()
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+
+    expect(beforeClose).toHaveBeenLastCalledWith('escape-key')
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    const dialog = document.body.querySelector('dialog')!
+    dialog.dispatchEvent(pointerEvent('pointerdown'))
+    await nextTick()
+
+    expect(beforeClose).toHaveBeenLastCalledWith('outside-press')
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    const closeButton = document.body.querySelector<HTMLButtonElement>('.pxd-modal--header button')!
+    closeButton.click()
+    await nextTick()
+
+    expect(beforeClose).toHaveBeenLastCalledWith('close-press')
+    expect(wrapper.emitted('update:model-value')).toEqual([[false]])
+
+    wrapper.unmount()
+  })
+
+  it('should wait for an async beforeClose', async () => {
+    const beforeClose = vi.fn().mockResolvedValue(false)
+    const wrapper = mount(Modal, {
+      attachTo: document.body,
+      props: {
+        modelValue: true,
+        beforeClose,
+      },
+    })
+    await nextTick()
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await nextTick()
+    await nextTick()
+
+    expect(beforeClose).toHaveBeenCalledWith('escape-key')
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
   it('should close on overlay click by default', async () => {
     const wrapper = mount(Modal, {
       attachTo: document.body,
@@ -399,24 +455,34 @@ describe('modal', () => {
     wrapper.unmount()
   })
 
-  it('should add the focus sentinels only while open', async () => {
+  it('should trap Tab navigation only while open', async () => {
     const wrapper = mount(Modal, {
       attachTo: document.body,
       props: {
         modelValue: true,
       },
+      slots: {
+        default: '<button data-first>First</button><button data-last>Last</button>',
+      },
     })
     await nextTick()
 
-    const dialog = document.body.querySelector('dialog')!
-    const sentinels = () => dialog.querySelectorAll('[data-dialog-sentinel]')
+    const first = document.body.querySelector<HTMLButtonElement>('[data-first]')!
+    const last = document.body.querySelector<HTMLButtonElement>('[data-last]')!
 
-    await vi.waitFor(() => expect(sentinels().length).toBe(2))
-    expect(sentinels()[0]?.getAttribute('tabindex')).toBe('0')
-    expect(sentinels()[1]?.getAttribute('aria-hidden')).toBe('true')
+    last.focus()
+    const tabOpen = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })
+    document.dispatchEvent(tabOpen)
+
+    expect(tabOpen.defaultPrevented).toBe(true)
+    expect(document.activeElement).toBe(first)
 
     await wrapper.setProps({ modelValue: false })
-    await vi.waitFor(() => expect(sentinels().length).toBe(0))
+    await nextTick()
+
+    const tabClosed = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })
+    document.dispatchEvent(tabClosed)
+    expect(tabClosed.defaultPrevented).toBe(false)
 
     wrapper.unmount()
   })

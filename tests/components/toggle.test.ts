@@ -30,6 +30,27 @@ describe('toggle', () => {
     wrapper.unmount()
   })
 
+  it('should ignore user changes when readonly', async () => {
+    const wrapper = mount(Toggle, {
+      props: {
+        modelValue: false,
+        readonly: true,
+      },
+    })
+
+    const input = wrapper.find('input[type="checkbox"]')
+
+    expect(input.attributes('aria-readonly')).toBe('true')
+    expect(wrapper.find('[data-toggle]').attributes('data-readonly')).toBe('true')
+
+    await input.setValue(true)
+
+    expect(wrapper.emitted()).not.toHaveProperty('update:model-value')
+    expect((input.element as HTMLInputElement).checked).toBe(false)
+
+    wrapper.unmount()
+  })
+
   it('displays custom active and inactive values correctly', async () => {
     const wrapper = mount(Toggle, {
       props: {
