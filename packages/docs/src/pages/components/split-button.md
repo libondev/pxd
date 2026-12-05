@@ -4,7 +4,7 @@ A button that offers a primary interaction coupled with a dropdown menu offering
 
 ## Default
 
-SplitButton extends the [Button component](/components/button) and [Menu component](/components/menu).
+SplitButton extends the [Button component](/components/button) and [Dropdown component](/components/dropdown).
 
 ```vue demo
 <script setup>
@@ -89,7 +89,7 @@ const options = [
 | variant | `ButtonVariant` | - | Colour scheme shared by both buttons, e.g. `primary` or `ghost` |
 | size | `'xs' \| 'sm' \| 'md' \| 'lg'` | - | Size of both buttons, falling back to the config provider size |
 | shape | `'default' \| 'square' \| 'rounded'` | - | Corner radius of both buttons: `default`, `square` or `rounded` |
-| options | `ListOption[]` | - | Menu items, each needing a `value` for the checked state |
+| options | `ListOption[]` | - | Dropdown items, each needing a `value` for the checked state |
 | disabled | `boolean` | - | Disable the primary button and the dropdown trigger |
 | model-value | `ListOptionSelected['value']` | - | Value of the selected option, exposed to the default slot as `data` |
 | main-button-props | `ButtonProps` | - | Extra props forwarded to the primary button, e.g. `loading`, `icon`, `full-width` |

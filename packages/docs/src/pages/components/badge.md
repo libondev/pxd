@@ -1,118 +1,70 @@
 # Badge
 
-A label that emphasizes an element that requires attention, or helps categorize with other similar elements.
+An indicator of a numeric value or a state.
 
 ## Default
 
 ```vue demo
-<template>
-  <PStack class="capitalize" gap="2">
-    <PBadge variant="pill">pill</PBadge>
-    <PBadge variant="primary">primary</PBadge>
-    <PBadge variant="secondary">secondary</PBadge>
-    <PBadge variant="gray">gray</PBadge>
-    <PBadge variant="blue">blue</PBadge>
-    <PBadge variant="purple">purple</PBadge>
-    <PBadge variant="amber">amber</PBadge>
-    <PBadge variant="red">red</PBadge>
-    <PBadge variant="pink">pink</PBadge>
-    <PBadge variant="green">green</PBadge>
-    <PBadge variant="teal">teal</PBadge>
-    <PBadge variant="inverted">inverted</PBadge>
-    <PBadge variant="vue">vue</PBadge>
-    <PBadge variant="trial">trial</PBadge>
-    <PBadge variant="turborepo">turborepo</PBadge>
-  </PStack>
-
-  <PStack class="mt-2 capitalize" gap="2">
-    <PBadge variant="gray-subtle">gray-subtle</PBadge>
-    <PBadge variant="blue-subtle">blue-subtle</PBadge>
-    <PBadge variant="purple-subtle">purple-subtle</PBadge>
-    <PBadge variant="amber-subtle">amber-subtle</PBadge>
-    <PBadge variant="red-subtle">red-subtle</PBadge>
-    <PBadge variant="pink-subtle">pink-subtle</PBadge>
-    <PBadge variant="green-subtle">green-subtle</PBadge>
-    <PBadge variant="teal-subtle">teal-subtle</PBadge>
-  </PStack>
-</template>
-```
-
-## Shape
-
-```vue demo
-<template>
-  <PStack align="center">
-    <PBadge shape="default">Default</PBadge>
-    <PBadge shape="square">Square</PBadge>
-    <PBadge shape="rounded">Rounded</PBadge>
-  </PStack>
-</template>
-```
-
-## Sizes
-
-```vue demo
-<template>
-  <PStack align="center">
-    <PBadge size="sm">Small</PBadge>
-    <PBadge>Medium</PBadge>
-    <PBadge size="lg">Large</PBadge>
-  </PStack>
-</template>
-```
-
-## Closeable
-
-```vue demo
 <script setup>
-function onClose() {
-  console.log('close')
-}
+import InboxIcon from '@gdsicon/vue/inbox'
 </script>
 
 <template>
-  <PStack align="center">
-    <PBadge variant="pill" closeable @close="onClose" size="sm">Small</PBadge>
-    <PBadge variant="pill" closeable @close="onClose">Medium</PBadge>
-    <PBadge variant="pill" closeable @close="onClose" size="lg">Large</PBadge>
-  </PStack>
-</template>
-```
-
-## With Icons
-
-```vue demo
-<template>
-  <PStack align="center">
-    <PBadge size="sm">
-      <template #prefix>
-        <IconShield />
-      </template>
-      Badge
+  <PStack>
+    <PBadge variant="primary">
+      <PButton icon-only></PButton>
     </PBadge>
-
-    <PBadge>
-      <template #prefix>
-        <IconShield />
-      </template>
-      Badge
+    <PBadge variant="success">
+      <PButton icon-only></PButton>
     </PBadge>
-
-    <PBadge size="lg">
-      <template #prefix>
-        <IconShield />
-      </template>
-      Badge
+    <PBadge variant="warning">
+      <PButton icon-only></PButton>
+    </PBadge>
+    <PBadge variant="error">
+      <PButton icon-only></PButton>
+    </PBadge>
+    <PBadge variant="secondary">
+      <PButton icon-only></PButton>
     </PBadge>
   </PStack>
 </template>
 ```
 
-## As
+## Size
 
 ```vue demo
 <template>
-  <PBadge as="RouterLink" to="/components/badge"> pill </PBadge>
+  <PBadge dimension="15">
+    <PButton icon-only />
+  </PBadge>
+</template>
+```
+
+## Text
+
+```vue demo
+<script setup>
+import InboxIcon from '@gdsicon/vue/inbox'
+</script>
+
+<template>
+  <PBadge label="99+" variant="error">
+    <PButton icon-only>
+      <InboxIcon />
+    </PButton>
+  </PBadge>
+</template>
+```
+
+## Inset
+
+Use the inset prop to display the Badge inside the component. This is useful when dealing with rounded components.
+
+```vue demo
+<template>
+  <PBadge variant="success" inset>
+    <PAvatar src="https://avatars.githubusercontent.com/u/47918504?v=4" />
+  </PBadge>
 </template>
 ```
 
@@ -120,21 +72,13 @@ function onClose() {
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| as | `string \| object` | `span` | Element or component rendered as the badge |
-| size | `'sm' \| 'md' \| 'lg'` | - | Badge size, falls back to the config provider size |
-| shape | `ComponentShape` | `default` | Corner shape: `default`, `square` or `rounded` |
-| variant | `BadgeVariant` | `pill` | Visual style, `pill`, solid or `-subtle` colors, `inverted` and branded gradients |
-| closeable | `boolean` | - | Render a close button that emits the `close` event |
-
-## Events
-
-| Name | Type | Description |
-| --- | --- | --- |
-| close | `(event: Event) => void` | Emitted when the close button is clicked. |
+| dimension | `number \| string` | - | Diameter of the dot shown when no `label` is set |
+| inset | `boolean` | - | Display the badge inside the wrapped component |
+| label | `string \| number \| null` | - | Text rendered inside the badge, such as `99+` |
+| variant | `'primary' \| 'error' \| 'warning' \| 'success' \| 'secondary'` | `primary` | Badge color |
 
 ## Slots
 
 | Name | Description |
 | --- | --- |
 | default | Default slot |
-| prefix | Content rendered before the badge label |

@@ -69,7 +69,7 @@ Prop 名称回答的是「调用者在选择哪个问题」，不是组件内部
 | --- | --- | --- | --- |
 | `type` | 原生 HTML `type` 属性的受控值或透传 | 组件自己的分类 | `PInput.type` |
 | `variant` | 同一行为下的外观预设 | 行为、结构、数据语义 | `PButton.variant`、`PTabs.variant`、`PTimelineItem.variant` |
-| `mode` | 行为、结构或运行策略 | 只换颜色、边框、阴影 | `PTimeline.mode`、`PRollingNumber.mode`、`PPinInput.mode` |
+| `mode` | 行为、结构或运行策略 | 只换颜色、边框、阴影 | `PTimeline.mode`、`PRollingNumber.mode`、`PInputOtp.mode` |
 | `position` | 相对锚点的物理位置 | 布局方向 | `PTooltip.position`、`PMessage.position` |
 
 - 一个 prop 只接受互斥值；独立的轴拆成独立 prop，不用 `variant="small-primary"` 这种复合值。
@@ -91,7 +91,7 @@ Prop 名称回答的是「调用者在选择哪个问题」，不是组件内部
 - 数据结构里的 `type` 标签保留：`ListOption { type: 'group' }`、事件载荷 `{ type: 'create' }` 是可辨识联合，不是 prop。
 - 位置统一用 `position`，不再新增 `placement`。
 - 其余概念用具体 prop，不要泛化成 `variant` / `mode`：尺寸 `size`、形状 `shape`、方向 `direction`、对齐 `align`、元素 `as`、状态 `state`。
-- 类型名用 `<Component><Axis>`：`ButtonVariant`、`TimelineMode`、`PinInputMode`。
+- 类型名用 `<Component><Axis>`：`ButtonVariant`、`TimelineMode`、`InputOtpMode`。
 
 ## After creating a component
 

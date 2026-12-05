@@ -64,7 +64,7 @@ Place any content in the default slot. It stays centered above the animated back
 <template>
   <PRadialBurst class="h-100">
     <PStack direction="vertical" align="center" gap="4">
-      <PBadge variant="green">New</PBadge>
+      <PTag variant="green">New</PTag>
       <PText class="text-center font-semibold">Something exciting is here</PText>
       <PButton size="sm">Learn more</PButton>
     </PStack>

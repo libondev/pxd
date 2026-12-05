@@ -18,12 +18,12 @@ const sizes = [
 </script>
 
 <template>
-  <PSwitch v-model="size" :options="sizes" />
+  <PSegmented v-model="size" :options="sizes" />
 
   <PConfigProvider :size="size" class="mt-4 max-w-xs">
     <PStack direction="vertical">
-      <PToggle />
-      <PBadge>Badge</PBadge>
+      <PSwitch />
+      <PTag>Tag</PTag>
       <PButton>Button</PButton>
       <PInput placeholder="Input" />
       <PTextarea placeholder="Textarea" />
@@ -57,7 +57,7 @@ const locales = {
 <template>
   <PConfigProvider :locale="locales[locale]">
     <PStack direction="vertical">
-      <PSwitch v-model="locale" :options="sizes" />
+      <PSegmented v-model="locale" :options="sizes" />
       <PActiveGraph start-date="2025-01-01" end-date="2025-01-31" />
     </PStack>
   </PConfigProvider>

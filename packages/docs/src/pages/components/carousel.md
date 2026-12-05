@@ -23,18 +23,18 @@ const indicatorPosition = ref('center')
 
 <template>
   <PStack direction="vertical">
-    <PSwitch v-model="direction">
-      <PSwitchItem label="horizontal" value="horizontal" />
-      <PSwitchItem label="vertical" value="vertical" />
-    </PSwitch>
+    <PSegmented v-model="direction">
+      <PSegmentedItem label="horizontal" value="horizontal" />
+      <PSegmentedItem label="vertical" value="vertical" />
+    </PSegmented>
 
-    <PSwitch v-model="indicatorPosition">
-      <PSwitchItem label="center" value="center" />
-      <PSwitchItem label="top" value="top" />
-      <PSwitchItem label="bottom" value="bottom" />
-      <PSwitchItem label="left" value="left" />
-      <PSwitchItem label="right" value="right" />
-    </PSwitch>
+    <PSegmented v-model="indicatorPosition">
+      <PSegmentedItem label="center" value="center" />
+      <PSegmentedItem label="top" value="top" />
+      <PSegmentedItem label="bottom" value="bottom" />
+      <PSegmentedItem label="left" value="left" />
+      <PSegmentedItem label="right" value="right" />
+    </PSegmented>
 
     <PCarousel
       :options="slides"

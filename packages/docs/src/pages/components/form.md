@@ -410,7 +410,7 @@ function reset() {
     </PFormItem>
 
     <PFormItem name="notifications" label="Notifications" hint="Email only">
-      <PSwitch v-model="model.notifications" :options="notifications" />
+      <PSegmented v-model="model.notifications" :options="notifications" />
     </PFormItem>
 
     <PFormItem name="channels" label="Channels" description="Where we send updates">
@@ -480,7 +480,7 @@ Set `pending` while the app-owned save is running so an agent waits for it.
 | id | `string` | - | Prefix for the form and its item ids; pass one for stable SSR ids |
 | model | `Record<string, any>` | - | The caller's reactive object; `PForm` never replaces it. Keep it plain data: without a schema, submit clones it with `structuredClone` |
 | schema | `StandardSchema` | - | Any Standard Schema, e.g. Zod, Valibot or ArkType |
-| validate | `(model) => FormError[] \| Promise<FormError[]>` | - | Custom validation, runs after the schema |
+| validate | `(model) => FormIssue[] \| Promise<FormIssue[]>` | - | Custom validation, runs after the schema |
 | validate-on | `('blur' \| 'change')[]` | `['blur', 'change']` | When a change validates |
 | debounce | `number` | `300` | Debounce for `change` validation in milliseconds |
 | label-position | `'top' \| 'left' \| 'right' \| 'inline'` | `top` | Label placement inherited by items |
@@ -497,8 +497,8 @@ Set `pending` while the app-owned save is running so an agent waits for it.
 | Name | Type | Description |
 | --- | --- | --- |
 | submit | `(payload: { data: Output, originalEvent?: Event }) => void` | Emitted only after validation passes; `data` is the schema output, or a clone of the model when there is no schema. |
-| invalid | `(payload: { errors: FormError[], first?: FormError }) => void` | Emitted when submit fails; focus moves to the first invalid item. |
-| validate | `(payload: { name?: FormPath, valid: boolean, errors: FormError[] }) => void` | Emitted after a validation run. |
+| invalid | `(payload: { errors: FormIssue[], first?: FormIssue }) => void` | Emitted when submit fails; focus moves to the first invalid item. |
+| validate | `(payload: { name?: FormPath, valid: boolean, errors: FormIssue[] }) => void` | Emitted after a validation run. |
 | reset | `() => void` | Emitted when `reset()` runs. |
 
 ## FormItem Props
@@ -556,8 +556,8 @@ Set `pending` while the app-owned save is running so an agent waits for it.
 | reset | `(name?: FormPath) => void` | Restore the snapshot, or one path, and clear its errors. |
 | setInitialValues | `(values?: Partial<M>) => void` | Re-snapshot the model for later resets without writing it. |
 | clearErrors | `(name?: FormPath) => void` | Clear all errors, or one path and its children. |
-| setErrors | `(errors: FormError[]) => void` | Replace errors, e.g. with a server response. |
-| errors | `FormError[]` | Current errors. |
+| setErrors | `(errors: FormIssue[]) => void` | Replace errors, e.g. with a server response. |
+| errors | `FormIssue[]` | Current errors. |
 | isValidating | `boolean` | Whether a validation run is pending. |
 | isValid | `boolean` | Whether the current error list is empty. |
 | isDirty | `boolean` | Whether the model was written since setup or the last reset. |

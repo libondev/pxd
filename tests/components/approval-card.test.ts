@@ -80,7 +80,7 @@ describe('approval-card', () => {
       },
     })
 
-    expect(wrapper.findAll('.pxd-snippet--container pre')).toHaveLength(2)
+    expect(wrapper.findAll('.pxd-code-snippet--container pre')).toHaveLength(2)
     expect(wrapper.text()).toContain('pnpm db:migrate')
     expect(wrapper.text()).toContain('pnpm build')
 

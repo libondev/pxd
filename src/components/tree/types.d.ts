@@ -150,11 +150,11 @@ export interface TreeEmits {
   'update:data': [TreeOptions]
   move: [TreeMoveDetail]
   change: [TreeChangeDetail, details: ChangeDetails<TreeChangeReason>]
-  'update:expandedKeys': [ComponentValue[]]
+  'update:expanded-keys': [ComponentValue[]]
   expand: [TreeNodeDetail]
   collapse: [TreeNodeDetail]
   'node-click': [TreeNodeDetail, MouseEvent]
   'node-contextmenu': [TreeNodeDetail, MouseEvent]
-  'update:searchValue': [string]
+  'update:search-value': [string]
   retry: []
 }

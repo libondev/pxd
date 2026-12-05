@@ -50,7 +50,7 @@ export interface AgentNode {
    *  reported as done. */
   pressable?: () => boolean | undefined
   /** The elements whose buttons it presses: its own element by default. A component that only
-   *  arranges the app's content, like a resizable's panels, reports none, so a press never
+   *  arranges the app's content, like a splitter's panels, reports none, so a press never
    *  reaches the buttons inside it. */
   pressRoots?: () => (Element | null | undefined)[] | Element | null | undefined
   /** Whether its own work is running, like a save, so a step waits for it to finish. */

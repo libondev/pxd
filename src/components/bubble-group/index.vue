@@ -6,7 +6,7 @@ import { computed, onMounted, onScopeDispose, shallowRef } from 'vue'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { useVirtualList } from '../../composables/use-virtual-list.js'
 import { cachedOn, throttleByRaf } from '../../utils/event.js'
-import PBacktop from '../backtop/index.vue'
+import PBackTop from '../back-top/index.vue'
 import PStickToBottom from '../stick-to-bottom/index.vue'
 
 defineOptions({
@@ -247,7 +247,7 @@ defineExpose({
     <slot v-else />
 
     <template #action="{ container }">
-      <PBacktop
+      <PBackTop
         :scroll-container="container"
         class="bottom-4 shadow-sm left-1/2 z-1 w-max -translate-x-1/2 rounded-full"
         scroll-target="bottom"

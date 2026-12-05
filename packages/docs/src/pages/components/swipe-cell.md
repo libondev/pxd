@@ -217,7 +217,7 @@ async function beforeClose() {
       </template>
     </PSwipeCell>
 
-    <PToggle v-model="locked" active-label="Locked" inactive-label="Unlocked" />
+    <PSwitch v-model="locked" active-label="Locked" inactive-label="Unlocked" />
   </PStack>
 </template>
 ```

@@ -3,6 +3,14 @@
     "title": "Active Graph",
     "description": "Show the activity of users, and show different levels of brightness according to the level."
   },
+  "/components/alert": {
+    "title": "Alert",
+    "description": "Display text that requires attention or provides additional information."
+  },
+  "/components/anchor": {
+    "title": "Anchor",
+    "description": "Renders an outline of the headings in your page, tracks which one the reader is currently on, and scrolls to a heading on activation."
+  },
   "/components/approval-card": {
     "title": "Approval Card",
     "description": "Inline confirmation card for agent workflows. It shows the command an agent wants to run and waits for the user to allow or skip it, reporting the decision bac…"
@@ -11,13 +19,13 @@
     "title": "Avatar",
     "description": "Avatars represent a user or a team"
   },
-  "/components/backtop": {
-    "title": "Backtop",
+  "/components/back-top": {
+    "title": "Back Top",
     "description": "A back-to-top button that appears once the page or its container scrolls past a threshold."
   },
   "/components/badge": {
     "title": "Badge",
-    "description": "A label that emphasizes an element that requires attention, or helps categorize with other similar elements."
+    "description": "An indicator of a numeric value or a state."
   },
   "/components/book": {
     "title": "Book",
@@ -63,10 +71,6 @@
     "title": "Checkerboard",
     "description": "Display a checkerboard pattern background, commonly used to indicate transparency."
   },
-  "/components/chip": {
-    "title": "Chip",
-    "description": "An indicator of a numeric value or a state."
-  },
   "/components/choicebox": {
     "title": "Choicebox",
     "description": "A larger form of Radio or Checkbox, where the user has a larger tap target and more details."
@@ -75,25 +79,25 @@
     "title": "Code Block",
     "description": "Display multi-line source code with syntax highlighting, line numbers and a copy button. Highlighting uses the CSS Custom Highlight API, so unsupported browser…"
   },
+  "/components/code-snippet": {
+    "title": "Code Snippet",
+    "description": "Display a snippet of copyable code for the command line."
+  },
   "/components/collapse": {
     "title": "Collapse",
     "description": "A set of headings, vertically stacked, that each reveal an related section of content. Commonly referred to as an accordion."
   },
-  "/components/color-selector": {
-    "title": "Color Selector",
+  "/components/color-picker": {
+    "title": "Color Picker",
     "description": "Interactive color picker component."
   },
-  "/components/command-menu": {
-    "title": "Command Menu",
+  "/components/command": {
+    "title": "Command",
     "description": "Launch a set of actions as a full-screen overlay."
   },
   "/components/config-provider": {
     "title": "Config Provider",
     "description": "Config Provider is used for providing global configurations,"
-  },
-  "/components/confirm-popover": {
-    "title": "Confirm Popover",
-    "description": "A popover that asks for a second confirmation before running an action. The trigger is whatever you put in the default slot, and the popover opens above it wit…"
   },
   "/components/context-usage": {
     "title": "Context Usage",
@@ -119,9 +123,17 @@
     "title": "Description",
     "description": "Displays a brief heading and subheading to communicate any additional information or context a user needs to continue."
   },
+  "/components/divider": {
+    "title": "Divider",
+    "description": "Visually or semantically separates content."
+  },
   "/components/drawer": {
     "title": "Drawer",
     "description": "A sliding panel that appears from the edge of the screen, typically used for navigation, forms, or additional content."
+  },
+  "/components/dropdown": {
+    "title": "Dropdown",
+    "description": "Dropdown menu opened via button. Supports typeahead and keyboard navigation."
   },
   "/components/effort-slider": {
     "title": "Effort Slider",
@@ -131,13 +143,13 @@
     "title": "Ellipsis Text",
     "description": "Display ellipsis for long text and support for expanding or collapsing text."
   },
-  "/components/empty-state": {
-    "title": "Empty State",
+  "/components/empty": {
+    "title": "Empty",
     "description": "Fill spaces when no content has been added yet, or is temporarily empty due to the nature of the feature and should be designed to prevent confusion."
   },
-  "/components/error-info": {
-    "title": "Error Info",
-    "description": "Good error design is clear, useful, and friendly. Designing concise and accurate error messages unblocks users and builds trust by meeting people where they ar…"
+  "/components/expand-button": {
+    "title": "Expand Button",
+    "description": "Styling component to show expanded or collapsed content."
   },
   "/components/fader": {
     "title": "Fader",
@@ -146,6 +158,10 @@
   "/components/feedback-bar": {
     "title": "Feedback Bar",
     "description": "Quick feedback bar."
+  },
+  "/components/form-error": {
+    "title": "Form Error",
+    "description": "Good error design is clear, useful, and friendly. Designing concise and accurate error messages unblocks users and builds trust by meeting people where they ar…"
   },
   "/components/form": {
     "title": "Form",
@@ -186,6 +202,18 @@
   "/components/image-preview": {
     "title": "Image Preview",
     "description": "A thumbnail strip that opens a full-screen viewer with zoom, rotation, panning and gallery navigation."
+  },
+  "/components/input-number": {
+    "title": "Input Number",
+    "description": "Input box for entering numbers only."
+  },
+  "/components/input-otp": {
+    "title": "Input Otp",
+    "description": "Used to capture a pin code or otp from the user"
+  },
+  "/components/input-search": {
+    "title": "Input Search",
+    "description": "Pre-configured search input with a magnifying glass icon and clear button."
   },
   "/components/input": {
     "title": "Input",
@@ -239,10 +267,6 @@
     "title": "Mention",
     "description": "Mention people or entities inside rich text with @ or any other configured trigger, backed by a searchable suggestion list."
   },
-  "/components/menu": {
-    "title": "Menu",
-    "description": "Dropdown menu opened via button. Supports typeahead and keyboard navigation."
-  },
   "/components/message": {
     "title": "Message",
     "description": "Display global messages as feedback in response to user operations."
@@ -251,41 +275,29 @@
     "title": "Modal",
     "description": "Display popup content that requires attention or provides additional information."
   },
-  "/components/more-button": {
-    "title": "More Button",
-    "description": "Styling component to show expanded or collapsed content."
-  },
   "/components/noise-background": {
     "title": "Noise Background",
     "description": "Overlay a noise texture on a container to add visual depth to its background and contents."
-  },
-  "/components/note": {
-    "title": "Note",
-    "description": "Display text that requires attention or provides additional information."
-  },
-  "/components/number-input": {
-    "title": "Number Input",
-    "description": "Input box for entering numbers only."
   },
   "/components/overlay": {
     "title": "Overlay",
     "description": "a floating UI element that renders on top of the main application content to display temporary information, capture user input, or block interaction"
   },
-  "/components/page-number": {
-    "title": "Page Number",
-    "description": "Navigate data that spans multiple pages."
+  "/components/pagination-nav": {
+    "title": "Pagination Nav",
+    "description": "Navigate to the previous or next page."
   },
   "/components/pagination": {
     "title": "Pagination",
-    "description": "Navigate to the previous or next page."
-  },
-  "/components/pin-input": {
-    "title": "Pin Input",
-    "description": "Used to capture a pin code or otp from the user"
+    "description": "Navigate data that spans multiple pages."
   },
   "/components/placeholder": {
     "title": "Placeholder",
     "description": "Indicates that it is not empty here."
+  },
+  "/components/popconfirm": {
+    "title": "Popconfirm",
+    "description": "A popover that asks for a second confirmation before running an action. The trigger is whatever you put in the default slot, and the popover opens above it wit…"
   },
   "/components/popover": {
     "title": "Popover",
@@ -323,10 +335,6 @@
     "title": "Reasoning",
     "description": "Collapsible reasoning UI for assistant \"thinking\" traces."
   },
-  "/components/resizable": {
-    "title": "Resizable",
-    "description": "Two panels side by side, separated by a draggable divider that trades their sizes — as shares of the group by default, or in pixels when unit is px."
-  },
   "/components/reveal": {
     "title": "Reveal",
     "description": "Fade an element in while it moves from an offset and optional blur into place. By default the animation runs on mount with no JavaScript observer involved; set…"
@@ -339,6 +347,10 @@
     "title": "Scalable Text",
     "description": "Adaptive text size according to the maximum width, common in internationalized text."
   },
+  "/components/scroll-area": {
+    "title": "Scroll Area",
+    "description": "The container can be scrolled, and the scroll bar or container effect can be customized."
+  },
   "/components/scroll-progress": {
     "title": "Scroll Progress",
     "description": "Track the scroll position of a container and display it as a percentage."
@@ -347,21 +359,13 @@
     "title": "Scroll Text",
     "description": "Inline text that scrolls on hover only when content overflows. Leaves idle truncated; mouse leave resets to the start. Built for dense lists (e.g. sidebar item…"
   },
-  "/components/scrollable": {
-    "title": "Scrollable",
-    "description": "The container can be scrolled, and the scroll bar or container effect can be customized."
-  },
-  "/components/search-input": {
-    "title": "Search Input",
-    "description": "Pre-configured search input with a magnifying glass icon and clear button."
+  "/components/segmented": {
+    "title": "Segmented",
+    "description": "Choose between a set of options."
   },
   "/components/select": {
     "title": "Select",
     "description": "Displays a list of options for the user to pick from—triggered by a button."
-  },
-  "/components/separator": {
-    "title": "Separator",
-    "description": "Visually or semantically separates content."
   },
   "/components/shimmer-text": {
     "title": "Shimmer Text",
@@ -375,10 +379,6 @@
     "title": "Slider",
     "description": "Input to select a value from a given range."
   },
-  "/components/snippet": {
-    "title": "Snippet",
-    "description": "Display a snippet of copyable code for the command line."
-  },
   "/components/spinner-dots": {
     "title": "Spinner Dots",
     "description": "Braille-style spinner that cycles through dot-matrix characters to indicate a running process."
@@ -390,6 +390,10 @@
   "/components/split-button": {
     "title": "Split Button",
     "description": "A button that offers a primary interaction coupled with a dropdown menu offering additional actions."
+  },
+  "/components/splitter": {
+    "title": "Splitter",
+    "description": "Two panels side by side, separated by a draggable divider that trades their sizes — as shares of the group by default, or in pixels when unit is px."
   },
   "/components/stack": {
     "title": "Stack",
@@ -413,11 +417,15 @@
   },
   "/components/switch": {
     "title": "Switch",
-    "description": "Choose between a set of options."
+    "description": "Switch between two values"
   },
   "/components/tabs": {
     "title": "Tabs",
     "description": "Display tab content."
+  },
+  "/components/tag": {
+    "title": "Tag",
+    "description": "A label that emphasizes an element that requires attention, or helps categorize with other similar elements."
   },
   "/components/text": {
     "title": "Text",
@@ -443,10 +451,6 @@
     "title": "Timeline",
     "description": "Display a series of events in chronological order."
   },
-  "/components/toc": {
-    "title": "Toc",
-    "description": "Renders an outline of the headings in your page, tracks which one the reader is currently on, and scrolls to a heading on activation."
-  },
   "/components/todo-list": {
     "title": "Todo List",
     "description": "Render a checklist that walks items through a workflow."
@@ -454,10 +458,6 @@
   "/components/toggle-button": {
     "title": "Toggle Button",
     "description": "A two-state button that can be either on or off."
-  },
-  "/components/toggle": {
-    "title": "Toggle",
-    "description": "Switch between two values"
   },
   "/components/tool-call": {
     "title": "Tool Call",

@@ -1,5 +1,5 @@
 import type {
-  FormError,
+  FormIssue,
   FormLabelPosition,
   FormValidateOn,
   FormValidatePayload,
@@ -11,7 +11,7 @@ export interface FormProps<Output = unknown> {
   id?: string
   model: Record<string, any>
   schema?: StandardSchema<Output>
-  validate?: (model: Record<string, any>) => FormError[] | Promise<FormError[]>
+  validate?: (model: Record<string, any>) => FormIssue[] | Promise<FormIssue[]>
   validateOn?: FormValidateOn[]
   debounce?: number
   labelPosition?: FormLabelPosition
@@ -26,7 +26,7 @@ export interface FormProps<Output = unknown> {
 
 export interface FormEmits<Output = unknown> {
   submit: [{ data: Output; originalEvent?: Event }]
-  invalid: [{ errors: FormError[]; first: FormError | undefined }]
+  invalid: [{ errors: FormIssue[]; first: FormIssue | undefined }]
   validate: [payload: FormValidatePayload]
   reset: []
 }

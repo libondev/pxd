@@ -18,7 +18,7 @@ Requires Vue `>= 3.3`. See [Installation](https://pxd.libondev.cn/guide/installa
 - Theming: Light & dark themes as plain CSS variables, switching is a single class toggle
 - Motion-safe: Turn off every animation with `--duration: 0`, or follow `prefers-reduced-motion`
 - Responsive: Popovers become bottom sheets on small screens, with a built-in swipe gesture engine
-- AI-ready: Bubble, Reasoning, ToolCall, Mention, CommandMenu and StickToBottom for chat UIs
+- AI-ready: Bubble, Reasoning, ToolCall, Mention, Command and StickToBottom for chat UIs
 - Lean: ESM-only, full tree-shaking
 - Accessible: Focus trap with nested-dialog coordination, keyboard navigation and ARIA roles
 - TypeScript: Full type definitions, resolver for auto imports and Volar global component types

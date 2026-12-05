@@ -107,13 +107,13 @@ const modelValue = ref('trial')
   <PChoicebox v-model="modelValue">
     <PChoiceboxItem label="Pro trial" value="trial" description="Free for two weeks">
       <div className="flex justify-center p-2">
-        <PBadge variant="trial">Trial</PBadge>
+        <PTag variant="trial">Trial</PTag>
       </div>
     </PChoiceboxItem>
 
     <PChoiceboxItem label="Pro" value="pro" description="Get started now">
       <div className="flex justify-center p-2">
-        <PBadge variant="blue">Pro</PBadge>
+        <PTag variant="blue">Pro</PTag>
       </div>
     </PChoiceboxItem>
   </PChoicebox>

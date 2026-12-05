@@ -128,7 +128,7 @@ import { ref } from 'vue'
 
 const options = ref([
   {
-    content: 'Rewrite the resizable types',
+    content: 'Rewrite the splitter types',
     description: 'Double insert plus number[] boundary cases',
     status: 'in_progress',
   },

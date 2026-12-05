@@ -5,7 +5,7 @@ export type FormValidateOn = 'blur' | 'change'
 export type FormPath = string | ReadonlyArray<string | number>
 export type FormLabelPosition = 'top' | 'left' | 'right' | 'inline'
 
-export interface FormError {
+export interface FormIssue {
   name: FormPath
   message: string
 }
@@ -33,7 +33,7 @@ export interface StandardSchema<Output = unknown> {
 export interface FormValidatePayload {
   name?: FormPath
   valid: boolean
-  errors: FormError[]
+  errors: FormIssue[]
 }
 
 export interface FormItemRegistration {
@@ -44,7 +44,7 @@ export interface FormItemRegistration {
 export interface UseFormOptions<M extends Record<string, any>, Output = M> {
   model: MaybeRefOrGetter<M>
   schema?: MaybeRefOrGetter<StandardSchema<Output> | undefined>
-  validate?: (model: M) => FormError[] | Promise<FormError[]>
+  validate?: (model: M) => FormIssue[] | Promise<FormIssue[]>
   initialValues?: MaybeRefOrGetter<Partial<M> | undefined>
   validateOn?: FormValidateOn[]
   debounce?: number
@@ -52,18 +52,18 @@ export interface UseFormOptions<M extends Record<string, any>, Output = M> {
 }
 
 export interface UseFormReturn<M extends Record<string, any>, Output = M> {
-  errors: Readonly<Ref<FormError[]>>
-  unmatchedErrors: ComputedRef<FormError[]>
+  errors: Readonly<Ref<FormIssue[]>>
+  unmatchedErrors: ComputedRef<FormIssue[]>
   isValidating: Readonly<Ref<boolean>>
   isValid: ComputedRef<boolean>
   isDirty: Readonly<Ref<boolean>>
   isSubmitted: Readonly<Ref<boolean>>
   validate: (...names: FormPath[]) => Promise<boolean>
   validateField: (name: FormPath) => Promise<boolean>
-  submit: () => Promise<{ valid: boolean; data?: Output; errors: FormError[] }>
+  submit: () => Promise<{ valid: boolean; data?: Output; errors: FormIssue[] }>
   reset: (name?: FormPath) => void
   setInitialValues: (values?: Partial<M> | M) => void
-  setErrors: (errors: FormError[]) => void
+  setErrors: (errors: FormIssue[]) => void
   clearErrors: (name?: FormPath) => void
   getFieldErrors: (name: FormPath) => readonly string[]
   isTouched: (name: FormPath) => boolean

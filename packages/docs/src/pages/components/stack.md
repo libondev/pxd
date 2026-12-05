@@ -30,9 +30,9 @@ const scale = ref(4)
 
 <template>
   <PStack direction="vertical">
-    <PNumberInput v-model="gap" label="gap" :min="0" :max="50" class="!w-40" />
+    <PInputNumber v-model="gap" label="gap" :min="0" :max="50" class="!w-40" />
 
-    <PNumberInput v-model="scale" label="scale" :min="0" :max="50" class="!w-40" />
+    <PInputNumber v-model="scale" label="scale" :min="0" :max="50" class="!w-40" />
 
     <PStack :gap="gap" :scale="scale">
       <div class="bg-gray-1000 h-12 w-12 rounded-md" />

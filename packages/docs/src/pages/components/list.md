@@ -368,4 +368,4 @@ type ListNavigationCommand =
 ```
 
 `PList` handles `first`, `last`, `next`, `previous` and `activate`, while `enter-child` and
-`leave-parent` are provided by the components that embed the list, such as `PMenu`.
+`leave-parent` are provided by the components that embed the list, such as `PDropdown`.

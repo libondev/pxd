@@ -1,16 +1,13 @@
 <script lang="ts" setup>
-import type { SwitchProps, SwitchEmits } from './types'
+import type { SwitchEmits, SwitchProps } from './types'
+import LoaderCircleIcon from '@gdsicon/vue/loader-circle'
 import { computed } from 'vue'
-import { optionItems } from '../../agent/items.js'
-import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
-import { cancelableChangeDetailsFor } from '../../composables/_internal/use-change-details.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
-import { BASIC_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
+import { useModelValue } from '../../composables/_internal/use-model-value.js'
+import { SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
-import { provideSwitchContext } from '../../contexts/switch.js'
-import { getUniqueId, getFallbackValue } from '../../utils/helper.js'
-import PSwitchItem from '../switch-item/index.vue'
+import { getUniqueId } from '../../utils/helper.js'
 
 defineOptions({
   name: 'PSwitch',
@@ -18,89 +15,156 @@ defineOptions({
 })
 
 const props = withDefaults(defineProps<SwitchProps>(), {
-  options: () => [],
-  modelValue: '',
+  activeValue: true,
+  inactiveValue: false,
 })
 
 const emits = defineEmits<SwitchEmits>()
 
 const SIZES = {
-  sm: `${BASIC_HEIGHTS.sm} ${SIZE_TEXT_CLASS.sm}`,
-  md: `${BASIC_HEIGHTS.md} ${SIZE_TEXT_CLASS.md}`,
-  lg: `${BASIC_HEIGHTS.lg} ${SIZE_TEXT_CLASS.lg}`,
+  sm: 'w-7 h-4',
+  md: 'w-9 h-5',
+  lg: 'w-11 h-6',
 }
 
-const notify = useAgentChange(emits)
-const configProvider = useConfigProvider()
+const uniqueId = getUniqueId()
 
-const computedSize = computed(() => getFallbackValue(props.size, SIZES, configProvider.size))
-
-const {
-  id: controlId,
-  invalid: isInvalid,
-  disabled: isDisabled,
-  required: isRequired,
-  describedBy,
-  labelId,
-} = useFormControl({
-  id: () => props.id,
-  fallbackId: getUniqueId('p-switch'),
-  invalid: () => props.invalid,
+const { disabled: isFormDisabled } = useFormControl({
   disabled: () => props.disabled,
 })
+
+const isDisabled = computed(() => isFormDisabled.value || props.loading)
+
+const configProvider = useConfigProvider()
+
+const resolvedSize = computed(() => (props.size ?? configProvider.size) as keyof typeof SIZES)
+const computedSize = computed(() => SIZES[resolvedSize.value] ?? SIZES.md)
+const labelTextClass = computed(() => SIZE_TEXT_CLASS[resolvedSize.value] ?? SIZE_TEXT_CLASS.md)
+
+const { modelValue, change } = useModelValue(props, emits)
+
+const isChecked = computed(() => modelValue.value === props.activeValue)
+
 useAgentNode({
   name: 'switch',
-  items: () => optionItems(props.options, props.modelValue),
-  state: () => ({ value: props.modelValue ?? null }),
+  state: () => ({
+    value: modelValue.value,
+    checked: modelValue.value === props.activeValue,
+    disabled: isDisabled.value,
+    readonly: props.readonly ?? false,
+  }),
   actions: {
-    setValue: (value) => {
-      const details = cancelableChangeDetailsFor({ reason: 'api' })
-
-      notify(value, details)
-
-      if (!details.canceled) {
-        emits('update:model-value', value)
+    setValue: async (value) => {
+      if (props.loading) {
+        return
       }
+
+      if (typeof props.beforeChange === 'function') {
+        const allowed = await props.beforeChange(modelValue.value)
+
+        if (!allowed) {
+          return
+        }
+      }
+
+      change(value, { reason: 'api' })
     },
   },
 })
 
-provideSwitchContext({
-  props,
-  emits,
-  name: getUniqueId(),
-  get disabled() {
-    return isDisabled.value
-  },
-  get readonly() {
-    return props.readonly
-  },
-})
+function onInputClick(event: MouseEvent) {
+  if (props.readonly) {
+    event.preventDefault()
+  }
+}
+
+async function onCheckboxChange(e: Event) {
+  if (props.loading) {
+    return
+  }
+
+  const input = e.target as HTMLInputElement
+  const rawValue = input.checked
+
+  if (props.readonly) {
+    input.checked = isChecked.value
+    return
+  }
+
+  if (typeof props.beforeChange === 'function') {
+    input.checked = !rawValue
+    const isAllowed = await props.beforeChange(modelValue.value)
+
+    if (!isAllowed) {
+      return
+    }
+  }
+
+  const changedValue = rawValue ? props.activeValue : props.inactiveValue
+
+  change(changedValue, { reason: 'trigger-press', event: e })
+}
 </script>
 
 <template>
-  <div
+  <label
     data-switch
-    role="radiogroup"
-    :id="controlId"
-    class="pxd-switch p-1 flex touch-manipulation rounded-lg border"
-    :class="[fullWidth ? 'w-full' : 'w-max', computedSize]"
-    :aria-invalid="isInvalid || undefined"
-    :aria-disabled="isDisabled || undefined"
-    :aria-readonly="readonly || undefined"
-    :aria-required="isRequired || undefined"
-    :aria-describedby="describedBy || undefined"
-    :aria-labelledby="labelId || undefined"
+    :data-readonly="readonly"
+    :for="uniqueId"
+    class="pxd-switch group/switch relative inline-flex cursor-pointer touch-manipulation items-center select-none data-[readonly=true]:cursor-default"
     v-bind="$attrs"
   >
-    <slot>
-      <PSwitchItem
-        v-for="option in options"
-        :key="option.value"
-        :label="option.label"
-        :value="option.value"
-        :disabled="option.disabled"
-      />
-    </slot>
-  </div>
+    <input
+      :id="uniqueId"
+      type="checkbox"
+      role="switch"
+      :disabled="isDisabled"
+      :checked="isChecked"
+      :aria-checked="isChecked"
+      :aria-readonly="readonly || undefined"
+      :aria-label="isChecked ? activeLabel : inactiveLabel"
+      class="pxd-switch--input peer visually-hidden"
+      @change.prevent="onCheckboxChange"
+      @click="onInputClick"
+    />
+
+    <span
+      v-if="inactiveLabel"
+      class="pxd-switch--label me-1.5 ps-0.5 leading-none opacity-100 peer-checked:opacity-50 motion-safe:transition-opacity"
+      :class="labelTextClass"
+      >{{ inactiveLabel }}</span
+    >
+
+    <div
+      class="pxd-switch--handle rounded-full border bg-(--switch-inactive-color) p-px peer-focus-ring [--tx:0] peer-checked:border-transparent peer-checked:bg-(--switch-active-color) peer-checked:[--tx:100%] peer-disabled:cursor-not-allowed peer-checked:peer-disabled:bg-gray-500 motion-safe:transition-appearance"
+      :class="computedSize"
+      :style="{
+        '--switch-active-color': activeColor,
+        '--switch-inactive-color': inactiveColor,
+      }"
+    >
+      <div
+        :data-checked="isChecked"
+        :data-disabled="isDisabled"
+        class="pxd-switch--handle-icon shadow-sm dark:bg-white relative flex aspect-square h-full translate-x-(--tx) transform-gpu items-center justify-center overflow-hidden rounded-full bg-background-100 text-[0.625rem] text-foreground-secondary motion-safe:transition-appearance dark:data-[checked=true]:bg-background-100 dark:data-[disabled=true]:bg-gray-900 dark:data-[disabled=true]:text-gray-500"
+      >
+        <div
+          class="pxd-switch--icon-stack inset-0 absolute grid place-items-center *:col-start-1 *:row-start-1"
+        >
+          <Transition name="pxd-transition--fade">
+            <LoaderCircleIcon v-if="loading" class="motion-safe:animate-spin" />
+            <slot v-else-if="isChecked" name="checked" />
+            <slot v-else name="unchecked" />
+          </Transition>
+        </div>
+      </div>
+    </div>
+
+    <span
+      v-if="activeLabel"
+      class="pxd-switch--label ms-1.5 pe-0.5 leading-none opacity-50 peer-checked:opacity-100 motion-safe:transition-opacity"
+      :class="labelTextClass"
+      >{{ activeLabel }}</span
+    >
+  </label>
 </template>

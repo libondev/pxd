@@ -18,7 +18,7 @@ function resetStatus() {
 
 <template>
   <PStack direction="vertical">
-    <PToggle v-model="active" label="Active" />
+    <PSwitch v-model="active" label="Active" />
 
     <PCountdown :enabled="active" :duration="duration" @finish="resetStatus" />
   </PStack>
@@ -41,7 +41,7 @@ function resetStatus() {
 
 <template>
   <PStack direction="vertical">
-    <PToggle v-model="active" label="Active" />
+    <PSwitch v-model="active" label="Active" />
 
     <PCountdown
       :enabled="active"
@@ -93,7 +93,7 @@ function resetStatus() {
 
 <template>
   <PStack direction="vertical">
-    <PToggle v-model="active" label="Active" />
+    <PSwitch v-model="active" label="Active" />
 
     <PCountdown
       ref="countdownRef"
@@ -127,7 +127,7 @@ function resetStatus() {
 
 <template>
   <PStack direction="vertical">
-    <PToggle v-model="active" label="Active" />
+    <PSwitch v-model="active" label="Active" />
 
     <PButton @click="reset">Reset</PButton>
 
@@ -155,7 +155,7 @@ function resetStatus() {
 
 <template>
   <PStack direction="vertical">
-    <PToggle v-model="active" label="Active" />
+    <PSwitch v-model="active" label="Active" />
 
     <PCountdown :enabled="active" :endTime="endTime" @finish="resetStatus" />
   </PStack>
@@ -179,7 +179,7 @@ function resetStatus() {
 
 <template>
   <PStack direction="vertical">
-    <PToggle v-model="active" label="Active" />
+    <PSwitch v-model="active" label="Active" />
 
     <PCountdown
       :enabled="active"
@@ -218,7 +218,7 @@ function resetStatus() {
 
 <template>
   <PStack direction="vertical">
-    <PToggle v-model="active" label="Active" />
+    <PSwitch v-model="active" label="Active" />
 
     <PCountdown count-up :enabled="active" :duration="5000" @finish="resetStatus" />
 

@@ -7,7 +7,7 @@ import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { useSelectedListItem } from '../../composables/_internal/use-selected-list-item.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import PButton from '../button/index.vue'
-import PMenu from '../menu/index.vue'
+import PDropdown from '../dropdown/index.vue'
 
 defineOptions({
   name: 'PSplitButton',
@@ -39,7 +39,7 @@ function onModelUpdate(value: SplitButtonProps['modelValue']) {
 </script>
 
 <template>
-  <PMenu
+  <PDropdown
     data-split-button
     :model-value="modelValue"
     @update:model-value="onModelUpdate"
@@ -82,5 +82,5 @@ function onModelUpdate(value: SplitButtonProps['modelValue']) {
     <template v-if="$slots.footer" #footer>
       <slot name="footer" />
     </template>
-  </PMenu>
+  </PDropdown>
 </template>

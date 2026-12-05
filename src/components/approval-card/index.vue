@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ComponentVariant } from '../../types/shared/props'
-import type { BadgeVariant } from '../badge/types'
+import type { TagVariant } from '../tag/types'
 import type {
   ApprovalCardEmits,
   ApprovalCardProps,
@@ -18,11 +18,11 @@ import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { isCompositionKeydown } from '../../utils/event.js'
 import { isTruthyProp, toArray } from '../../utils/format.js'
-import PBadge from '../badge/index.vue'
 import PButton from '../button/index.vue'
 import PCheckbox from '../checkbox/index.vue'
+import PCodeSnippet from '../code-snippet/index.vue'
 import PInput from '../input/index.vue'
-import PSnippet from '../snippet/index.vue'
+import PTag from '../tag/index.vue'
 
 defineOptions({
   name: 'PApprovalCard',
@@ -51,7 +51,7 @@ const STATUS_CLASS: Record<ApprovalStatus, string> = {
   dismissed: 'border-gray-400 bg-gray-200 text-gray-900',
 }
 
-const STATUS_BADGE: Record<ApprovalStatus, BadgeVariant> = {
+const STATUS_BADGE: Record<ApprovalStatus, TagVariant> = {
   pending: 'amber-subtle',
   approved: 'green-subtle',
   rejected: 'red-subtle',
@@ -228,20 +228,20 @@ defineExpose({
         </div>
       </div>
 
-      <PBadge
+      <PTag
         v-if="!isPending"
         class="pxd-approval-card--status shrink-0"
         size="sm"
         :variant="statusBadge"
       >
         {{ computedStatusLabel }}
-      </PBadge>
+      </PTag>
     </div>
 
     <slot v-if="$slots.default" />
 
     <div v-else-if="commandList.length > 0" class="pxd-approval-card--command">
-      <PSnippet :text="commandList" variant="secondary" copy-btn="hover" :prompt="false" />
+      <PCodeSnippet :text="commandList" variant="secondary" copy-btn="hover" :prompt="false" />
     </div>
 
     <div v-if="isPending" class="pxd-approval-card--actions gap-2 flex items-center">

@@ -5,8 +5,8 @@ import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import PCheckboxGroup from '../../src/components/checkbox-group/index.vue'
 import PFormItem from '../../src/components/form-item/index.vue'
 import PForm from '../../src/components/form/index.vue'
+import PInputNumber from '../../src/components/input-number/index.vue'
 import PInput from '../../src/components/input/index.vue'
-import PNumberInput from '../../src/components/number-input/index.vue'
 import PSelect from '../../src/components/select/index.vue'
 import PSlider from '../../src/components/slider/index.vue'
 
@@ -335,7 +335,7 @@ describe('form-item', () => {
                 h(
                   PFormItem,
                   { name: 'step', label: 'Step' },
-                  { default: () => h(PNumberInput, { modelValue: model.step }) },
+                  { default: () => h(PInputNumber, { modelValue: model.step }) },
                 ),
               ],
             },

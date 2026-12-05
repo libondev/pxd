@@ -1,5 +1,5 @@
 <script lang="ts" setup generic="Output = unknown">
-import type { FormContext, FormError, FormPath } from '../../types/shared/form'
+import type { FormContext, FormIssue, FormPath } from '../../types/shared/form'
 import type { FormEmits, FormProps } from './types'
 import { computed, nextTick, shallowRef } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
@@ -26,7 +26,7 @@ const emits = defineEmits<FormEmits<Output>>()
 
 const formId = props.id ?? getUniqueId('p-form')
 
-let formSubmitPromise: Promise<{ valid: boolean; data?: Output; errors: FormError[] }> | undefined
+let formSubmitPromise: Promise<{ valid: boolean; data?: Output; errors: FormIssue[] }> | undefined
 
 const formRef = shallowRef<HTMLFormElement>()
 
@@ -125,7 +125,7 @@ async function focusFirst(name?: FormPath): Promise<void> {
 
 async function submitForm(
   originalEvent?: Event,
-): Promise<{ valid: boolean; data?: Output; errors: FormError[] }> {
+): Promise<{ valid: boolean; data?: Output; errors: FormIssue[] }> {
   if (!formSubmitPromise) {
     formSubmitPromise = runSubmitForm(originalEvent).finally(() => {
       formSubmitPromise = undefined
@@ -137,7 +137,7 @@ async function submitForm(
 
 async function runSubmitForm(
   originalEvent?: Event,
-): Promise<{ valid: boolean; data?: Output; errors: FormError[] }> {
+): Promise<{ valid: boolean; data?: Output; errors: FormIssue[] }> {
   const result = await form.submit()
 
   if (!result.valid) {

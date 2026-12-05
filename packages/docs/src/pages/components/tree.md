@@ -680,12 +680,12 @@ Fields are read through `field-names`: `value`, `label`, `children`, `disabled` 
 | update:data | `(data: TreeOptions) => void` | Emitted when a drag is dropped, carrying the whole next tree. |
 | move | `(detail: TreeMoveDetail) => void` | Emitted when a drag is dropped, carrying where the node came from and landed. |
 | change | `(detail: TreeChangeDetail, details: ChangeDetails<TreeChangeReason>) => void` | Emitted when a node is checked or unchecked. |
-| update:expandedKeys | `(keys: ComponentValue[]) => void` | Emitted when a node is expanded or collapsed. |
+| update:expanded-keys | `(keys: ComponentValue[]) => void` | Emitted when a node is expanded or collapsed. |
 | expand | `(detail: TreeNodeDetail) => void` | Emitted when a node is expanded. |
 | collapse | `(detail: TreeNodeDetail) => void` | Emitted when a node is collapsed. |
 | node-click | `(detail: TreeNodeDetail, event: MouseEvent) => void` | Emitted when a row is clicked; a click that ends a drag stays silent. |
 | node-contextmenu | `(detail: TreeNodeDetail, event: MouseEvent) => void` | Emitted when a row is right-clicked; the browser menu is left alone, so the caller decides whether to `preventDefault`. |
-| update:searchValue | `(query: string) => void` | Emitted when the search field changes while not loading. Write it back through `search-value` to control the field. |
+| update:search-value | `(query: string) => void` | Emitted when the search field changes while not loading. Write it back through `search-value` to control the field. |
 | retry | `() => void` | Emitted when the remote search error is clicked; the rejected query is re-run first. |
 
 ```ts

@@ -1,4 +1,4 @@
-import type { FormError } from '../../src/types/shared/form'
+import type { FormIssue } from '../../src/types/shared/form'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { defineComponent, h, reactive } from 'vue'
@@ -23,7 +23,7 @@ const find = <T extends { component: string }>(entries: T[], component: string) 
   entries.find((entry) => entry.component === component)!
 
 function mountForm(
-  validate: () => FormError[],
+  validate: () => FormIssue[],
   options: { model?: Record<string, any>; attrs?: Record<string, unknown>; pending?: boolean } = {},
 ) {
   const model = options.model ?? reactive({ email: '' })

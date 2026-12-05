@@ -34,7 +34,7 @@ a comment beside the fix.
 
 ### A formatted value cannot live in a native `type="number"` input
 
-- **Symptom**: `PNumberInput` with `thousands` rendered empty whenever the value came from outside, and logged `The specified value "1,000,000" cannot be parsed, or is out of range.` on blur.
+- **Symptom**: `PInputNumber` with `thousands` rendered empty whenever the value came from outside, and logged `The specified value "1,000,000" cannot be parsed, or is out of range.` on blur.
 - **Cause**: The browser sanitizes a number input's value to `''` when it is not a valid floating-point number, so anything carrying a separator is dropped by the DOM, not by Vue. It only looked fine while `PInput` discarded `input-type` through an operator-precedence bug; honoring the prop exposed the mismatch.
 - **Fix**: Render the native control as `text` whenever the component writes a formatted value, back the lost role with `role="spinbutton"` plus `aria-valuenow/min/max`, keep `inputmode="decimal"` for the keypad, and filter and prefix-validate the keystrokes yourself — a text control no longer strips them.
 
@@ -82,9 +82,9 @@ a comment beside the fix.
 
 ### A resize observer is a proxy for content change, and a blind one inside a scrolled container
 
-- **Symptom**: PToc's outline goes stale — headings that arrive late are never listed — while the `ResizeObserver` on `document.body` that is meant to notice looks like it fires.
+- **Symptom**: PAnchor's outline goes stale — headings that arrive late are never listed — while the `ResizeObserver` on `document.body` that is meant to notice looks like it fires.
 - **Cause**: The body box moves on reflows that cannot change an outline (fonts, images), and never moves when content grows inside a height-capped scroll container (a `height: 400px; overflow: auto` pane stayed 402px while its `scrollHeight` went 24 -> 2024). The scroll element is no better: with `html { height: 100% }` its box is pinned to the viewport (484 against a `scrollHeight` of 2416), and a viewport resize fires it in neither case.
-- **Fix**: Observe what the reader reads. `readOutline` derives entries from element identity, text and `id` alone, so PToc watches through `useMutationObserver` (`childList`, `subtree`, `characterData`, `attributeFilter: ['id']`) scoped to `scrollTarget ?? document.body`, and `useScrollspy` binds a `resize` listener whenever the scroll listener is `window`.
+- **Fix**: Observe what the reader reads. `readOutline` derives entries from element identity, text and `id` alone, so PAnchor watches through `useMutationObserver` (`childList`, `subtree`, `characterData`, `attributeFilter: ['id']`) scoped to `scrollTarget ?? document.body`, and `useScrollspy` binds a `resize` listener whenever the scroll listener is `window`.
 - **Testing note**: happy-dom delivers neither callback; `tests/helpers/setup.ts` mocks both constructors (`installResizeObserverMock` / `installMutationObserverMock`) and `fireAll()` replays the recorded targets. A synthesized record resolves through `ObserverSpec.resolveTarget` when its `target` is the observed element — the non-pooled path looks descendants up with `contains`, which is why mutation observers must not be pooled. Replacing `scrollHeight` / `scrollTop` with getters is not a way around it either: the mocks cannot re-measure a replaced property, so drive scroll state with a local `scrollTo` mock plus synthetic `scroll` events and assert the follow path through a deterministic public API (`stickIfNeeded` / `forceStickToBottom`) rather than through an observer.
 
 ### Per-frame DOM measurement inside a pointer handler
@@ -195,7 +195,7 @@ a comment beside the fix.
 
 - **Symptom**: A container whose header is built from registered children renders an empty header during SSR and on the first client frame; items appear only after mount.
 - **Cause**: A child registers in its `setup`, which runs while the parent's subtree is being patched — after the parent's render already read the empty registry. SSR never re-renders, so the markup is absent from the HTML.
-- **Fix**: Take a data prop (`options`) and render from it. PResizable was the last holdout: its registry only ever read the element to run `compareDocumentPosition`, and the order came from the array it was about to render anyway — registering an element purely to sort it is not measuring it. `useOrderedChildren`, `contexts/resizable.ts`, `PResizablePanel` and `PResizableHandle` went with it.
+- **Fix**: Take a data prop (`options`) and render from it. PSplitter was the last holdout: its registry only ever read the element to run `compareDocumentPosition`, and the order came from the array it was about to render anyway — registering an element purely to sort it is not measuring it. `useOrderedChildren`, `contexts/resizable.ts`, `PSplitterPanel` and `PSplitterHandle` went with it.
 
 ### Isolating repeated slot content behind a wrapper component does not pay for itself
 
@@ -247,7 +247,7 @@ a comment beside the fix.
 - **Symptom**: Typing in the filter input above a `PList` selects an option instead — a space picks the active row mid-word.
 - **Cause**: `useListKeyboardController` keymaps written for menus map `' '` to `activate`, and the handler is bound where the menu would own focus. Once an input owns focus, every printable key must reach it.
 - **Fix**: Give the searchable variant its own keymap without `' '` and bind the handler to the input's `keydown` (it bubbles to the popover wrapper anyway, which still covers the non-searchable case). Focus the input on open, or set `auto-focus-element` so the focus trap targets it — a manual `focus()` can otherwise be undone by the trap's `initialFocus`.
-- **Related**: `filterListOptions` is synchronous by design; a remote search goes through `remote-filter`, which is request-id guarded — `use-remote-search.ts` behind `useListSearch` for `PSelect` / `PCommandMenu`, `use-mention-suggest.ts` for `PMention`.
+- **Related**: `filterListOptions` is synchronous by design; a remote search goes through `remote-filter`, which is request-id guarded — `use-remote-search.ts` behind `useListSearch` for `PSelect` / `PCommand`, `use-mention-suggest.ts` for `PMention`.
 
 ### Selected labels must resolve from the full options, not the filtered ones
 
@@ -357,9 +357,9 @@ a comment beside the fix.
 
 ### A `visually-hidden` input must not let its containing block escape the control
 
-- **Symptom**: Clicking a PToggle inside a height-capped PModal shifted the whole modal: header/content/footer moved up inside the box, empty space appeared below the footer, and the state persisted across further clicks (either toggle direction). The modal box itself never moved — its `scrollTop` jumped to the maximum.
+- **Symptom**: Clicking a PSwitch inside a height-capped PModal shifted the whole modal: header/content/footer moved up inside the box, empty space appeared below the footer, and the state persisted across further clicks (either toggle direction). The modal box itself never moved — its `scrollTop` jumped to the maximum.
 - **Cause**: The control root had no `position: relative`, so the `visually-hidden` checkbox (`position: absolute`, auto insets) resolved its containing block to the nearest positioned ancestor — the fixed PModal, several ancestors up. Chromium lays such an input out at the end of that containing block's content (measured: bottom = `scrollHeight`), which hands every `overflow` ancestor in between a phantom scroll range even though the flex layout fits exactly. Focusing the input (any label click runs scroll-into-view) then scrolled the `overflow: hidden` modal to its max, sliding its children up inside the unchanged box.
-- **Fix**: Establish a local containing block at the control root: `relative` on the label of PToggle / PCheckbox / PRadio / PSwitchItem, on PChoiceboxItem's option row, and on PRollingNumber's root (its a11y text span is `visually-hidden` too). Any new component rendering a `visually-hidden` (or any `position: absolute` + auto-inset) element must sit inside a positioned ancestor whose box contains the intended spot; otherwise an overflow container further up gains scrollable range that focus scrolling will use.
+- **Fix**: Establish a local containing block at the control root: `relative` on the label of PSwitch / PCheckbox / PRadio / PSegmentedItem, on PChoiceboxItem's option row, and on PRollingNumber's root (its a11y text span is `visually-hidden` too). Any new component rendering a `visually-hidden` (or any `position: absolute` + auto-inset) element must sit inside a positioned ancestor whose box contains the intended spot; otherwise an overflow container further up gains scrollable range that focus scrolling will use.
 - **Related**: PReactions' `visually-hidden` span is contained only because the PPopover wrapper is itself `absolute` — that safety is incidental to the wrapper, not to PReactions.
 
 ### A box measured with `getBoundingClientRect` is already scaled by an ancestor `zoom` / `transform`
@@ -410,7 +410,7 @@ a comment beside the fix.
 
 ### A control must not write state the current view derives
 
-- **Symptom**: With the tree's search active, clicking an arrow still emitted `expand` / `update:expandedKeys` and stored the key, while the rows never moved — under `search-matches-only` the arrow showed collapsed next to children that were already visible, and clearing the query then revealed a collapse the user had asked for while reading hits.
+- **Symptom**: With the tree's search active, clicking an arrow still emitted `expand` / `update:expanded-keys` and stored the key, while the rows never moved — under `search-matches-only` the arrow showed collapsed next to children that were already visible, and clearing the query then revealed a collapse the user had asked for while reading hits.
 - **Cause**: `useTreeRows` derives `expanded` from "the next row is deeper" whenever a query is on and skips the `expanded`-based prune, so `expandedKeys` has no effect on that view; the toggle entry points (`toggleNode`, `ArrowRight` / `ArrowLeft`) still wrote it.
 - **Fix**: Gate every toggle entry point on the same flag the row builder reads (`searching`), and render the arrow as a non-interactive indicator while it is set (`switcher-disabled` on `PTreeNode`, press falls through to the row). Any filtered view that derives a state instead of reading it needs the same split.
 
@@ -447,12 +447,12 @@ a comment beside the fix.
 - **Fix**: Keep interaction traces out of the payload; report `(value, details)` from every path. Where a consumer truly needs the trigger, `details.reason` names it and `details.source` says who caused it. `tour`'s `change` lost its `step` the same way — it is derivable from `index`.
 ### A component's name must not be read from a control in its content
 
-- **Symptom**: `PResizable` reported the aria-label of the first info button inside its panel as its own name, so a step that looked right on the snapshot resized the panels instead of pressing that button. `calendar` answered to "Previous year", `carousel` to its indicator dot, `tabs` to its scroll arrow, and an untitled `drawer` or `modal` to "Close".
+- **Symptom**: `PSplitter` reported the aria-label of the first info button inside its panel as its own name, so a step that looked right on the snapshot resized the panels instead of pressing that button. `calendar` answered to "Previous year", `carousel` to its indicator dot, `tabs` to its scroll arrow, and an untitled `drawer` or `modal` to "Close".
 - **Cause**: `accessibleName` fell back to the first descendant `button` and then the first descendant `input` for every element, so any container with a control in its slot was named after it. Naming by content is only true for the element that *is* the control.
-- **Fix**: A component declares which of its own parts names it (`namedBy: 'button'` for a trigger-driven `popover`, `menu`, `select`, `split-button`, `more-button`; `namedBy: 'field'` for `date-picker` and `time-picker`). Nothing else is inferred, so a container without `aria-label` reports no name and a step reaches it by `ref` — the state the docs already promise.
+- **Fix**: A component declares which of its own parts names it (`namedBy: 'button'` for a trigger-driven `popover`, `menu`, `select`, `split-button`, `expand-button`; `namedBy: 'field'` for `date-picker` and `time-picker`). Nothing else is inferred, so a container without `aria-label` reports no name and a step reaches it by `ref` — the state the docs already promise.
 ### A container's press surface is the buttons it renders, not its subtree
 
-- **Symptom**: `PResizable` listed a panel's info button in its own `buttons`, so an argument-less `press` clicked a control the app had written; the same icon showed up wherever the tooltip that carries it sat.
+- **Symptom**: `PSplitter` listed a panel's info button in its own `buttons`, so an argument-less `press` clicked a control the app had written; the same icon showed up wherever the tooltip that carries it sat.
 - **Cause**: `buttonsOf` walked the component's whole subtree, so app markup in a slot was indistinguishable from buttons the component renders. Content a component *reveals* — a swipe cell's action, a dialog's footer, a popover's trigger — is genuinely its own, so the rule cannot be structural; each component has to say which elements it presses on.
 - **Fix**: `pressRoots` defaults to the component's own element; a component that only arranges app markup declares `pressRoots: () => []` (`resizable`, `list`, `steps`, `virtual-list`, `stick-to-bottom`), and `press` refuses rather than reaching in. An app that wants one icon out of reach puts `data-agent-hidden` on the icon itself, which keeps the rest of its component addressable.
 
@@ -485,19 +485,19 @@ a comment beside the fix.
 
 ### SSR must not render a body teleport on the first paint
 
-- **Symptom**: After `vite-ssg build`, choosing the docs header's search threw `InvalidStateError: Failed to execute 'showModal' on 'HTMLDialogElement': The element is not in a Document`, after a `Hydration completed but contains mismatches.` log. `PMessage`, `PBacktop` and every demo dialog also disappeared from the built page, while the same page worked in dev.
+- **Symptom**: After `vite-ssg build`, choosing the docs header's search threw `InvalidStateError: Failed to execute 'showModal' on 'HTMLDialogElement': The element is not in a Document`, after a `Hydration completed but contains mismatches.` log. `PMessage`, `PBackTop` and every demo dialog also disappeared from the built page, while the same page worked in dev.
 - **Cause**: `vite-ssg` injects only the main render buffer, never `ctx.teleports`, so the pre-rendered `<body>` had no teleport anchors. Vue's `hydrateTeleport` starts every `to="body"` teleport at `body.firstChild`'s next sibling — `#app`'s next sibling — so each teleport matched whatever the previous one had just mounted; `handleMismatch` removed that node and mounted itself. The last teleport with content survived, and any component whose ref pointed at an earlier node kept patching detached DOM. The same trap exists in Nuxt (only `#teleports` is SSR-supported) and in any custom `renderToString` + hydrate setup.
-- **Fix**: Never render a `<Teleport to="body">` in the first paint. The internal `PClientTeleport` (`src/components/_internal/client-teleport.vue`) renders nothing until mounted, so SSR emits nothing to match and the client appends it after hydration; its `disabled` path keeps an in-place teleport (`PBacktop` with `append-to-body=false`) in the SSR output. `useDialogLayer` also watches `dialogRef`, because a layer that starts visible has no dialog when `onMounted` runs. A component that teleports on its first render must use `PClientTeleport`; hosts that author their own SSR teleports still have to inject `ctx.teleports` or use `<ClientOnly>`.
+- **Fix**: Never render a `<Teleport to="body">` in the first paint. The internal `PClientTeleport` (`src/components/_internal/client-teleport.vue`) renders nothing until mounted, so SSR emits nothing to match and the client appends it after hydration; its `disabled` path keeps an in-place teleport (`PBackTop` with `append-to-body=false`) in the SSR output. `useDialogLayer` also watches `dialogRef`, because a layer that starts visible has no dialog when `onMounted` runs. A component that teleports on its first render must use `PClientTeleport`; hosts that author their own SSR teleports still have to inject `ctx.teleports` or use `<ClientOnly>`.
 
 ### A component's own `<button>` submits the enclosing form unless it says otherwise
 
-- **Symptom**: A `PNumberInput` inside a `<form>` submitted when its stepper was pressed, a `PSelect` submitted as soon as its trigger was clicked, and a closeable `PBadge` or a `PTabs` tab did the same.
+- **Symptom**: A `PInputNumber` inside a `<form>` submitted when its stepper was pressed, a `PSelect` submitted as soon as its trigger was clicked, and a closeable `PTag` or a `PTabs` tab did the same.
 - **Cause**: `<button>` defaults to `type="submit"`. `PButton` is polymorphic (`<Component :is="as">`) and never set a type, so the select trigger, split button and every other `PButton` submitted; the components that render their own `<button>` copied the tag without one.
-- **Fix**: `PButton` and `PBadge` render `:type="as === 'button' ? 'button' : undefined"` before `v-bind="attrs"`, so an explicit `type="submit"` still wins when a form needs one; every raw `<button>` in a component carries `type="button"`. Auditing `src/components` for `<button>` and `<Component :is>` tags without a type is the regression check.
+- **Fix**: `PButton` and `PTag` render `:type="as === 'button' ? 'button' : undefined"` before `v-bind="attrs"`, so an explicit `type="submit"` still wins when a form needs one; every raw `<button>` in a component carries `type="button"`. Auditing `src/components` for `<button>` and `<Component :is>` tags without a type is the regression check.
 
 ### A boolean state prop is not a message
 
-- **Symptom**: `PInput`, `PTextarea` and `PPinInput` accepted `error?: boolean | string`, but the string never rendered — callers passed a message and saw only a red border.
+- **Symptom**: `PInput`, `PTextarea` and `PInputOtp` accepted `error?: boolean | string`, but the string never rendered — callers passed a message and saw only a red border.
 - **Cause**: The prop conflated "this control is invalid" (a state the control can style) with "show this message" (chrome the control does not own).
 - **Fix**: Controls expose `invalid?: boolean` and set `aria-invalid`; the message belongs to the form item. `select` / `list` keep `error` for load failures, so validation cannot reuse that name.
 

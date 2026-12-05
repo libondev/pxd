@@ -5,8 +5,8 @@ import CheckboxGroup from '../../src/components/checkbox-group/index.vue'
 import FormItem from '../../src/components/form-item/index.vue'
 import Form from '../../src/components/form/index.vue'
 import Input from '../../src/components/input/index.vue'
+import Segmented from '../../src/components/segmented/index.vue'
 import Select from '../../src/components/select/index.vue'
-import Switch from '../../src/components/switch/index.vue'
 
 const mounted: { unmount: () => void }[] = []
 
@@ -182,7 +182,7 @@ describe('form accessibility', () => {
                     { name: 'notifications', label: 'Notifications', required: true },
                     {
                       default: () =>
-                        h(Switch, {
+                        h(Segmented, {
                           modelValue: model.notifications,
                           options: notifications,
                           'onUpdate:model-value': (value: unknown) => {
@@ -215,12 +215,12 @@ describe('form accessibility', () => {
     expect(group.attributes('aria-labelledby')).toBe(channelsLabel.attributes('id'))
     expect(group.attributes('aria-describedby')).toBe(channelsItem.find('p').attributes('id'))
 
-    const switchItem = items[2]
-    const switchLabel = switchItem.find('label')
-    const toggle = switchItem.find('[data-switch]')
+    const segmentedItem = items[2]
+    const segmentedLabel = segmentedItem.find('label')
+    const segmented = segmentedItem.find('[data-segmented]')
 
-    expect(toggle.attributes('aria-labelledby')).toBe(switchLabel.attributes('id'))
-    expect(toggle.attributes('aria-required')).toBe('true')
+    expect(segmented.attributes('aria-labelledby')).toBe(segmentedLabel.attributes('id'))
+    expect(segmented.attributes('aria-required')).toBe('true')
   })
 
   it('focuses the first invalid control on submit', async () => {

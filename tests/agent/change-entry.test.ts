@@ -10,13 +10,7 @@ const RAW_VALUE_WRITES = new Set<string>()
 
 const UNREASONED_COMMITS = new Set<string>()
 
-const TEMPLATE_WRITES = new Set([
-  'color-selector',
-  'command-menu',
-  'mention',
-  'split-button',
-  'textarea',
-])
+const TEMPLATE_WRITES = new Set(['color-picker', 'command', 'mention', 'split-button', 'textarea'])
 
 const components = join(process.cwd(), 'src/components')
 const vocabularyFile = join(process.cwd(), 'src/types/shared/change.ts')

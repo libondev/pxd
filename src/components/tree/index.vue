@@ -36,8 +36,8 @@ import { getUniqueId } from '../../utils/helper.js'
 import { isNumber } from '../../utils/is.js'
 import PClientTeleport from '../_internal/client-teleport.vue'
 import PTreeNode from '../_internal/tree-node.vue'
+import PInputSearch from '../input-search/index.vue'
 import PLoadingMask from '../loading-mask/index.vue'
-import PSearchInput from '../search-input/index.vue'
 
 interface RenderEntry extends TreeFlatNode {
   start?: number
@@ -414,7 +414,7 @@ function getRow(value: ComponentValue): TreeFlatNode | undefined {
 
 function commitExpandedKeys(next: ComponentValue[]): void {
   internalExpandedKeys.value = next
-  emits('update:expandedKeys', next)
+  emits('update:expanded-keys', next)
 }
 
 function siblingKeys(value: ComponentValue): ComponentValue[] {
@@ -527,7 +527,7 @@ function onSearchInput(value: string): void {
   }
 
   internalSearchValue.value = value
-  emits('update:searchValue', value)
+  emits('update:search-value', value)
 }
 
 function onSearchRetry(): void {
@@ -750,7 +750,7 @@ defineExpose({
   <div data-tree class="pxd-tree-root w-full max-w-full">
     <div v-if="filterable" data-tree-search class="pxd-tree--search mbe-1">
       <slot name="search">
-        <PSearchInput
+        <PInputSearch
           clearable
           :model-value="searchValue"
           :placeholder="searchPlaceholder"

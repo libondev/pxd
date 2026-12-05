@@ -32,7 +32,7 @@ const loading = ref(true)
 </script>
 
 <template>
-  <PToggle v-model="loading" active-label="Loading" />
+  <PSwitch v-model="loading" active-label="Loading" />
   <PBubble role="system" :loading="loading">The Evil Rabbit Jumped over the Fence</PBubble>
 </template>
 ```
@@ -222,5 +222,5 @@ function addMessage() {
 
 | Name | Type | Description |
 | --- | --- | --- |
-| scrollSource | `VirtualListScrollSource` | Position and scroll source for `PToc`'s data-driven outline, tracking the virtualized messages. |
+| scrollSource | `VirtualListScrollSource` | Position and scroll source for `PAnchor`'s data-driven outline, tracking the virtualized messages. |
 | forceStickToBottom | `() => void` | Scroll to the bottom and re-enable auto-follow — call it when the data set is replaced (a new conversation), since the instance survives a same-component route switch. |

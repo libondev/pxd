@@ -22,7 +22,7 @@ function toggleSelected(selected: ComponentValue[], value: ComponentValue): Comp
   return selected.includes(value) ? selected.filter((item) => item !== value) : [...selected, value]
 }
 
-/** Next model value after an option click. Used by List; Menu only applies the result. */
+/** Next model value after an option click. Used by List; Dropdown only applies the result. */
 export function resolveNextListValue(
   current: ListModelValue | undefined,
   clicked: ComponentValue,
@@ -36,7 +36,7 @@ export function resolveNextListValue(
 }
 
 /**
- * Menu selection session. `apply(next)` accepts the value already computed by List —
+ * Dropdown selection session. `apply(next)` accepts the value already computed by List —
  * do not toggle again here.
  */
 export function useListSelection(options: ListSelectionOptions) {

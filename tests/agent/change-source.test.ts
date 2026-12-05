@@ -5,14 +5,14 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { createAgent } from '../../src/agent'
 import Carousel from '../../src/components/carousel/index.vue'
 import Checkbox from '../../src/components/checkbox/index.vue'
-import ColorSelector from '../../src/components/color-selector/index.vue'
-import CommandMenu from '../../src/components/command-menu/index.vue'
+import ColorPicker from '../../src/components/color-picker/index.vue'
+import Command from '../../src/components/command/index.vue'
 import Input from '../../src/components/input/index.vue'
 import Modal from '../../src/components/modal/index.vue'
 import Radio from '../../src/components/radio/index.vue'
 import Select from '../../src/components/select/index.vue'
+import Switch from '../../src/components/switch/index.vue'
 import Tabs from '../../src/components/tabs/index.vue'
-import Toggle from '../../src/components/toggle/index.vue'
 
 const detailsOf = (wrapper: { emitted: (event: string) => unknown[][] | undefined }) =>
   wrapper.emitted('change')?.at(-1)?.[1] as ChangeDetails | undefined
@@ -52,7 +52,7 @@ const toggle = (checked: { value: boolean }) =>
     mount(
       defineComponent({
         setup: () => () =>
-          h(Toggle, {
+          h(Switch, {
             modelValue: checked.value,
             'aria-label': 'Notifications',
             'onUpdate:model-value': (next: unknown) => {
@@ -103,7 +103,7 @@ describe('change source', () => {
 
     await wrapper.find('input').setValue(true)
 
-    expect(detailsOf(wrapper.findComponent(Toggle))).toMatchObject({
+    expect(detailsOf(wrapper.findComponent(Switch))).toMatchObject({
       source: 'user',
       reason: 'trigger-press',
     })
@@ -127,7 +127,7 @@ describe('change source', () => {
 
   it('should name a person who picked a colour', async () => {
     const wrapper = track(
-      mount(ColorSelector, { props: { modelValue: '', colors: ['#000000', '#ff0000'] } }),
+      mount(ColorPicker, { props: { modelValue: '', colors: ['#000000', '#ff0000'] } }),
     )
 
     await wrapper.find('input').setValue(true)
@@ -219,7 +219,7 @@ describe('change source', () => {
       mount(
         defineComponent({
           setup: () => () =>
-            h(CommandMenu, {
+            h(Command, {
               modelValue: open.value,
               options: [{ label: 'Edit', value: 'edit' }],
               'onUpdate:model-value': (next: unknown) => {
@@ -233,7 +233,7 @@ describe('change source', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     await nextTick()
 
-    expect(wrapper.findComponent(CommandMenu).emitted('close')?.at(-1)?.[0]).toBe('escape-key')
+    expect(wrapper.findComponent(Command).emitted('close')?.at(-1)?.[0]).toBe('escape-key')
   })
 
   it('should name a person who pressed the carousel arrow', async () => {
@@ -308,7 +308,7 @@ describe('change source', () => {
       steps: [{ ref: 'Notifications', action: 'setValue', args: [true] }],
     })
 
-    expect(detailsOf(wrapper.findComponent(Toggle))).toMatchObject({
+    expect(detailsOf(wrapper.findComponent(Switch))).toMatchObject({
       source: 'agent',
       reason: 'api',
     })

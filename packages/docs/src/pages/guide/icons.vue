@@ -114,19 +114,19 @@ function handleCustomPrefixChange(event: Event) {
   </div>
 
   <div class="gap-4 flex">
-    <PSwitch v-model="copyType" @change="handleCopyTypeChange">
-      <PSwitchItem label="Import" value="import" />
-      <PSwitchItem label="Element" value="element" />
-      <PSwitchItem label="Name" value="name" />
-      <PSwitchItem label="Prefix" value="prefix">
+    <PSegmented v-model="copyType" @change="handleCopyTypeChange">
+      <PSegmentedItem label="Import" value="import" />
+      <PSegmentedItem label="Element" value="element" />
+      <PSegmentedItem label="Name" value="name" />
+      <PSegmentedItem label="Prefix" value="prefix">
         <input
           v-model="customPrefix"
           class="w-25 h-full outline-none"
           placeholder="Prefix element"
           @change="handleCustomPrefixChange"
         />
-      </PSwitchItem>
-    </PSwitch>
+      </PSegmentedItem>
+    </PSegmented>
   </div>
 
   <Grids :data="filteredComponents" data-key="name" class="mbs-2" @click="onIconClick">
@@ -147,6 +147,6 @@ function handleCustomPrefixChange(event: Event) {
   </Grids>
 
   <template v-if="iconCount > 0 && filteredComponents.length === 0">
-    <PEmptyState class="col-span-full" heading="No data" description="No icons found" />
+    <PEmpty class="col-span-full" heading="No data" description="No icons found" />
   </template>
 </template>

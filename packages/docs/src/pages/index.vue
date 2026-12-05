@@ -43,7 +43,7 @@ const CAPABILITIES = [
   {
     title: 'AI and conversation primitives',
     detail:
-      'Bubble, Reasoning, Tool Call, Mention, Command Menu and Stick To Bottom for chat interfaces.',
+      'Bubble, Reasoning, Tool Call, Mention, Command and Stick To Bottom for chat interfaces.',
   },
   {
     title: 'Import only what you use',
@@ -161,7 +161,11 @@ const inventory = computed(
       <div
         class="px-6 py-4 max-lg:odd:border-s-0 max-md:border-s-0 flex min-h-[74px] items-center border-s border-t first:border-s-0"
       >
-        <PSnippet aria-label="Copy install command" variant="secondary" :text="INSTALL_COMMAND" />
+        <PCodeSnippet
+          aria-label="Copy install command"
+          variant="secondary"
+          :text="INSTALL_COMMAND"
+        />
       </div>
 
       <div

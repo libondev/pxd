@@ -3,78 +3,83 @@ import { describe, expect, it } from 'vite-plus/test'
 import Switch from '../../src/components/switch/index.vue'
 
 describe('switch', () => {
-  it('renders properly', () => {
-    const wrapper = mount(Switch)
-
-    expect(wrapper.exists()).toBe(true)
-
-    wrapper.unmount()
-  })
-
-  it('should render options from prop', () => {
+  it('renders properly with default values', () => {
     const wrapper = mount(Switch, {
       props: {
-        options: [
-          { label: 'Tab 1', value: '1' },
-          { label: 'Tab 2', value: '2' },
-        ],
+        modelValue: false,
       },
     })
-
-    expect(wrapper.text()).toContain('Tab 1')
-    expect(wrapper.text()).toContain('Tab 2')
+    expect(wrapper.find('input[type="checkbox"]').exists()).toBe(true)
+    expect((wrapper.find('input[type="checkbox"]').element as HTMLInputElement).checked).toBe(false)
 
     wrapper.unmount()
   })
 
-  it('should accept modelValue', () => {
+  it('switchs state when clicked', async () => {
     const wrapper = mount(Switch, {
       props: {
-        modelValue: '1',
-        options: [
-          { label: 'Tab 1', value: '1' },
-          { label: 'Tab 2', value: '2' },
-        ],
+        modelValue: false,
       },
     })
 
-    expect(wrapper.props('modelValue')).toBe('1')
+    await wrapper.find('input[type="checkbox"]').setValue(true)
+
+    expect(wrapper.emitted()).toHaveProperty('update:model-value')
+    expect(wrapper.emitted()['update:model-value'][0]).toEqual([true])
 
     wrapper.unmount()
   })
 
-  it('should render default slot', () => {
-    const wrapper = mount(Switch, {
-      slots: {
-        default: '<div>Custom switch items</div>',
-      },
-    })
-
-    expect(wrapper.text()).toContain('Custom switch items')
-
-    wrapper.unmount()
-  })
-
-  it('should accept fullWidth prop', () => {
+  it('should ignore user changes when readonly', async () => {
     const wrapper = mount(Switch, {
       props: {
-        fullWidth: true,
+        modelValue: false,
+        readonly: true,
       },
     })
 
-    expect(wrapper.props('fullWidth')).toBe(true)
+    const input = wrapper.find('input[type="checkbox"]')
+
+    expect(input.attributes('aria-readonly')).toBe('true')
+    expect(wrapper.find('[data-switch]').attributes('data-readonly')).toBe('true')
+
+    await input.setValue(true)
+
+    expect(wrapper.emitted()).not.toHaveProperty('update:model-value')
+    expect((input.element as HTMLInputElement).checked).toBe(false)
 
     wrapper.unmount()
   })
 
-  it('should mark the group invalid', () => {
+  it('displays custom active and inactive values correctly', async () => {
     const wrapper = mount(Switch, {
       props: {
-        invalid: true,
+        modelValue: 'inactive',
+        activeValue: 'active',
+        inactiveValue: 'inactive',
       },
     })
 
-    expect(wrapper.find('[data-switch]').attributes('aria-invalid')).toBe('true')
+    await wrapper.find('input[type="checkbox"]').setValue(true)
+
+    expect(wrapper.emitted()['update:model-value'][0]).toEqual(['active'])
+
+    wrapper.unmount()
+  })
+
+  it('renders labels properly', () => {
+    const wrapper = mount(Switch, {
+      props: {
+        modelValue: false,
+        activeLabel: 'on',
+        inactiveLabel: 'off',
+      },
+    })
+
+    const labels = wrapper.findAll('.pxd-switch--label')
+    expect(labels.length).toBe(2)
+    expect(labels[0].text()).toBe('off')
+    expect(labels[1].text()).toBe('on')
 
     wrapper.unmount()
   })

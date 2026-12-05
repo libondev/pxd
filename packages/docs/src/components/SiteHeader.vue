@@ -11,9 +11,9 @@ import { githubLink } from '../consts/link'
 import { asideMenus } from '../consts/navbar'
 import CustomVariables from './CustomVariables.vue'
 
-const showCommandMenu = shallowRef(false)
+const showCommand = shallowRef(false)
 
-const commandMenuOptions = computed(() => {
+const commandOptions = computed(() => {
   return asideMenus.map((menu) => ({
     type: 'group' as const,
     label: menu.group,
@@ -32,8 +32,8 @@ const prereleaseVersion = (() => {
   return versions.join('.')
 })()
 
-function openCommandMenu() {
-  showCommandMenu.value = true
+function openCommand() {
+  showCommand.value = true
 }
 
 function onKeydown(ev: KeyboardEvent) {
@@ -42,7 +42,7 @@ function onKeydown(ev: KeyboardEvent) {
   }
 
   ev.preventDefault()
-  openCommandMenu()
+  openCommand()
 }
 
 onMounted(() => {
@@ -75,16 +75,16 @@ onBeforeUnmount(() => {
           position="bottom-start"
           z-index="5"
         >
-          <PBadge size="sm" variant="gray-subtle" class="max-sm:hidden">
+          <PTag size="sm" variant="gray-subtle" class="max-sm:hidden">
             v{{ prereleaseVersion }}-dev
-          </PBadge>
+          </PTag>
         </PTooltip>
       </RouterLink>
     </h2>
 
     <nav class="flex h-full items-center">
       <div class="h-full border-l">
-        <PButton variant="ghost" shape="square" class="max-sm:px-4 h-full" @click="openCommandMenu">
+        <PButton variant="ghost" shape="square" class="max-sm:px-4 h-full" @click="openCommand">
           <MagnifyingGlassIcon />
 
           <span class="sm:block ms-1.5 hidden">Search</span>
@@ -92,12 +92,7 @@ onBeforeUnmount(() => {
           <PKbd ctrl label="K" size="sm" class="sm:inline-flex! hidden!" />
         </PButton>
 
-        <PCommandMenu
-          v-model="showCommandMenu"
-          virtual
-          :options="commandMenuOptions"
-          placeholder="Search..."
-        >
+        <PCommand v-model="showCommand" virtual :options="commandOptions" placeholder="Search...">
           <template #item="{ item }">
             <ArrowRightIcon class="text-gray-600" />
             <span>{{ item.label }}</span>
@@ -110,14 +105,14 @@ onBeforeUnmount(() => {
               <PText variant="secondary" class="text-[13px]"> Open </PText>
               <PKbd enter />
 
-              <PSeparator class="mx-1" />
+              <PDivider class="mx-1" />
 
               <PText variant="secondary" class="text-[13px]"> Toggle </PText>
               <PKbd label="↑" />
               <PKbd label="↓" />
             </div>
           </template>
-        </PCommandMenu>
+        </PCommand>
       </div>
 
       <div class="h-full border-l">

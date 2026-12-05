@@ -1,6 +1,6 @@
 # Switch
 
-Choose between a set of options.
+Switch between two values
 
 ## Default
 
@@ -8,112 +8,168 @@ Choose between a set of options.
 <script setup>
 import { ref } from 'vue'
 
-const modelValue = ref('1')
+const isChecked = ref(false)
+</script>
+
+<template>
+  <PSwitch v-model="isChecked" />
+</template>
+```
+
+## Sizes
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const isChecked = ref(false)
 </script>
 
 <template>
   <PStack align="center">
-    <PSwitch v-model="modelValue" size="sm">
-      <PSwitchItem value="1" label="Source" />
-      <PSwitchItem value="2">Output</PSwitchItem>
-    </PSwitch>
-
-    <PSwitch v-model="modelValue" size="md">
-      <PSwitchItem value="1" label="Source" />
-      <PSwitchItem value="2">Output</PSwitchItem>
-    </PSwitch>
-
-    <PSwitch v-model="modelValue" size="lg">
-      <PSwitchItem value="1" label="Source" />
-      <PSwitchItem value="2">Output</PSwitchItem>
-    </PSwitch>
+    <PSwitch v-model="isChecked" size="sm" />
+    <PSwitch v-model="isChecked" />
+    <PSwitch v-model="isChecked" size="lg" />
   </PStack>
 </template>
 ```
 
-## Options
+## Loading/Disabled
 
 ```vue demo
 <script setup>
 import { ref } from 'vue'
 
-const modelValue = ref('1')
-
-const options = [
-  { label: 'Source', value: '1' },
-  { label: 'Output', value: '2' },
-]
-</script>
-
-<template>
-  <PSwitch v-model="modelValue" :options="options" />
-</template>
-```
-
-## Disabled
-
-```vue demo
-<script setup>
-import { ref } from 'vue'
-
-const modelValue = ref('1')
-
-const options1 = [
-  { label: 'Source', value: '1' },
-  { label: 'Output', value: '2' },
-]
-const options2 = [
-  { label: 'Source', value: '1' },
-  { label: 'Output', value: '2', disabled: true },
-]
+const isChecked1 = ref(false)
+const isChecked2 = ref(true)
 </script>
 
 <template>
   <PStack direction="vertical">
-    <PSwitch v-model="modelValue" :options="options1" disabled />
-    <PSwitch v-model="modelValue" :options="options2" />
+    <PSwitch v-model="isChecked1" loading />
+    <PSwitch v-model="isChecked2" loading />
+    <PSwitch v-model="isChecked1" disabled />
+    <PSwitch v-model="isChecked2" disabled />
   </PStack>
 </template>
 ```
 
-## Full width
+## Async
+
+Set an asynchronous or synchronous function to decide whether to allow this modification.
 
 ```vue demo
 <script setup>
 import { ref } from 'vue'
 
-const modelValue = ref('1')
+const isChecked = ref(false)
+const isLoading = ref(false)
 
-const options = [
-  { label: 'Source', value: '1' },
-  { label: 'Output', value: '2' },
-]
+function onBeforeChange(v) {
+  return new Promise((resolve) => {
+    isLoading.value = true
+    setTimeout(() => {
+      resolve(true)
+    }, 500)
+  }).finally(() => {
+    isLoading.value = false
+  })
+}
 </script>
 
 <template>
-  <PSwitch v-model="modelValue" :options="options" full-width />
+  <PSwitch v-model="isChecked" :loading="isLoading" :before-change="onBeforeChange" />
 </template>
 ```
 
-## Tooltip
+## Custom Color
 
 ```vue demo
 <script setup>
 import { ref } from 'vue'
 
-const modelValue = ref('1')
+const isChecked = ref(false)
 </script>
 
 <template>
-  <PSwitch v-model="modelValue">
-    <PTooltip content="View source" desktop-only>
-      <PSwitchItem value="1" label="Source" />
-    </PTooltip>
+  <PSwitch
+    v-model="isChecked"
+    active-color="var(--color-green-700)"
+    inactive-color="var(--color-red-700)"
+  />
+</template>
+```
 
-    <PTooltip content="View output" desktop-only>
-      <PSwitchItem value="2" label="Output" />
-    </PTooltip>
-  </PSwitch>
+## Icons
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+import LockOpenIcon from '@gdsicon/vue/lock-open'
+import LockClosedIcon from '@gdsicon/vue/lock-closed'
+
+const isChecked1 = ref(false)
+const isChecked2 = ref(true)
+</script>
+
+<template>
+  <PStack>
+    <PSwitch v-model="isChecked1">
+      <template #checked>
+        <LockClosedIcon />
+      </template>
+
+      <template #unchecked>
+        <LockOpenIcon />
+      </template>
+    </PSwitch>
+
+    <PSwitch v-model="isChecked2">
+      <template #checked>
+        <LockClosedIcon />
+      </template>
+
+      <template #unchecked>
+        <LockOpenIcon />
+      </template>
+    </PSwitch>
+  </PStack>
+</template>
+```
+
+## With Label
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const isChecked = ref(false)
+</script>
+
+<template>
+  <PSwitch v-model="isChecked" inactive-label="Uncheck" active-label="Checked" />
+</template>
+```
+
+## Custom checked value
+
+You can customize the selected and unselected values.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const customValue = ref(false)
+</script>
+
+<template>
+  <PSwitch
+    v-model="customValue"
+    inactive-label="Closed"
+    active-label="Opened"
+    inactive-value="closed"
+    active-value="opened"
+  />
 </template>
 ```
 
@@ -121,38 +177,29 @@ const modelValue = ref('1')
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| disabled | `boolean` | - | Disable every item in the group |
-| readonly | `boolean` | - | Keep every item focusable and submitted, but block user changes |
-| invalid | `boolean` | - | Set `aria-invalid` on the group |
-| full-width | `boolean` | - | Stretch the group to the full width of its container |
-| size | `'sm' \| 'md' \| 'lg'` | - | Height of the group, falls back to the config provider size |
-| options | `{ label, value, disabled? }[]` | `() => []` | Rendered as `SwitchItem` when the default slot is empty |
-| model-value | `string \| number` | `` | Value of the currently selected item |
+| size | `'sm' \| 'md' \| 'lg'` | - | Track size of the switch, falls back to the config provider size |
+| loading | `boolean` | - | Show a spinner in the handle and ignore user input |
+| disabled | `boolean` | - | Disable the switch and dim the handle |
+| readonly | `boolean` | - | Keep the switch focusable and submitted, but block user changes |
+| model-value | `boolean \| number \| string \| undefined` | - | Current value, checked against `active-value` |
+| active-value | `boolean \| number \| string \| undefined` | `true` | Value emitted when the switch is turned on |
+| inactive-value | `boolean \| number \| string \| undefined` | `false` | Value emitted when the switch is turned off |
+| before-change | `ComponentBeforeChange<SwitchValueType>` | - | Sync or async guard, a falsy result rejects the change |
+| active-color | `string` | - | Track color when checked, accepts any CSS color |
+| inactive-color | `string` | - | Track color when unchecked, accepts any CSS color |
+| active-label | `string` | - | Text shown beside the switch when it is on |
+| inactive-label | `string` | - | Text shown beside the switch when it is off |
 
 ## Events
 
 | Name | Type | Description |
 | --- | --- | --- |
-| change | `(value: string \| number, details: ChangeDetails<SwitchChangeReason>) => void` | Emitted when the user selects a different item. |
-| update:model-value | `(value: string \| number) => void` | Emitted when the selected value changes. |
-
-## SwitchItem Props
-
-| Name | Type | Default | Description |
-| --- | --- | --- | --- |
-| label | `string \| number \| null` | - | Item text, overridable by the default slot |
-| value | `string \| number` | - | Value written to the model when the item is selected |
-| disabled | `boolean` | - | Disable this item only, the group `disabled` also applies |
-| readonly | `boolean` | - | Keep this item focusable and submitted, but block user changes; inherited from the group |
+| change | `(value: boolean \| number \| string, details: ChangeDetails<SwitchChangeReason>) => void` | Emitted when the switch is switched and the `before-change` guard allows it. |
+| update:model-value | `(value: boolean \| number \| string) => void` | Emitted when the active or inactive value is written to the model. |
 
 ## Slots
 
 | Name | Description |
 | --- | --- |
-| default | Default slot |
-
-## SwitchItem Slots
-
-| Name | Description |
-| --- | --- |
-| default | Custom item label, falling back to the `label` prop |
+| checked | Icon rendered inside the handle when the switch is on |
+| unchecked | Icon rendered inside the handle when the switch is off |

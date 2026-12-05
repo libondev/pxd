@@ -47,7 +47,7 @@ describe('tree', () => {
     const detail = wrapper.emitted('expand')?.[0]?.[0] as { value?: string } | undefined
 
     expect(detail?.value).toBe('src')
-    expect(wrapper.emitted('update:expandedKeys')?.[0]?.[0]).toEqual(['src'])
+    expect(wrapper.emitted('update:expanded-keys')?.[0]?.[0]).toEqual(['src'])
     expect(wrapper.emitted('update:model-value')).toBeUndefined()
     expect(wrapper.findAll('[data-tree-item]').length).toBe(5)
 
@@ -60,7 +60,7 @@ describe('tree', () => {
     await wrapper.find('[data-key=src]').trigger('click')
 
     expect(wrapper.emitted('update:model-value')?.[0]?.[0]).toBe('src')
-    expect(wrapper.emitted('update:expandedKeys')).toBeUndefined()
+    expect(wrapper.emitted('update:expanded-keys')).toBeUndefined()
     expect(wrapper.findAll('[data-tree-item]').length).toBe(3)
 
     wrapper.unmount()
@@ -78,7 +78,7 @@ describe('tree', () => {
       'list',
       'composables',
     ])
-    expect(wrapper.emitted('update:expandedKeys')).toBeUndefined()
+    expect(wrapper.emitted('update:expanded-keys')).toBeUndefined()
 
     wrapper.unmount()
   })
@@ -89,7 +89,7 @@ describe('tree', () => {
     await wrapper.find('[data-key=src]').trigger('click')
 
     expect(wrapper.emitted('update:model-value')).toBeUndefined()
-    expect(wrapper.emitted('update:expandedKeys')?.[0]?.[0]).toEqual(['src'])
+    expect(wrapper.emitted('update:expanded-keys')?.[0]?.[0]).toEqual(['src'])
 
     // The rows below it are what a click selects.
     await wrapper.find('[data-key="readme"]').trigger('click')
@@ -119,7 +119,7 @@ describe('tree', () => {
 
     await wrapper.find('[data-key="pxd"]').trigger('click')
 
-    expect(wrapper.emitted('update:expandedKeys')?.[0]?.[0]).toEqual(['file'])
+    expect(wrapper.emitted('update:expanded-keys')?.[0]?.[0]).toEqual(['file'])
     expect(wrapper.emitted('update:model-value')).toBeUndefined()
 
     wrapper.unmount()
@@ -137,12 +137,12 @@ describe('tree', () => {
 
     await wrapper.find('[data-key="pxd"]').trigger('click')
 
-    expect(wrapper.emitted('update:expandedKeys')?.[0]?.[0]).toEqual([])
+    expect(wrapper.emitted('update:expanded-keys')?.[0]?.[0]).toEqual([])
 
     await wrapper.setProps({ expandedKeys: [] })
     await wrapper.find('[data-key="pxd"]').trigger('click')
 
-    expect(wrapper.emitted('update:expandedKeys')?.[1]?.[0]).toEqual(['pxd'])
+    expect(wrapper.emitted('update:expanded-keys')?.[1]?.[0]).toEqual(['pxd'])
 
     wrapper.unmount()
   })
@@ -156,7 +156,7 @@ describe('tree', () => {
     await wrapper.find('[data-key="readme"]').trigger('click')
 
     expect(wrapper.emitted('update:model-value')).toBeUndefined()
-    expect(wrapper.emitted('update:expandedKeys')?.[0]?.[0]).toEqual(['src'])
+    expect(wrapper.emitted('update:expanded-keys')?.[0]?.[0]).toEqual(['src'])
 
     // A shift-click is a range ask rather than a pick, so it still reaches for one.
     await wrapper.find('[data-key="readme"]').trigger('click', { shiftKey: true })
@@ -636,7 +636,7 @@ describe('tree', () => {
 
     await wrapper.find('input').setValue('tree')
 
-    expect(wrapper.emitted('update:searchValue')?.[0]?.[0]).toBe('tree')
+    expect(wrapper.emitted('update:search-value')?.[0]?.[0]).toBe('tree')
 
     const keys = wrapper.findAll('[data-tree-item]').map((item) => item.attributes('data-key'))
     expect(keys).toEqual(['src', 'components', 'tree'])
@@ -746,7 +746,7 @@ describe('tree', () => {
 
     expect(wrapper.findAll('[data-tree-item]').length).toBe(0)
     expect(
-      wrapper.find('[data-tree-search] .pxd-search-input--prefix-icon svg').classes(),
+      wrapper.find('[data-tree-search] .pxd-input-search--prefix-icon svg').classes(),
     ).toContain('motion-safe:animate-spin')
 
     await vi.advanceTimersByTimeAsync(200)
@@ -1018,7 +1018,7 @@ describe('tree', () => {
     await wrapper.find('[data-key="a"] [data-tree-switcher]').trigger('click')
     await wrapper.find('[data-key="b"] [data-tree-switcher]').trigger('click')
 
-    expect(wrapper.emitted('update:expandedKeys')?.at(-1)?.[0]).toEqual(['b'])
+    expect(wrapper.emitted('update:expanded-keys')?.at(-1)?.[0]).toEqual(['b'])
     expect(wrapper.find('[data-key="a"]').attributes('aria-expanded')).toBe('false')
     expect(wrapper.find('[data-key="a1"]').exists()).toBe(false)
 
@@ -1501,7 +1501,7 @@ describe('tree', () => {
     // A controlled field ignores the input: the owner writes it back.
     await wrapper.find('input').setValue('docs')
 
-    expect(wrapper.emitted('update:searchValue')?.[0]?.[0]).toBe('docs')
+    expect(wrapper.emitted('update:search-value')?.[0]?.[0]).toBe('docs')
     expect(wrapper.findAll('[data-tree-item]').map((item) => item.attributes('data-key'))).toEqual([
       'src',
       'components',
@@ -1927,7 +1927,7 @@ describe('tree', () => {
     await wrapper.setProps({ data: next })
 
     expect(wrapper.emitted('expand')?.[0]?.[0]).toMatchObject({ value: 'src' })
-    expect(wrapper.emitted('update:expandedKeys')?.[0]?.[0]).toEqual(['src'])
+    expect(wrapper.emitted('update:expanded-keys')?.[0]?.[0]).toEqual(['src'])
     expect(wrapper.find('[data-key="src"]').attributes('aria-expanded')).toBe('true')
     expect(wrapper.findAll('[data-tree-item]').length).toBe(5)
     wrapper.unmount()
@@ -2035,7 +2035,7 @@ describe('tree', () => {
 
   it('should hand the loading state to the built-in search field', async () => {
     const wrapper = mount(Tree, { props: { data, filterable: true, loading: true } })
-    const icon = () => wrapper.find('[data-tree-search] .pxd-search-input--prefix-icon svg')
+    const icon = () => wrapper.find('[data-tree-search] .pxd-input-search--prefix-icon svg')
 
     expect(icon().classes()).toContain('motion-safe:animate-spin')
 
@@ -2053,13 +2053,13 @@ describe('tree', () => {
 
     await wrapper.find('input').setValue('tree')
 
-    expect(wrapper.emitted('update:searchValue')).toBeUndefined()
+    expect(wrapper.emitted('update:search-value')).toBeUndefined()
     expect(keys()).toEqual(['src', 'docs', 'readme'])
 
     await wrapper.setProps({ loading: false })
     await wrapper.find('input').setValue('tree')
 
-    expect(wrapper.emitted('update:searchValue')?.[0]?.[0]).toBe('tree')
+    expect(wrapper.emitted('update:search-value')?.[0]?.[0]).toBe('tree')
     expect(keys()).toEqual(['src', 'components', 'tree'])
 
     wrapper.unmount()

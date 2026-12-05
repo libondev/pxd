@@ -177,7 +177,7 @@ describe('bubble-group', () => {
     wrapper.unmount()
   })
 
-  it('points the action backtop at the scroll container', async () => {
+  it('points the action BackTop at the scroll container', async () => {
     const wrapper = mount(BubbleGroup, {
       props: {
         data: [{ id: 'a' }, { id: 'b' }],
@@ -194,15 +194,15 @@ describe('bubble-group', () => {
 
     await flushRaf()
 
-    const backtop = wrapper.find('[data-backtop]').element as HTMLElement
+    const backTop = wrapper.find('[data-back-top]').element as HTMLElement
 
-    expect(backtop.style.display).toBe('none')
+    expect(backTop.style.display).toBe('none')
 
     container.scrollTop = 0
     container.dispatchEvent(new Event('scroll'))
     await flushRaf()
 
-    expect(backtop.style.display).not.toBe('none')
+    expect(backTop.style.display).not.toBe('none')
 
     wrapper.unmount()
   })

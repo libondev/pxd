@@ -57,7 +57,7 @@ export interface VirtualListScrollToOptions {
 
 /**
  * Position and scroll operations for a data-driven outline. Implementations must read reactive
- * state (e.g. a layout version) inside the getters, so `PToc` re-evaluates tracking whenever the
+ * state (e.g. a layout version) inside the getters, so `PAnchor` re-evaluates tracking whenever the
  * scroll position or item measurements change.
  */
 export interface VirtualListScrollSource {

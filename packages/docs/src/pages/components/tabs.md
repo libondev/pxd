@@ -73,7 +73,7 @@ const options = [
 <template>
   <PTabs v-model="value" :options="options">
     <template #label="{ option }">
-      <PBadge>{{ option.label }}</PBadge>
+      <PTag>{{ option.label }}</PTag>
     </template>
 
     <template #item="{ option }">

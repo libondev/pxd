@@ -71,6 +71,6 @@ function onTriggerTargetClick(ev: KeyboardEvent) {
   </Grids>
 
   <template v-if="filteredComponents.length === 0">
-    <PEmptyState heading="No data" description="No components found" />
+    <PEmpty heading="No data" description="No components found" />
   </template>
 </template>

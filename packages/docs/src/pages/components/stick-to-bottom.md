@@ -110,7 +110,7 @@ import ArrowUpIcon from '@gdsicon/vue/arrow-up'
 
 ## Scroll to bottom action
 
-Use the `action` slot with `PBacktop` to jump back to the bottom after the user scrolls away. The slot exposes `isAtBottom`, `scrollToBottom`, and `forceStickToBottom`.
+Use the `action` slot with `PBackTop` to jump back to the bottom after the user scrolls away. The slot exposes `isAtBottom`, `scrollToBottom`, and `forceStickToBottom`.
 
 ```vue demo
 <script setup lang="ts">

@@ -136,7 +136,7 @@ agent.snapshot()
 - `incomplete: true` means one of the component's own state or item getters threw. The entry stays addressable instead of taking down the whole snapshot, but its data is not complete.
 - `items` lists the choices it offers — a select's options, a tree's rows — with `value` for the step and `label` for you; the chosen one carries `selected`, an open branch `expanded`, one a person cannot pick `disabled`, and one a person must approve `confirm`. A list longer than 100 stops there and reports `itemCount`; `query({ within })` reads the rest. Items come from the component's data, not the DOM, so a virtualised list reports what it would show rather than the rows on screen, and a list that counts its own rows reports the rest through `itemCount` without building them.
 - `snapshot({ items: false })` leaves the choices out entirely — the component's items getter is not even read — for a page whose long lists would crowd out everything else. `query({ within })` then reads one list at a time.
-- `buttons` lists the name of each button it renders — its accessible name, so an icon-only button carrying `aria-label` is listed and pressable too. A link with an `href` counts as a button, so a pager's Prev and Next can be pressed. A component that only arranges your markup reports none: `resizable`, `steps`, `list`, `virtual-list` and `stick-to-bottom` leave their content's buttons to the app.
+- `buttons` lists the name of each button it renders — its accessible name, so an icon-only button carrying `aria-label` is listed and pressable too. A link with an `href` counts as a button, so a pagination nav's Prev and Next can be pressed. A component that only arranges your markup reports none: `splitter`, `steps`, `list`, `virtual-list` and `stick-to-bottom` leave their content's buttons to the app.
 - `text` carries what it says besides its name, like a dialog's description, read from the element its own `aria-describedby` points at.
 - `actions` lists what can be called right now.
 - `source` says where the app writes it, when the element carries `data-agent-source`, like `src/pages/settings.vue:24`.
@@ -161,7 +161,7 @@ await agent.act({
 ```
 
 - A step names its component by `ref`, by its `label`, by the text on its `row`, or by its kind like `select`. A name matches exactly, or as whole words within the label and row, so `name` finds `Display name` but not `Username`. Two components that answer to the same name are refused, and the error lists each one's ref.
-- A value can be written as the choice's label rather than its value: `setValue: ['Europe']` picks the option whose value is `eu`. A list that holds only its own items — `select`, `list`, `menu`, `tabs`, `radio-group`, `checkbox-group`, `choicebox`, `toggle-button-group`, `steps` and `effort-slider` — refuses anything else and names the items it does have, except a value it already holds. A number is read out of text — `'40'` becomes `40` — and a checkbox takes `true` or `false`, never the string `'true'`.
+- A value can be written as the choice's label rather than its value: `setValue: ['Europe']` picks the option whose value is `eu`. A list that holds only its own items — `select`, `list`, `dropdown`, `tabs`, `radio-group`, `checkbox-group`, `choicebox`, `toggle-button-group`, `steps` and `effort-slider` — refuses anything else and names the items it does have, except a value it already holds. A number is read out of text — `'40'` becomes `40` — and a checkbox takes `true` or `false`, never the string `'true'`.
 - The result is `{ ok, results, error?, values, appeared }`. `results` holds `{ ref, result }` for the steps that ran; the run stops at the first failure, and `error` carries `{ message, ref, step }`, where `step` is the index that failed.
 - `values` holds the fields the run touched or that changed, named by ref and label, so an agent checks its work without another snapshot. A field is a component's value or checked state; other state a step moves, like a hold button's `status`, is in that step's `changes`. A field it neither set nor saw change holds what it already knew, so it is left out and `more` says how many such fields the page still has. `appeared` lists the components the run brought onto the page, like an opened dialog's buttons.
 - Each entry in `results` carries what that step did: `changes` names the values it changed and what each holds now, and `gone` names the components it took off the page, like a removed row's menu.
@@ -182,8 +182,8 @@ await agent.act({ steps: [{ ref: 'Views', action: 'press', args: ['Two'] }] })
 ```
 
 - With no argument it presses the only button the component shows; a component with several asks you to name one.
-- A button counts as the component's when the component renders it, or when it sits in content that component reveals — a dialog, a swipe cell, a popover. A container that only arranges your markup, like `resizable`, refuses the press instead of reaching into its panels.
-- With an argument it presses the button whose text matches — the whole text first, then a part of it. Several matches are refused rather than guessed. A link with an `href`, like a pager's Prev, is pressed the same way.
+- A button counts as the component's when the component renders it, or when it sits in content that component reveals — a dialog, a swipe cell, a popover. A container that only arranges your markup, like `splitter`, refuses the press instead of reaching into its panels.
+- With an argument it presses the button whose text matches — the whole text first, then a part of it. Several matches are refused rather than guessed. A link with an `href`, like a pagination nav's Prev, is pressed the same way.
 - A closed popup renders no buttons, and a press does not open one to look inside: the step fails and names the action that opens it. Open it as a step of its own, then press. That way the page never changes under a person just to find out what a press would click, and opening something is a step `allow` sees.
 - A disabled component, or a disabled button, is refused rather than clicked.
 - It waits through three renders, each across a macrotask, within the run's timeout. Content that arrives from a network request later than that still needs the app to have it ready; `press` does not poll indefinitely.
@@ -384,13 +384,13 @@ await view.run({ ref: "Region", action: "setValue", args: ["eu"] })
 
 ## Naming what you want driven
 
-A component is found by its label, and the label is the name a person reads: its `aria-label`, its `aria-labelledby`, its `<label>`. A component whose face is a control of its own is named by that control: a `popover`, `menu`, `select` or `split-button` by its trigger button, a `more-button` by the button it shows, a `date-picker` or `time-picker` by its field. Nothing else is invented, so a component with no name of its own appears in `snapshot` with a `ref` and no `label`:
+A component is found by its label, and the label is the name a person reads: its `aria-label`, its `aria-labelledby`, its `<label>`. A component whose face is a control of its own is named by that control: a `popover`, `dropdown`, `select` or `split-button` by its trigger button, an `expand-button` by the button it shows, a `date-picker` or `time-picker` by its field. Nothing else is invented, so a component with no name of its own appears in `snapshot` with a `ref` and no `label`:
 
 - a `slider`, a `rating`, a `steps` bar or an `effort-slider` — the value is visual, the name is yours to give;
-- `carousel`, `active-graph`, `calendar`, `tabs`, `resizable` — the content names nothing;
+- `carousel`, `active-graph`, `calendar`, `tabs`, `splitter` — the content names nothing;
 - `approval-card`, `radio-group`, `choicebox`, `toggle-button-group` — their buttons and choices are theirs to press, not their name;
 - `drawer` and `modal` without a title — the title names them when there is one;
-- any field without a visible `<label>`, like a `time-picker` or a `number-input`.
+- any field without a visible `<label>`, like a `time-picker` or an `input-number`.
 
 Pass `aria-label` to those and they are reachable by name; leave them and a step can still use their `ref`. The library deliberately ships no default names: two unlabeled slider used to answer to the same word, which is worse than having none, and a container named after a button in its content is worse still, since a step that reads right then changes something else.
 
@@ -401,6 +401,7 @@ A component appears in `snapshot` only when it declares itself to the bridge. To
 | Component | Actions |
 | --- | --- |
 | `active-graph` | `setValue` |
+| `anchor` | `setValue` |
 | `approval-card` | `approve`, `reject`, `dismiss`, `reset` |
 | `button` | — |
 | `calendar` | `setValue`, `selectToday` |
@@ -409,28 +410,29 @@ A component appears in `snapshot` only when it declares itself to the bridge. To
 | `checkbox-group` | `setValue` |
 | `choicebox` | `setValue` |
 | `collapse` | `setOpen`, `toggle` |
-| `color-selector` | `setValue` |
-| `command-menu` | `setOpen`, `setQuery` |
+| `color-picker` | `setValue` |
+| `command` | `setOpen`, `setQuery` |
 | `context-usage` | — |
 | `countdown` | `reset` |
 | `date-picker` | `setValue`, `setOpen` |
 | `drawer` | `setOpen` |
+| `dropdown` | `setValue`, `setOpen`, `toggle` |
 | `effort-slider` | `setValue` |
+| `expand-button` | `setValue`, `toggle` |
 | `form` | `validate`, `submit` |
 | `gauge` | — |
 | `hold-button` | `hold` |
 | `image-cropper` | `setCrop`, `rotate`, `flip`, `setZoom` |
 | `image-preview` | `setOpen`, `setValue`, `zoomIn`, `zoomOut`, `rotate`, `reset` |
 | `input` | `setValue`, `focus`, `blur`, `select` |
+| `input-number` | `setValue`, `increment`, `decrement` |
+| `input-otp` | `setValue` |
+| `input-search` | `setValue`, `search`, `focus`, `blur`, `select` |
 | `list` | `setValue`, `focus`, `dispatch` |
 | `mention` | `setValue`, `insertText`, `insertMention`, `replaceQuery`, `focus`, `blur`, `clear` |
-| `menu` | `setValue`, `setOpen`, `toggle` |
 | `modal` | `setOpen` |
-| `more-button` | `setValue`, `toggle` |
-| `number-input` | `setValue`, `increment`, `decrement` |
-| `page-number` | `setValue`, `setPageSize` |
-| `pagination` | — |
-| `pin-input` | `setValue` |
+| `pagination` | `setValue`, `setPageSize` |
+| `pagination-nav` | — |
 | `popover` | `setOpen`, `toggle` |
 | `progress` | — |
 | `questionnaire` | `answer`, `answerText`, `next`, `previous`, `skip`, `skipAll`, `submit` |
@@ -438,12 +440,12 @@ A component appears in `snapshot` only when it declares itself to the bridge. To
 | `radio-group` | `setValue` |
 | `rating` | `setValue` |
 | `reactions` | `pick`, `toggle` |
-| `resizable` | `setValue` |
 | `scroll-progress` | — |
-| `search-input` | `setValue`, `search`, `focus`, `blur`, `select` |
+| `segmented` | `setValue` |
 | `select` | `setValue`, `setOpen`, `toggle` |
 | `slider` | `setValue` |
 | `split-button` | `setValue` |
+| `splitter` | `setValue` |
 | `steps` | `setValue` |
 | `stick-to-bottom` | `scrollToBottom` |
 | `swipe-cell` | `open`, `close` |
@@ -451,34 +453,32 @@ A component appears in `snapshot` only when it declares itself to the bridge. To
 | `tabs` | `setValue` |
 | `textarea` | `setValue`, `focus`, `blur` |
 | `time-picker` | `setValue` |
-| `toc` | `setValue` |
 | `todo-list` | `start`, `complete`, `cancel`, `reset` |
-| `toggle` | `setValue` |
 | `toggle-button` | `setValue`, `toggle` |
 | `tour` | `next`, `previous`, `goTo`, `close` |
 | `tree` | `expandKey`, `collapseKey`, `expandAll`, `collapseAll`, `setActiveKey`, `scrollToKey`, `focus` |
 | `toggle-button-group` | `setValue` |
 | `virtual-list` | `scrollToIndex`, `scrollToOffset`, `scrollBy`, `retry` |
 
-A group — `checkbox-group`, `choicebox`, `radio-group`, `switch`, `toggle-button-group` — holds no value of its own: `setValue` announces the change and asks for the update, and the value follows only when the app's `v-model` accepts it. A group that renders its choices from `options` reports them once, and its boxes, radios or toggle buttons stay out of the snapshot. A group whose choices are written in its slot lists none: each one reports itself, with the state it holds and the action a press on it would take.
+A group — `checkbox-group`, `choicebox`, `radio-group`, `segmented`, `toggle-button-group` — holds no value of its own: `setValue` announces the change and asks for the update, and the value follows only when the app's `v-model` accepts it. A group that renders its choices from `options` reports them once, and its boxes, radios or toggle buttons stay out of the snapshot. A group whose choices are written in its slot lists none: each one reports itself, with the state it holds and the action a press on it would take.
 
 `steps` moves only where the app marks it `clickable`, the same as a click. Its `value` is the current step's index.
 
-`scroll-progress` reports its percentage and offers no action: a reading some other component's scroll produces, listed so an agent can see it. `progress`, `gauge` and `context-usage` are the same: they show a reading and no step sets it. `button` is the same shape the other way round — no action of its own, because `press` already clicks it. `pagination` is the third: it holds no value, and its Prev and Next links are pressed by their text. `page-number` reports the page it is on, how many there are and the size it lists, so a step can take a page directly.
+`scroll-progress` reports its percentage and offers no action: a reading some other component's scroll produces, listed so an agent can see it. `progress`, `gauge` and `context-usage` are the same: they show a reading and no step sets it. `button` is the same shape the other way round — no action of its own, because `press` already clicks it. `pagination-nav` is the third: it holds no value, and its Prev and Next links are pressed by their text. `pagination` reports the page it is on, how many there are and the size it lists, so a step can take a page directly.
 
 `hold-button` is the reverse of a button: `press` is refused on it, because a click cannot confirm a hold, and `hold` runs the same confirmation a person's press-and-hold does. A step that names it waits for the hold to confirm, and a mark on it asks before the hold starts.
 
 `collapse` reveals its content: while it is closed, the controls inside it stay out of the snapshot, and a step that names one is told which closed section to open first.
 
-`select` and `menu` report themselves alone while their list is open: the list is part of the control, and the control takes the same value. Their list is left out of the snapshot, since it is the same choice set twice. A `command-menu` keeps its list instead, and reports no choices while it is there: choosing a command is what that list does, and the menu itself only opens and filters.
+`select` and `dropdown` report themselves alone while their list is open: the list is part of the control, and the control takes the same value. Their list is left out of the snapshot, since it is the same choice set twice. A `command` keeps its list instead, and reports no choices while it is there: choosing a command is what that list does, and the menu itself only opens and filters.
 
-`search-input` carries the name a person typed and the call that submits it: `setValue` writes the box, and `search` runs what Enter runs on a page whose only way to send it is the key.
+`input-search` carries the name a person typed and the call that submits it: `setValue` writes the box, and `search` runs what Enter runs on a page whose only way to send it is the key.
 
 `virtual-list` reports the rows its data holds rather than the few the window draws — its state carries `count`, and `items` stops at the hundred a snapshot shows, with `itemCount` for the rest — and `scrollToIndex` reaches one that is not drawn yet.
 
 `image-preview` renders nothing while it is closed, like a dialog: `setOpen` opens it, and the images it knows are the `items` that `setValue` picks from.
 
-`toc` is `closed`: `setValue` takes an entry's label or id, refuses anything else with the ones it has, and scrolls there.
+`anchor` is `closed`: `setValue` takes an entry's label or id, refuses anything else with the ones it has, and scrolls there.
 
 `swipe-cell` reports the side it has open, or `false` when it is shut; `open` and `close` move it as a drag would.
 
@@ -488,6 +488,6 @@ A group — `checkbox-group`, `choicebox`, `radio-group`, `switch`, `toggle-butt
 
 A dialog renders nothing while it is closed, so it reports no `label` until it opens. A step reaches it by `ref`, opens it, and every later step can use the title as its name.
 
-A tooltip is an explanation rather than a control: the popover under it stays out of `snapshot`, `act` and `query`, so an info icon neither adds an entry nor offers a way to open it. `PPopover` takes `:agent="false"` for the same reason on a popover you build yourself. An icon whose only job is that explanation can also carry `data-agent-hidden` itself, which keeps it out of `buttons` on the component that holds it — a `resizable`'s panel or a card's content — while the rest of that component stays reachable.
+A tooltip is an explanation rather than a control: the popover under it stays out of `snapshot`, `act` and `query`, so an info icon neither adds an entry nor offers a way to open it. `PPopover` takes `:agent="false"` for the same reason on a popover you build yourself. An icon whose only job is that explanation can also carry `data-agent-hidden` itself, which keeps it out of `buttons` on the component that holds it — a `splitter`'s panel or a card's content — while the rest of that component stays reachable.
 
 Any other component stays out of `snapshot`, `act` and `query`, so an agent cannot half-see or half-drive it.

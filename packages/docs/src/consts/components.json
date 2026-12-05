@@ -5,6 +5,16 @@
     "category": "Data Display"
   },
   {
+    "camelized": "Alert",
+    "name": "alert",
+    "category": "Feedback"
+  },
+  {
+    "camelized": "Anchor",
+    "name": "anchor",
+    "category": "Navigation"
+  },
+  {
     "camelized": "Approval Card",
     "name": "approval-card",
     "category": "AI"
@@ -15,8 +25,8 @@
     "category": "Data Display"
   },
   {
-    "camelized": "Backtop",
-    "name": "backtop",
+    "camelized": "Back Top",
+    "name": "back-top",
     "category": "Navigation"
   },
   {
@@ -80,11 +90,6 @@
     "category": "Motion & Decoration"
   },
   {
-    "camelized": "Chip",
-    "name": "chip",
-    "category": "Data Display"
-  },
-  {
     "camelized": "Choicebox",
     "name": "choicebox",
     "category": "Form"
@@ -95,29 +100,29 @@
     "category": "Typography"
   },
   {
+    "camelized": "Code Snippet",
+    "name": "code-snippet",
+    "category": "Typography"
+  },
+  {
     "camelized": "Collapse",
     "name": "collapse",
     "category": "Layout"
   },
   {
-    "camelized": "Color Selector",
-    "name": "color-selector",
+    "camelized": "Color Picker",
+    "name": "color-picker",
     "category": "Form"
   },
   {
-    "camelized": "Command Menu",
-    "name": "command-menu",
+    "camelized": "Command",
+    "name": "command",
     "category": "Navigation"
   },
   {
     "camelized": "Config Provider",
     "name": "config-provider",
     "category": "Utilities"
-  },
-  {
-    "camelized": "Confirm Popover",
-    "name": "confirm-popover",
-    "category": "Overlay"
   },
   {
     "camelized": "Context Usage",
@@ -150,9 +155,19 @@
     "category": "Typography"
   },
   {
+    "camelized": "Divider",
+    "name": "divider",
+    "category": "Layout"
+  },
+  {
     "camelized": "Drawer",
     "name": "drawer",
     "category": "Overlay"
+  },
+  {
+    "camelized": "Dropdown",
+    "name": "dropdown",
+    "category": "Button"
   },
   {
     "camelized": "Effort Slider",
@@ -165,14 +180,14 @@
     "category": "Typography"
   },
   {
-    "camelized": "Empty State",
-    "name": "empty-state",
+    "camelized": "Empty",
+    "name": "empty",
     "category": "Feedback"
   },
   {
-    "camelized": "Error Info",
-    "name": "error-info",
-    "category": "Feedback"
+    "camelized": "Expand Button",
+    "name": "expand-button",
+    "category": "Button"
   },
   {
     "camelized": "Fader",
@@ -183,6 +198,11 @@
     "camelized": "Feedback Bar",
     "name": "feedback-bar",
     "category": "AI"
+  },
+  {
+    "camelized": "Form Error",
+    "name": "form-error",
+    "category": "Feedback"
   },
   {
     "camelized": "Form",
@@ -233,6 +253,21 @@
     "camelized": "Image Preview",
     "name": "image-preview",
     "category": "Data Display"
+  },
+  {
+    "camelized": "Input Number",
+    "name": "input-number",
+    "category": "Form"
+  },
+  {
+    "camelized": "Input Otp",
+    "name": "input-otp",
+    "category": "Form"
+  },
+  {
+    "camelized": "Input Search",
+    "name": "input-search",
+    "category": "Form"
   },
   {
     "camelized": "Input",
@@ -300,11 +335,6 @@
     "category": "Form"
   },
   {
-    "camelized": "Menu",
-    "name": "menu",
-    "category": "Button"
-  },
-  {
     "camelized": "Message",
     "name": "message",
     "category": "Feedback"
@@ -315,24 +345,9 @@
     "category": "Overlay"
   },
   {
-    "camelized": "More Button",
-    "name": "more-button",
-    "category": "Button"
-  },
-  {
     "camelized": "Noise Background",
     "name": "noise-background",
     "category": "Motion & Decoration"
-  },
-  {
-    "camelized": "Note",
-    "name": "note",
-    "category": "Feedback"
-  },
-  {
-    "camelized": "Number Input",
-    "name": "number-input",
-    "category": "Form"
   },
   {
     "camelized": "Overlay",
@@ -340,8 +355,8 @@
     "category": "Overlay"
   },
   {
-    "camelized": "Page Number",
-    "name": "page-number",
+    "camelized": "Pagination Nav",
+    "name": "pagination-nav",
     "category": "Navigation"
   },
   {
@@ -350,14 +365,14 @@
     "category": "Navigation"
   },
   {
-    "camelized": "Pin Input",
-    "name": "pin-input",
-    "category": "Form"
-  },
-  {
     "camelized": "Placeholder",
     "name": "placeholder",
     "category": "Feedback"
+  },
+  {
+    "camelized": "Popconfirm",
+    "name": "popconfirm",
+    "category": "Overlay"
   },
   {
     "camelized": "Popover",
@@ -405,11 +420,6 @@
     "category": "AI"
   },
   {
-    "camelized": "Resizable",
-    "name": "resizable",
-    "category": "Layout"
-  },
-  {
     "camelized": "Reveal",
     "name": "reveal",
     "category": "Motion & Decoration"
@@ -425,6 +435,11 @@
     "category": "Typography"
   },
   {
+    "camelized": "Scroll Area",
+    "name": "scroll-area",
+    "category": "Layout"
+  },
+  {
     "camelized": "Scroll Progress",
     "name": "scroll-progress",
     "category": "Feedback"
@@ -435,24 +450,14 @@
     "category": "Typography"
   },
   {
-    "camelized": "Scrollable",
-    "name": "scrollable",
-    "category": "Layout"
-  },
-  {
-    "camelized": "Search Input",
-    "name": "search-input",
+    "camelized": "Segmented",
+    "name": "segmented",
     "category": "Form"
   },
   {
     "camelized": "Select",
     "name": "select",
     "category": "Form"
-  },
-  {
-    "camelized": "Separator",
-    "name": "separator",
-    "category": "Layout"
   },
   {
     "camelized": "Shimmer Text",
@@ -470,11 +475,6 @@
     "category": "Form"
   },
   {
-    "camelized": "Snippet",
-    "name": "snippet",
-    "category": "Typography"
-  },
-  {
     "camelized": "Spinner Dots",
     "name": "spinner-dots",
     "category": "Feedback"
@@ -488,6 +488,11 @@
     "camelized": "Split Button",
     "name": "split-button",
     "category": "Button"
+  },
+  {
+    "camelized": "Splitter",
+    "name": "splitter",
+    "category": "Layout"
   },
   {
     "camelized": "Stack",
@@ -525,6 +530,11 @@
     "category": "Navigation"
   },
   {
+    "camelized": "Tag",
+    "name": "tag",
+    "category": "Data Display"
+  },
+  {
     "camelized": "Text",
     "name": "text",
     "category": "Typography"
@@ -555,11 +565,6 @@
     "category": "Data Display"
   },
   {
-    "camelized": "Toc",
-    "name": "toc",
-    "category": "Navigation"
-  },
-  {
     "camelized": "Todo List",
     "name": "todo-list",
     "category": "AI"
@@ -568,11 +573,6 @@
     "camelized": "Toggle Button",
     "name": "toggle-button",
     "category": "Button"
-  },
-  {
-    "camelized": "Toggle",
-    "name": "toggle",
-    "category": "Form"
   },
   {
     "camelized": "Tool Call",

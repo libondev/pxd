@@ -120,9 +120,9 @@ useHead({
 <template>
   <div class="left-0 top-0 bottom-0 max-md:hidden absolute">
     <aside class="sidebar top-12 bottom-0 w-56 xl:border-l fixed z-0 border-r bg-background-100">
-      <PScrollable class="h-full" content-class="p-2.5" fader-direction="vertical">
+      <PScrollArea class="h-full" content-class="p-2.5" fader-direction="vertical">
         <Menus :menus="menus" />
-      </PScrollable>
+      </PScrollArea>
     </aside>
   </div>
 
@@ -148,7 +148,7 @@ useHead({
         </template>
 
         <div class="mbs-16 -mx-2">
-          <PPagination :prev="paginationData.prev" :next="paginationData.next" />
+          <PPaginationNav :prev="paginationData.prev" :next="paginationData.next" />
         </div>
       </main>
     </div>

@@ -1,5 +1,5 @@
 import type {
-  FormError,
+  FormIssue,
   FormItemRegistration,
   FormPath,
   FormValidateOn,
@@ -18,7 +18,7 @@ function clone<T>(value: T): T {
   return structuredClone(toRaw(value))
 }
 
-function issuesToErrors(issues: readonly StandardSchemaIssue[]): FormError[] {
+function issuesToErrors(issues: readonly StandardSchemaIssue[]): FormIssue[] {
   return issues.map((issue) => ({
     name: (issue.path ?? [])
       .map((segment) => (typeof segment === 'object' ? segment.key : segment))
@@ -27,7 +27,7 @@ function issuesToErrors(issues: readonly StandardSchemaIssue[]): FormError[] {
   }))
 }
 
-function dedupe(list: FormError[]): FormError[] {
+function dedupe(list: FormIssue[]): FormIssue[] {
   const seen = new Set<string>()
 
   return list.filter((error) => {
@@ -49,7 +49,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
   const validateOn = options.validateOn ?? DEFAULT_VALIDATE_ON
   const debounce = options.debounce ?? DEFAULT_DEBOUNCE
 
-  const errors = ref<FormError[]>([])
+  const errors = ref<FormIssue[]>([])
   const isValidating = ref(false)
   const isDirty = ref(false)
   const isSubmitted = ref(false)
@@ -70,7 +70,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
   let timer: ReturnType<typeof setTimeout> | undefined
   let isResetting = false
   let isSettingInitial = false
-  let submitPromise: Promise<{ valid: boolean; data?: Output; errors: FormError[] }> | undefined
+  let submitPromise: Promise<{ valid: boolean; data?: Output; errors: FormIssue[] }> | undefined
 
   const fieldErrors = computed(() => {
     const map: Record<string, string[]> = {}
@@ -146,7 +146,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
   }
 
   function applyErrors(
-    next: FormError[],
+    next: FormIssue[],
     runId: number,
     names: string[] | undefined,
     runEpoch: number,
@@ -171,7 +171,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
       }
     }
 
-    const fresh = new Map<string, FormError[]>()
+    const fresh = new Map<string, FormIssue[]>()
 
     for (const error of next) {
       const key = formatPath(error.name)
@@ -191,7 +191,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
     ]
   }
 
-  async function runSchema(target: FormError[], runId: number, runEpoch: number): Promise<void> {
+  async function runSchema(target: FormIssue[], runId: number, runEpoch: number): Promise<void> {
     const schema = options.schema == null ? undefined : toValue(options.schema)
 
     if (!schema) {
@@ -213,7 +213,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
     }
   }
 
-  async function runCustom(target: FormError[]): Promise<void> {
+  async function runCustom(target: FormIssue[]): Promise<void> {
     if (!options.validate) {
       return
     }
@@ -221,7 +221,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
     target.push(...(await options.validate(toValue(options.model))))
   }
 
-  async function runFieldRules(name: string, target: FormError[]): Promise<void> {
+  async function runFieldRules(name: string, target: FormIssue[]): Promise<void> {
     const registration = items.get(name)
     const schema = registration?.rules == null ? undefined : toValue(registration.rules)
 
@@ -243,7 +243,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
     isValidating.value = true
 
     try {
-      const next: FormError[] = []
+      const next: FormIssue[] = []
 
       await runSchema(next, runId, runEpoch)
       await runCustom(next)
@@ -277,7 +277,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
     isValidating.value = true
 
     try {
-      const next: FormError[] = []
+      const next: FormIssue[] = []
       const registration = items.get(key)
       const fieldSchema = registration?.rules == null ? undefined : toValue(registration.rules)
 
@@ -322,7 +322,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
     )
   }
 
-  function submit(): Promise<{ valid: boolean; data?: Output; errors: FormError[] }> {
+  function submit(): Promise<{ valid: boolean; data?: Output; errors: FormIssue[] }> {
     if (!submitPromise) {
       submitPromise = runSubmit().finally(() => {
         submitPromise = undefined
@@ -332,7 +332,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
     return submitPromise
   }
 
-  async function runSubmit(): Promise<{ valid: boolean; data?: Output; errors: FormError[] }> {
+  async function runSubmit(): Promise<{ valid: boolean; data?: Output; errors: FormIssue[] }> {
     isSubmitted.value = true
     clearTimer()
 
@@ -391,7 +391,7 @@ export function useForm<M extends Record<string, any>, Output = M>(
     })
   }
 
-  function setErrors(next: FormError[]): void {
+  function setErrors(next: FormIssue[]): void {
     epoch++
     const normalized = dedupe(next.map((error) => ({ ...error, name: formatPath(error.name) })))
 

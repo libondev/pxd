@@ -4,64 +4,45 @@ import Badge from '../../src/components/badge/index.vue'
 
 describe('badge', () => {
   it('renders properly', () => {
+    const wrapper = mount(Badge)
+
+    expect(wrapper.exists()).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('should render default slot', () => {
     const wrapper = mount(Badge, {
       slots: {
-        default: 'Hello PXD!',
+        default: '<span>Icon</span>',
       },
     })
 
-    expect(wrapper.text()).toContain('Hello PXD!')
-    expect(wrapper.element.tagName).toBe('SPAN')
+    expect(wrapper.text()).toContain('Icon')
 
     wrapper.unmount()
   })
 
-  it('should render the vue variant', () => {
+  it('should render label when provided', () => {
     const wrapper = mount(Badge, {
       props: {
-        variant: 'vue',
+        label: 5,
       },
     })
 
-    expect(wrapper.attributes('data-variant')).toBe('vue')
-    expect(wrapper.classes()).toContain('pxd-badge')
+    expect(wrapper.find('[data-label="5"]').exists()).toBe(true)
 
     wrapper.unmount()
   })
 
-  it('should render as a tag', () => {
+  it('should accept variant prop', () => {
     const wrapper = mount(Badge, {
       props: {
-        as: 'a',
+        variant: 'error',
       },
     })
 
-    expect(wrapper.element.tagName).toBe('A')
-
-    wrapper.unmount()
-  })
-
-  it('renders a close button that cannot submit a form', () => {
-    const wrapper = mount(Badge, {
-      props: {
-        closeable: true,
-      },
-    })
-
-    expect(wrapper.find('button').attributes('type')).toBe('button')
-
-    wrapper.unmount()
-  })
-
-  it('defaults to a non-submitting button when rendered as a button', () => {
-    const wrapper = mount(Badge, {
-      props: {
-        as: 'button',
-      },
-    })
-
-    expect(wrapper.element.tagName).toBe('BUTTON')
-    expect(wrapper.attributes('type')).toBe('button')
+    expect(wrapper.props('variant')).toBe('error')
 
     wrapper.unmount()
   })

@@ -7,6 +7,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import { createAgent } from '../../src/agent'
 import { inspectAgent } from '../../src/agent/testing'
 import ActiveGraph from '../../src/components/active-graph/index.vue'
+import Anchor from '../../src/components/anchor/index.vue'
 import ApprovalCard from '../../src/components/approval-card/index.vue'
 import Button from '../../src/components/button/index.vue'
 import Calendar from '../../src/components/calendar/index.vue'
@@ -14,49 +15,48 @@ import Carousel from '../../src/components/carousel/index.vue'
 import CheckboxGroup from '../../src/components/checkbox-group/index.vue'
 import Checkbox from '../../src/components/checkbox/index.vue'
 import Choicebox from '../../src/components/choicebox/index.vue'
-import ColorSelector from '../../src/components/color-selector/index.vue'
-import CommandMenu from '../../src/components/command-menu/index.vue'
+import ColorPicker from '../../src/components/color-picker/index.vue'
+import Command from '../../src/components/command/index.vue'
 import ContextUsage from '../../src/components/context-usage/index.vue'
 import Countdown from '../../src/components/countdown/index.vue'
 import DatePicker from '../../src/components/date-picker/index.vue'
 import Drawer from '../../src/components/drawer/index.vue'
+import Dropdown from '../../src/components/dropdown/index.vue'
 import EffortSlider from '../../src/components/effort-slider/index.vue'
+import ExpandButton from '../../src/components/expand-button/index.vue'
 import Gauge from '../../src/components/gauge/index.vue'
 import HoldButton from '../../src/components/hold-button/index.vue'
 import ImageCropper from '../../src/components/image-cropper/index.vue'
 import ImagePreview from '../../src/components/image-preview/index.vue'
+import InputNumber from '../../src/components/input-number/index.vue'
+import InputOtp from '../../src/components/input-otp/index.vue'
+import InputSearch from '../../src/components/input-search/index.vue'
 import Input from '../../src/components/input/index.vue'
 import List from '../../src/components/list/index.vue'
 import Mention from '../../src/components/mention/index.vue'
-import Menu from '../../src/components/menu/index.vue'
 import Modal from '../../src/components/modal/index.vue'
-import MoreButton from '../../src/components/more-button/index.vue'
-import NumberInput from '../../src/components/number-input/index.vue'
-import PageNumber from '../../src/components/page-number/index.vue'
-import PinInput from '../../src/components/pin-input/index.vue'
+import Pagination from '../../src/components/pagination/index.vue'
 import Popover from '../../src/components/popover/index.vue'
 import Progress from '../../src/components/progress/index.vue'
 import RadioGroup from '../../src/components/radio-group/index.vue'
 import Radio from '../../src/components/radio/index.vue'
 import Rating from '../../src/components/rating/index.vue'
 import Reactions from '../../src/components/reactions/index.vue'
-import Resizable from '../../src/components/resizable/index.vue'
 import ScrollProgress from '../../src/components/scroll-progress/index.vue'
-import SearchInput from '../../src/components/search-input/index.vue'
+import Segmented from '../../src/components/segmented/index.vue'
 import Select from '../../src/components/select/index.vue'
 import Slider from '../../src/components/slider/index.vue'
 import SplitButton from '../../src/components/split-button/index.vue'
+import Splitter from '../../src/components/splitter/index.vue'
 import Steps from '../../src/components/steps/index.vue'
 import StickToBottom from '../../src/components/stick-to-bottom/index.vue'
 import SwipeCell from '../../src/components/swipe-cell/index.vue'
 import Switch from '../../src/components/switch/index.vue'
 import Textarea from '../../src/components/textarea/index.vue'
 import TimePicker from '../../src/components/time-picker/index.vue'
-import Toc from '../../src/components/toc/index.vue'
 import TodoList from '../../src/components/todo-list/index.vue'
 import ToggleButtonGroup from '../../src/components/toggle-button-group/index.vue'
 import ToggleButton from '../../src/components/toggle-button/index.vue'
-import Toggle from '../../src/components/toggle/index.vue'
 import Tooltip from '../../src/components/tooltip/index.vue'
 import Tour from '../../src/components/tour/index.vue'
 import Tree from '../../src/components/tree/index.vue'
@@ -177,10 +177,10 @@ describe('agent components', () => {
   })
 
   it('should clamp what a number input is set to', async () => {
-    track(mount(NumberInput, { props: { min: 0, max: 10 }, attrs: { 'aria-label': 'Count' } }))
+    track(mount(InputNumber, { props: { min: 0, max: 10 }, attrs: { 'aria-label': 'Count' } }))
     const agent = createAgent()
 
-    expect(find(agent.snapshot(), 'number-input')).toMatchObject({
+    expect(find(agent.snapshot(), 'input-number')).toMatchObject({
       label: 'Count',
       value: null,
       min: 0,
@@ -191,7 +191,7 @@ describe('agent components', () => {
     const result = await agent.act({ steps: [{ ref: 'Count', action: 'setValue', args: [99] }] })
 
     expect(result.ok).toBe(true)
-    expect(find(agent.snapshot(), 'number-input')).toMatchObject({ value: 10 })
+    expect(find(agent.snapshot(), 'input-number')).toMatchObject({ value: 10 })
   })
 
   it('should press the only button a component shows', async () => {
@@ -200,7 +200,7 @@ describe('agent components', () => {
       mount(
         defineComponent({
           setup: () => () =>
-            h(MoreButton, {
+            h(ExpandButton, {
               modelValue: expanded.value,
               'onUpdate:model-value': (next: unknown) => {
                 expanded.value = Boolean(next)
@@ -211,7 +211,7 @@ describe('agent components', () => {
     )
     const agent = createAgent()
 
-    expect(find(agent.snapshot(), 'more-button')).toMatchObject({
+    expect(find(agent.snapshot(), 'expand-button')).toMatchObject({
       label: 'Show More',
       expanded: false,
       buttons: ['Show More'],
@@ -223,9 +223,9 @@ describe('agent components', () => {
     expect(result.ok).toBe(true)
     expect(result.results[0].result).toBe('Show More')
     expect(expanded.value).toBe(true)
-    expect(find(agent.snapshot(), 'more-button')).toMatchObject({ expanded: true })
+    expect(find(agent.snapshot(), 'expand-button')).toMatchObject({ expanded: true })
 
-    const change = wrapper.findComponent(MoreButton).emitted('change')?.[0]
+    const change = wrapper.findComponent(ExpandButton).emitted('change')?.[0]
 
     expect(change?.[0]).toBe(true)
     expect(change?.[1]).toMatchObject({ source: 'agent' })
@@ -345,11 +345,11 @@ describe('agent components', () => {
     expect(find(agent.snapshot(), 'select')).toMatchObject({ value: 1 })
   })
 
-  it('should flip a toggle', async () => {
-    const bound = mountBound(Toggle, { 'aria-label': 'Notifications' }, false)
+  it('should flip a switch', async () => {
+    const bound = mountBound(Switch, { 'aria-label': 'Notifications' }, false)
     const agent = createAgent()
 
-    expect(find(agent.snapshot(), 'toggle')).toMatchObject({
+    expect(find(agent.snapshot(), 'switch')).toMatchObject({
       label: 'Notifications',
       value: false,
       checked: false,
@@ -362,7 +362,7 @@ describe('agent components', () => {
 
     expect(result.ok).toBe(true)
     expect(bound.value).toBe(true)
-    expect(find(agent.snapshot(), 'toggle')).toMatchObject({ value: true, checked: true })
+    expect(find(agent.snapshot(), 'switch')).toMatchObject({ value: true, checked: true })
   })
 
   it('should move an effort slider to one of its options', async () => {
@@ -386,7 +386,7 @@ describe('agent components', () => {
   })
 
   it('should resize panels', async () => {
-    track(mount(Resizable, { attrs: { 'aria-label': 'Panels' } }))
+    track(mount(Splitter, { attrs: { 'aria-label': 'Panels' } }))
     const agent = createAgent()
 
     const result = await agent.act({
@@ -394,19 +394,19 @@ describe('agent components', () => {
     })
 
     expect(result.ok).toBe(true)
-    expect(find(agent.snapshot(), 'resizable')).toMatchObject({ value: [60, 40] })
+    expect(find(agent.snapshot(), 'splitter')).toMatchObject({ value: [60, 40] })
   })
 
   it('should not name a container after a button in its content', () => {
     track(
-      mount(Resizable, {
+      mount(Splitter, {
         slots: {
           leading: () => h('div', [h('button', { 'aria-label': 'What this setting means' }, 'i')]),
         },
       }),
     )
 
-    const entry = find(createAgent().snapshot(), 'resizable')
+    const entry = find(createAgent().snapshot(), 'splitter')
 
     expect(entry.label).toBeUndefined()
     expect(entry.ref).toMatch(/^c\d+$/)
@@ -416,7 +416,7 @@ describe('agent components', () => {
     let clicks = 0
 
     track(
-      mount(Resizable, {
+      mount(Splitter, {
         slots: {
           leading: () =>
             h('div', [
@@ -430,7 +430,7 @@ describe('agent components', () => {
       }),
     )
     const agent = createAgent()
-    const entry = find(agent.snapshot(), 'resizable')
+    const entry = find(agent.snapshot(), 'splitter')
 
     expect(entry.buttons).toBeUndefined()
 
@@ -1043,7 +1043,7 @@ describe('agent components', () => {
 
   it('should find a component by one of its choices', () => {
     track(
-      mount(Menu, {
+      mount(Dropdown, {
         props: {
           options: [
             { label: 'Edit', value: 'edit' },
@@ -1056,7 +1056,7 @@ describe('agent components', () => {
     const agent = createAgent()
 
     expect(agent.query({ text: 'delete' })).toHaveLength(1)
-    expect(agent.query({ text: 'delete' })[0]).toMatchObject({ component: 'menu' })
+    expect(agent.query({ text: 'delete' })[0]).toMatchObject({ component: 'dropdown' })
     expect(agent.query({ text: 'nothing here' })).toHaveLength(0)
   })
 
@@ -1240,7 +1240,7 @@ describe('agent components', () => {
   })
 
   it('should report an inner change under the wrapper that owns it', async () => {
-    const wrapper = track(mount(NumberInput, { attrs: { 'aria-label': 'Count' } }))
+    const wrapper = track(mount(InputNumber, { attrs: { 'aria-label': 'Count' } }))
     const agent = createAgent()
     const seen: AgentChange[] = []
 
@@ -1252,7 +1252,7 @@ describe('agent components', () => {
     input.element.dispatchEvent(new Event('change'))
 
     expect(seen).toHaveLength(1)
-    expect(seen[0]).toMatchObject({ component: 'number-input', label: 'Count' })
+    expect(seen[0]).toMatchObject({ component: 'input-number', label: 'Count' })
   })
 
   it('should wait a render for a button that arrives late', async () => {
@@ -1329,7 +1329,7 @@ describe('agent components', () => {
 
   it('should open a command menu and filter it', async () => {
     const bound = mountBound(
-      CommandMenu,
+      Command,
       {
         options: [
           { label: 'Edit', value: 'edit' },
@@ -1340,7 +1340,7 @@ describe('agent components', () => {
     )
     const agent = createAgent()
 
-    const closed = find(agent.snapshot(), 'command-menu')
+    const closed = find(agent.snapshot(), 'command')
 
     expect(closed).toMatchObject({
       open: false,
@@ -1359,7 +1359,7 @@ describe('agent components', () => {
     expect(bound.value).toBe(true)
 
     // Once its list is on the page, the list is the one that reports the commands.
-    expect(find(agent.snapshot(), 'command-menu').items).toBeUndefined()
+    expect(find(agent.snapshot(), 'command').items).toBeUndefined()
     expect(find(agent.snapshot(), 'list')).toMatchObject({
       items: [
         { label: 'Edit', value: 'edit' },
@@ -1372,7 +1372,7 @@ describe('agent components', () => {
     })
 
     expect(filtered.ok).toBe(true)
-    expect(find(agent.snapshot(), 'command-menu')).toMatchObject({ open: true, query: 'edi' })
+    expect(find(agent.snapshot(), 'command')).toMatchObject({ open: true, query: 'edi' })
   })
 
   it('should pick an option in a list', async () => {
@@ -1403,7 +1403,7 @@ describe('agent components', () => {
 
   it('should pick an option in a menu', async () => {
     const bound = mountBound(
-      Menu,
+      Dropdown,
       {
         'aria-label': 'Actions',
         options: [
@@ -1415,7 +1415,7 @@ describe('agent components', () => {
     )
     const agent = createAgent()
 
-    const entry = find(agent.snapshot(), 'menu')
+    const entry = find(agent.snapshot(), 'dropdown')
 
     expect(entry).toMatchObject({ label: 'Actions', value: null, open: false })
 
@@ -1429,7 +1429,7 @@ describe('agent components', () => {
 
   it('should ask about a choice that carries its sentence in the option', async () => {
     const bound = mountBound(
-      Menu,
+      Dropdown,
       {
         'aria-label': 'Actions',
         options: [
@@ -1440,7 +1440,7 @@ describe('agent components', () => {
       null,
     )
     const agent = createAgent()
-    const entry = find(agent.snapshot(), 'menu')
+    const entry = find(agent.snapshot(), 'dropdown')
 
     expect(entry.items).toContainEqual({
       label: 'Delete',
@@ -1508,10 +1508,10 @@ describe('agent components', () => {
   })
 
   it('should fill a pin input', async () => {
-    const bound = mountBound(PinInput, { 'aria-label': 'Code' }, '')
+    const bound = mountBound(InputOtp, { 'aria-label': 'Code' }, '')
     const agent = createAgent()
 
-    expect(find(agent.snapshot(), 'pin-input')).toMatchObject({
+    expect(find(agent.snapshot(), 'input-otp')).toMatchObject({
       label: 'Code',
       value: '',
       length: 4,
@@ -1526,7 +1526,7 @@ describe('agent components', () => {
 
   it('should pick a colour', async () => {
     const bound = mountBound(
-      ColorSelector,
+      ColorPicker,
       { colors: ['#000000', '#ff0000'], 'aria-label': 'Tint' },
       '',
     )
@@ -1682,13 +1682,13 @@ describe('agent components', () => {
     expect(value.value).toEqual([2])
   })
 
-  it('should pick a value in a switch', async () => {
+  it('should pick a value in a segmented control', async () => {
     const value = ref<string | number>('')
     track(
       mount(
         defineComponent({
           setup: () => () =>
-            h(Switch, {
+            h(Segmented, {
               modelValue: value.value,
               'aria-label': 'Mode',
               options: [
@@ -1704,7 +1704,7 @@ describe('agent components', () => {
     )
     const agent = createAgent()
 
-    expect(find(agent.snapshot(), 'switch')).toMatchObject({
+    expect(find(agent.snapshot(), 'segmented')).toMatchObject({
       label: 'Mode',
       value: '',
       actions: ['setValue'],
@@ -1784,7 +1784,7 @@ describe('agent components', () => {
       mount(
         defineComponent({
           setup: () => () =>
-            h(MoreButton, {
+            h(ExpandButton, {
               modelValue: expanded.value,
               'onUpdate:model-value': (next: unknown) => {
                 expanded.value = Boolean(next)
@@ -1908,7 +1908,7 @@ describe('agent readings and pages', () => {
     }
 
     track(
-      mount(Toc, {
+      mount(Anchor, {
         props: {
           data: [
             { id: 'one', label: 'One', level: 2 },
@@ -1920,7 +1920,7 @@ describe('agent readings and pages', () => {
       }),
     )
     const agent = createAgent()
-    const entry = find(agent.snapshot(), 'toc')
+    const entry = find(agent.snapshot(), 'anchor')
 
     expect(entry).toMatchObject({
       label: 'Outline',
@@ -2085,10 +2085,10 @@ describe('agent readings and pages', () => {
   })
 
   it('should take a page number and refuse a page size it does not offer', async () => {
-    const bound = mountBound(PageNumber, { total: 100 }, 3)
+    const bound = mountBound(Pagination, { total: 100 }, 3)
     const agent = createAgent()
 
-    expect(find(agent.snapshot(), 'page-number')).toMatchObject({
+    expect(find(agent.snapshot(), 'pagination')).toMatchObject({
       value: 3,
       pageCount: 10,
       pageSize: 10,
@@ -2096,16 +2096,16 @@ describe('agent readings and pages', () => {
       actions: ['setValue', 'setPageSize'],
     })
 
-    await agent.act({ steps: [{ ref: 'page-number', action: 'setValue', args: [99] }] })
+    await agent.act({ steps: [{ ref: 'pagination', action: 'setValue', args: [99] }] })
 
     expect(bound.value).toBe(10)
 
-    await agent.act({ steps: [{ ref: 'page-number', action: 'setPageSize', args: [25] }] })
+    await agent.act({ steps: [{ ref: 'pagination', action: 'setPageSize', args: [25] }] })
 
-    expect(find(agent.snapshot(), 'page-number')).toMatchObject({ pageSize: 25 })
+    expect(find(agent.snapshot(), 'pagination')).toMatchObject({ pageSize: 25 })
 
     const refused = await agent.act({
-      steps: [{ ref: 'page-number', action: 'setPageSize', args: [7] }],
+      steps: [{ ref: 'pagination', action: 'setPageSize', args: [7] }],
     })
 
     expect(refused.ok).toBe(false)
@@ -2157,7 +2157,7 @@ describe('agent readings and pages', () => {
       mount(
         defineComponent({
           setup: () => () =>
-            h(SearchInput, {
+            h(InputSearch, {
               modelValue: value.value,
               'aria-label': 'Find',
               'onUpdate:model-value': (next: unknown) => {
@@ -2175,7 +2175,7 @@ describe('agent readings and pages', () => {
     const names = agent.snapshot().map((entry) => entry.component)
 
     expect(names).not.toContain('input')
-    expect(find(agent.snapshot(), 'search-input')).toMatchObject({
+    expect(find(agent.snapshot(), 'input-search')).toMatchObject({
       label: 'Find',
       value: '',
       loading: false,
@@ -2186,7 +2186,7 @@ describe('agent readings and pages', () => {
 
     expect(value.value).toBe('atlas')
     expect(updates).toEqual(['atlas'])
-    expect(find(agent.snapshot(), 'search-input')).toMatchObject({ value: 'atlas' })
+    expect(find(agent.snapshot(), 'input-search')).toMatchObject({ value: 'atlas' })
 
     await agent.act({ steps: [{ ref: 'Find', action: 'search' }] })
 

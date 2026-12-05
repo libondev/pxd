@@ -55,7 +55,7 @@ Always derive the tables from source, never from memory or from an older version
 - `defineExpose({ … })` lists everything reachable through a template `ref`. Document **all** of
   it in `Methods` — both functions and exposed refs/computeds — and mark each one's type accurately.
 - `defineExpose(useForwardRefExpose(innerRef))` forwards to an inner component; document the
-  forwarded API (see `search-input.md`, which forwards `PInput`).
+  forwarded API (see `input-search.md`, which forwards `PInput`).
 - Sub-components without their own page are documented on the parent page. Add
   `## <ComponentName> Events` for them, using the same table format.
 

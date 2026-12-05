@@ -12,7 +12,7 @@ import { useForm } from 'pxd'
 
 ```ts
 import type {
-  FormError,
+  FormIssue,
   FormPath,
   FormValidateOn,
   FormValidatePayload,
@@ -28,7 +28,7 @@ import type {
 | --- | --- | --- | --- |
 | model | `MaybeRefOrGetter<Record<string, any>>` | - | The caller's reactive object |
 | schema | `MaybeRefOrGetter<StandardSchema>` | - | Any Standard Schema |
-| validate | `(model) => FormError[] \| Promise<FormError[]>` | - | Custom validation, runs after the schema |
+| validate | `(model) => FormIssue[] \| Promise<FormIssue[]>` | - | Custom validation, runs after the schema |
 | initial-values | `MaybeRefOrGetter<Partial<M>>` | current model | Snapshot used by `reset()` |
 | validate-on | `('blur' \| 'change')[]` | `['blur', 'change']` | Change validation trigger |
 | debounce | `number` | `300` | Debounce for `change` validation in milliseconds |

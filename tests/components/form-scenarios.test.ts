@@ -1,4 +1,4 @@
-import type { FormError } from '../../src/types/shared/form'
+import type { FormIssue } from '../../src/types/shared/form'
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
@@ -6,8 +6,8 @@ import CheckboxGroup from '../../src/components/checkbox-group/index.vue'
 import FormItem from '../../src/components/form-item/index.vue'
 import Form from '../../src/components/form/index.vue'
 import Input from '../../src/components/input/index.vue'
+import Segmented from '../../src/components/segmented/index.vue'
 import Select from '../../src/components/select/index.vue'
-import Switch from '../../src/components/switch/index.vue'
 
 const mounted: { unmount: () => void }[] = []
 
@@ -158,7 +158,7 @@ describe('form scenarios', () => {
                     { name: 'notifications', label: 'Notifications' },
                     {
                       default: () =>
-                        h(Switch, {
+                        h(Segmented, {
                           modelValue: model.notifications,
                           options: notifications,
                           'onUpdate:model-value': (value: unknown) => {
@@ -211,7 +211,7 @@ describe('form scenarios', () => {
   it('adds and removes array rows without keeping stale errors', async () => {
     const model = reactive({ contacts: [{ email: '' }] })
 
-    const validate = (values: Record<string, any>): FormError[] =>
+    const validate = (values: Record<string, any>): FormIssue[] =>
       (values.contacts as Array<{ email: string }>).flatMap((contact, index) =>
         contact.email ? [] : [{ name: `contacts.${index}.email`, message: 'Email is required' }],
       )

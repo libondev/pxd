@@ -1,20 +1,26 @@
 import type { ChangeDetails, ChangeReason } from '../../types/shared/change'
-import type { ComponentOption, ComponentSize } from '../../types/shared/props'
+import type { ComponentBeforeChange, ComponentSize } from '../../types/shared/props'
 
-export type SwitchChangeReason = Extract<ChangeReason, 'api' | 'item-press'>
+export type SwitchChangeReason = Extract<ChangeReason, 'api' | 'trigger-press'>
+
+export type SwitchValueType = boolean | number | string | undefined
 
 export interface SwitchProps {
+  size?: ComponentSize
+  loading?: boolean
   disabled?: boolean
   readonly?: boolean
-  id?: string
-  invalid?: boolean
-  fullWidth?: boolean
-  size?: ComponentSize
-  options?: ComponentOption[]
-  modelValue?: string | number
+  modelValue?: SwitchValueType
+  activeValue?: SwitchValueType
+  inactiveValue?: SwitchValueType
+  beforeChange?: ComponentBeforeChange<SwitchValueType>
+  activeColor?: string
+  inactiveColor?: string
+  activeLabel?: string
+  inactiveLabel?: string
 }
 
-export type SwitchChangeValue = string | number
+export type SwitchChangeValue = boolean | number | string
 
 export interface SwitchEmits {
   change: [SwitchChangeValue, details: ChangeDetails<SwitchChangeReason>]

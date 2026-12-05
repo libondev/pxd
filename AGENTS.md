@@ -98,6 +98,7 @@ Medium / Low.
 Then consult the relevant file:
 
 - Component development → `.agents/guides/components.md`
+- Component family / variant naming → `.agents/guides/naming.md`
 - Composable design → `.agents/guides/composables.md`
 - Testing → `.agents/guides/testing.md`
 - Styling / Tailwind → `.agents/guides/styling.md`

@@ -10,7 +10,7 @@ import ArrowUpIcon from '@gdsicon/vue/arrow-up'
 
     <PMessage width="180" group="website" />
     <PLoadingBar group="website" />
-    <PBacktop class="right-6 bottom-6 shadow-lg rounded-full" :visible-threshold="100">
+    <PBackTop class="right-6 bottom-6 shadow-lg rounded-full" :visible-threshold="100">
       <PButton size="sm" class="group px-0.5">
         <span class="min-w-9 grid place-items-center">
           <ArrowUpIcon
@@ -21,7 +21,7 @@ import ArrowUpIcon from '@gdsicon/vue/arrow-up'
           />
         </span>
       </PButton>
-    </PBacktop>
+    </PBackTop>
 
     <div
       class="md:max-w-screen-2xl min-w-0 relative mx-auto flex w-full max-w-full flex-1 bg-background-100"

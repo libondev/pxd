@@ -17,7 +17,7 @@
 - 主题系统：亮色/暗色主题即纯 CSS 变量，切换只是一次 class 增删，无运行时样式注入
 - 动效可控：`--duration: 0` 即可全局关闭动画，也自动尊重 `prefers-reduced-motion`
 - 响应式：小屏下浮层自动变为底部抽屉，内置基于 Pointer Events 的手势引擎
-- 面向 AI 场景：Bubble、Reasoning、ToolCall、Mention、CommandMenu、StickToBottom 等对话组件
+- 面向 AI 场景：Bubble、Reasoning、ToolCall、Mention、Command、StickToBottom 等对话组件
 - 轻量：ESM-only，完整 tree-shaking
 - 无障碍：支持嵌套弹层的焦点陷阱、键盘导航与 ARIA 语义
 - TypeScript：完整类型定义，配套 resolver 自动按需引入与 Volar 全局组件类型
