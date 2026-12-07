@@ -43,7 +43,7 @@ const swipeAvailable = computed(() => props.swipeToClose && isVertical.value)
 const defaultStyles = computed(() => ({
   headerClass: props.defaultHeaderStyle
     ? 'border-b bg-background-200 dark:bg-background-100'
-    : '-mbe-4',
+    : '-mbe-5',
   footerClass: props.defaultFooterStyle
     ? 'border-t bg-background-200 dark:bg-background-100'
     : '-mbs-3',
@@ -162,7 +162,7 @@ watch(
               <h3
                 v-if="heading || $slots.heading"
                 :id="titleId"
-                class="text-lg font-semibold tracking-tight m-0"
+                class="text-lg font-semibold tracking-tight mbs-0 mbe-1"
               >
                 <slot name="heading">
                   {{ heading }}
@@ -172,7 +172,7 @@ watch(
               <div
                 v-if="subtitle || $slots.subtitle"
                 :id="subtitleId"
-                class="mbs-1 text-sm text-gray-900"
+                class="text-sm text-gray-900"
               >
                 <slot name="subtitle">
                   {{ subtitle }}
