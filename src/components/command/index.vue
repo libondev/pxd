@@ -176,7 +176,7 @@ watch(listOptions, async () => {
       :options="listOptions"
       :loading="pending"
       :default-active-index="0"
-      class="sm:max-h-110 h-full"
+      class="sm:max-h-100 h-full overflow-auto"
       @change="onListItemSelect"
     >
       <template v-if="$slots.item" #item="itemSlotProps">

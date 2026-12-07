@@ -335,7 +335,7 @@ defineExpose({
         :loading="isPending"
         :options="listOptions"
         :default-active-index="0"
-        class="max-h-68 min-h-0 w-(--popover-trigger-width) flex-1"
+        class="max-h-68 min-h-0 h-full w-(--popover-trigger-width) flex-1 overflow-auto"
         @change="onOptionSelect"
       >
         <template v-if="$slots.item" #item="itemSlotProps">

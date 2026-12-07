@@ -345,7 +345,7 @@ defineExpose({
     data-list
     :aria-busy="loading"
     :aria-multiselectable="multiple"
-    class="pxd-list m-0 p-2 scroll-p-2 relative max-w-full list-none overflow-auto rounded-inherit bg-background-100 outline-none empty:hidden"
+    class="pxd-list m-0 p-2 scroll-p-2 relative max-w-full list-none rounded-inherit bg-background-100 outline-none empty:hidden"
     :class="{ 'min-h-22': loading && !rows.length }"
     v-bind="$attrs"
     @pointerover="onPointerOver"

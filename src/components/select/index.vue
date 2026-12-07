@@ -448,7 +448,7 @@ defineExpose({
           :virtual="virtual"
           :loop="!filterable"
           :default-active-index="filterable ? 0 : -1"
-          class="max-h-68 min-h-0 flex-1 overflow-auto"
+          class="max-h-68 min-h-0 h-full flex-1 overflow-auto"
           @update:model-value="onListUpdate"
           @retry="onRetry"
         >
