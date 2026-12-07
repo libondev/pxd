@@ -76,11 +76,7 @@ defineExpose({
 </script>
 
 <template>
-  <div
-    data-countdown
-    class="pxd-countdown relative w-max max-w-full leading-none tabular-nums text-trim-both"
-    v-bind="$attrs"
-  >
+  <div data-countdown class="pxd-countdown relative w-max max-w-full tabular-nums" v-bind="$attrs">
     <slot :enabled="enabled" :times="times">
       {{ displayTimes }}
     </slot>
