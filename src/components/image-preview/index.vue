@@ -487,25 +487,6 @@ defineExpose({
             </template>
           </div>
 
-          <span
-            v-if="images.length > 1"
-            data-image-preview-counter
-            aria-live="polite"
-            class="top-4 left-4 text-sm text-white/80 absolute"
-          >
-            {{ currentIndex + 1 }} / {{ images.length }}
-          </span>
-
-          <button
-            type="button"
-            :aria-label="configProvider.locale.interaction.close"
-            class="top-10 right-10 absolute"
-            :class="CONTROL_CLASS"
-            @click="close"
-          >
-            <CrossIcon class="size-em" />
-          </button>
-
           <button
             v-if="images.length > 1"
             type="button"
@@ -543,6 +524,15 @@ defineExpose({
               <MagnifyingGlassPlusIcon class="size-em" />
             </button>
 
+            <span
+              v-if="images.length > 1"
+              data-image-preview-counter
+              aria-live="polite"
+              class="px-1.5 text-sm whitespace-nowrap tabular-nums"
+            >
+              {{ currentIndex + 1 }} / {{ images.length }}
+            </span>
+
             <button type="button" aria-label="Rotate" :class="CONTROL_CLASS" @click="rotate">
               <RotateClockwiseIcon class="size-em" />
             </button>
@@ -553,6 +543,15 @@ defineExpose({
 
             <button type="button" aria-label="Download" :class="CONTROL_CLASS" @click="download">
               <DownloadIcon class="size-em" />
+            </button>
+
+            <button
+              type="button"
+              :aria-label="configProvider.locale.interaction.close"
+              :class="CONTROL_CLASS"
+              @click="close"
+            >
+              <CrossIcon class="size-em" />
             </button>
           </div>
         </div>
