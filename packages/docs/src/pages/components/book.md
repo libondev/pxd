@@ -42,7 +42,7 @@ A responsive book component.
 
 ```vue demo
 <script setup>
-import Alpha from '@gdsicon/vue/alpha'
+import IconAlpha from '@tabler/icons-vue/icons/IconAlpha'
 </script>
 
 <template>
@@ -79,7 +79,7 @@ import Alpha from '@gdsicon/vue/alpha'
     </PBook>
     <PBook color="#7DC1C1" heading="Design Engineering at Vercel" class="text-white" variant="simple">
       <template #icon>
-        <Alpha class="text-2xl" />
+        <IconAlpha class="size-em text-2xl" />
       </template>
     </PBook>
   </PStack>

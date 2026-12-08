@@ -6,7 +6,7 @@ An indicator of a numeric value or a state.
 
 ```vue demo
 <script setup>
-import InboxIcon from '@gdsicon/vue/inbox'
+import IconInbox from '@tabler/icons-vue/icons/IconInbox'
 </script>
 
 <template>
@@ -44,13 +44,13 @@ import InboxIcon from '@gdsicon/vue/inbox'
 
 ```vue demo
 <script setup>
-import InboxIcon from '@gdsicon/vue/inbox'
+import IconInbox from '@tabler/icons-vue/icons/IconInbox'
 </script>
 
 <template>
   <PBadge label="99+" variant="error">
     <PButton icon-only>
-      <InboxIcon />
+      <IconInbox class="size-em" />
     </PButton>
   </PBadge>
 </template>

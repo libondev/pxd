@@ -605,7 +605,7 @@
   },
   "/guide/installation-icon": {
     "title": "Installation Icon",
-    "description": "@gdsicon/vue is maintained alongside PXD and shares its visual language; install it if you want consistent iconography."
+    "description": "@tabler/icons-vue is the set PXD draws with, so an icon you pick from it matches the library's own."
   },
   "/guide/installation": {
     "title": "Installation",

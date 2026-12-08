@@ -22,7 +22,7 @@ Set `separator` to use a custom character. Set `separator-icon` to render an ico
 
 ```vue demo
 <script setup>
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 </script>
 
 <template>
@@ -33,7 +33,7 @@ import ChevronRightIcon from '@gdsicon/vue/chevron-right'
       <PBreadcrumbItem>Breadcrumb</PBreadcrumbItem>
     </PBreadcrumb>
 
-    <PBreadcrumb :separator-icon="ChevronRightIcon">
+    <PBreadcrumb :separator-icon="IconChevronRight">
       <PBreadcrumbItem href="/">Home</PBreadcrumbItem>
       <PBreadcrumbItem href="/guide/components">Components</PBreadcrumbItem>
       <PBreadcrumbItem>Breadcrumb</PBreadcrumbItem>

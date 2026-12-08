@@ -65,12 +65,12 @@ Node color, size, variant, icon, and appearance can be customized.
 
 ```vue demo
 <script setup>
-import CheckCircleIcon from '@gdsicon/vue/check-circle'
+import IconCircleCheck from '@tabler/icons-vue/icons/IconCircleCheck'
 </script>
 
 <template>
   <PTimeline>
-    <PTimelineItem :icon="CheckCircleIcon" size="lg" variant="primary">
+    <PTimelineItem :icon="IconCircleCheck" size="lg" variant="primary">
       Custom icon
     </PTimelineItem>
     <PTimelineItem color="#7928ca">Custom color</PTimelineItem>

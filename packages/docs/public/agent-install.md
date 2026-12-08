@@ -11,7 +11,7 @@ Two things depend on the setup rather than on inspection:
 - The package manager and bundler: examples use pnpm and Vite with a Vite + Vue entry (`src/main.js`, `src/App.vue`, `index.html`). Rsbuild and webpack variants are called out where the entry point differs.
 - The Vue version. PXD declares `>=2.7.0 <3.0.0 || >=3.2.0` as its peer range — Vue 2.6, 3.0 and 3.1 are unsupported, so stop and tell the user if that is what the project runs. On Vue 2.7 the Vite plugin is the Vue 2 one (`@vitejs/plugin-vue2`), not `@vitejs/plugin-vue`.
 
-One rule applies across every step: any package you install or import must be declared in the project's `package.json` — runtime packages under `dependencies`, build-time tools under `devDependencies`. Install through the package manager, never with `--no-save`, and do not rely on a package that is only present in `node_modules`. In this guide, `pxd` and `@gdsicon/vue` are runtime `dependencies`, while `unplugin-auto-import`, `unplugin-vue-components`, `unplugin-vue-define-options`, `tailwindcss` and `@tailwindcss/vite` are `devDependencies`.
+One rule applies across every step: any package you install or import must be declared in the project's `package.json` — runtime packages under `dependencies`, build-time tools under `devDependencies`. Install through the package manager, never with `--no-save`, and do not rely on a package that is only present in `node_modules`. In this guide, `pxd` and `@tabler/icons-vue` are runtime `dependencies`, while `unplugin-auto-import`, `unplugin-vue-components`, `unplugin-vue-define-options`, `tailwindcss` and `@tailwindcss/vite` are `devDependencies`.
 
 ## 1. Install pxd
 
@@ -54,7 +54,7 @@ For Rsbuild, import from `unplugin-vue-define-options/rspack` and register it un
 **Ask the user once, in a single message**, then act on the answers for the rest of the guide. The defaults in brackets stand when the user has no preference, so a single reply covers every case:
 
 1. **Style setup** — plain stylesheet [default], or Tailwind CSS 4?
-2. **Icons** — will their own code use icons from `@gdsicon/vue`? Default no; PXD's own components already bring the package and need nothing here.
+2. **Icons** — will their own code use icons from `@tabler/icons-vue`? Default no; PXD's own components already bring the package and need nothing here.
 3. **View transitions** — should page navigations animate? Default no.
 4. **Auto-imports** — should `ref`, `computed` and the rest of Vue's API, plus vue-router's `useRoute` and `useRouter`, work without an import line? Default no; step 5 sets the plugin up.
 
@@ -152,26 +152,22 @@ AutoImport({
 
 Nothing marks an auto-imported name as auto-imported, so a file no longer shows where `ref` or `useRoute` comes from. That is the whole trade-off, and it is why this one is asked about rather than defaulted on.
 
-**If the user asked for icons**, install the package and add its resolver to the same config:
+**If the user asked for icons**, install the package. It ships one module per icon and no
+resolver, so each icon is imported where it is used:
 
 ```bash
-pnpm install @gdsicon/vue
+pnpm install @tabler/icons-vue
 ```
 
-```js
-// vite.config.ts
-import GdsiResolver from '@gdsicon/vue/resolver'
-
-Components({
-  dts: 'src/types/components.d.ts',
-  resolvers: [
-    PxdResolver(),
-    GdsiResolver({ prefix: 'IGds' }),
-  ],
-})
+```html
+<script setup>
+  import IconAccessibility from '@tabler/icons-vue/icons/IconAccessibility'
+</script>
 ```
 
-The prefix is arbitrary — pick one that cannot collide with the project's own components (`IGds` and `Icon` are both in use in PXD's own code). Icons then resolve on first use as `<IGdsAccessibility />`. Do not register icons globally — it would pull every icon into the bundle.
+Never import from the package root (`@tabler/icons-vue`): that entry carries the whole set, and
+one such import puts every icon into the bundle. Size an icon at its call site — `size-em` follows
+the surrounding text, any other `size-*` sets it outright — since tabler defaults to 24px.
 
 ## 6. View transitions
 
@@ -236,7 +232,7 @@ On Rollup-based Vite the equivalent is `manualChunks`, returning `'vendor'` for 
 
 Two rules matter as much as the config:
 
-- **Never import a whole icon set, icon barrel or locale barrel statically from a module that the layout also imports.** A namespace import such as `import * as icons from '@gdsicon/vue'` binds every icon into one chunk, and any layout-level module that imports a single icon from the same package is then bundled to reference that chunk — putting the entire set on every page without anything in the page's own code saying so. Load the set with a dynamic `import()` from the page that needs it, and keep that import dynamic.
+- **Never import a whole icon set, icon barrel or locale barrel statically from a module that the layout also imports.** A namespace import such as `import * as icons from '@tabler/icons-vue'` binds every icon into one chunk, and any layout-level module that imports a single icon from the same package is then bundled to reference that chunk — putting the entire set on every page without anything in the page's own code saying so. Load the set with a dynamic `import()` from the page that needs it, and keep that import dynamic.
 - **Leave `cssCodeSplit` alone unless every route draws on one shared design system.** In that case a single stylesheet (`cssCodeSplit: false`) beats per-route CSS that repeats the same custom properties.
 
 ## 8. Global component types for the editor

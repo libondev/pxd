@@ -48,21 +48,21 @@ Use the `prefix` slot to add a custom icon on the left.
 
 ```vue demo
 <script setup>
-import InformationFillIcon from '@gdsicon/vue/information-fill'
-import SpeakerVolumeLoudIcon from '@gdsicon/vue/speaker-volume-loud'
+import IconInfoCircleFilled from '@tabler/icons-vue/icons/IconInfoCircleFilled'
+import IconVolume from '@tabler/icons-vue/icons/IconVolume'
 </script>
 
 <template>
   <PStack direction="vertical">
     <PMarquee text="Notice with an information icon on the left side.">
       <template #prefix>
-        <InformationFillIcon />
+        <IconInfoCircleFilled class="size-em" />
       </template>
     </PMarquee>
 
     <PMarquee text="Notice with a volume icon on the left side.">
       <template #prefix>
-        <SpeakerVolumeLoudIcon />
+        <IconVolume class="size-em" />
       </template>
     </PMarquee>
   </PStack>
@@ -75,7 +75,7 @@ Use the `suffix` slot to add actions on the right.
 
 ```vue demo
 <script setup>
-import CrossIcon from '@gdsicon/vue/cross'
+import IconX from '@tabler/icons-vue/icons/IconX'
 </script>
 
 <template>
@@ -87,7 +87,7 @@ import CrossIcon from '@gdsicon/vue/cross'
 
       <template #suffix>
         <PButton icon-only size="xs" variant="ghost">
-          <CrossIcon />
+          <IconX class="size-em" />
         </PButton>
       </template>
     </PMarquee>

@@ -101,15 +101,15 @@ Pass `icon` in an option to render it before the label, the default item content
 
 ```vue demo
 <script setup>
-import BookmarkIcon from '@gdsicon/vue/bookmark'
-import FileIcon from '@gdsicon/vue/file'
+import IconBookmark from '@tabler/icons-vue/icons/IconBookmark'
+import IconFile from '@tabler/icons-vue/icons/IconFile'
 
 const options = [
-  { label: 'Figma Import', value: 'figma-import', icon: FileIcon },
+  { label: 'Figma Import', value: 'figma-import', icon: IconFile },
   {
     label: 'Manage Extensions',
     value: 'manage-extensions',
-    icon: BookmarkIcon,
+    icon: IconBookmark,
     description: 'Jump to manage extensions',
   },
 ]

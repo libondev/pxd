@@ -6,14 +6,14 @@ Used for temporary, project-wide notifications that require resolution
 
 ```vue demo
 <script setup>
-import ShieldIcon from '@gdsicon/vue/shield'
+import IconShield from '@tabler/icons-vue/icons/IconShield'
 </script>
 
 <template>
   <PStack direction="vertical" class="w-full">
     <PProjectBanner variant="default" label="Attack Challenge Mode is enabled for this project">
       <template #icon>
-        <ShieldIcon />
+        <IconShield class="size-em" />
       </template>
 
       <template #action>
@@ -23,7 +23,7 @@ import ShieldIcon from '@gdsicon/vue/shield'
 
     <PProjectBanner variant="info" label="Attack Challenge Mode is enabled for this project">
       <template #icon>
-        <ShieldIcon />
+        <IconShield class="size-em" />
       </template>
 
       <template #action>
@@ -33,7 +33,7 @@ import ShieldIcon from '@gdsicon/vue/shield'
 
     <PProjectBanner variant="error" label="Attack Challenge Mode is enabled for this project">
       <template #icon>
-        <ShieldIcon />
+        <IconShield class="size-em" />
       </template>
 
       <template #action>
@@ -43,7 +43,7 @@ import ShieldIcon from '@gdsicon/vue/shield'
 
     <PProjectBanner variant="warning" label="Attack Challenge Mode is enabled for this project">
       <template #icon>
-        <ShieldIcon />
+        <IconShield class="size-em" />
       </template>
 
       <template #action>
@@ -53,7 +53,7 @@ import ShieldIcon from '@gdsicon/vue/shield'
 
     <PProjectBanner variant="success" label="Attack Challenge Mode is enabled for this project">
       <template #icon>
-        <ShieldIcon />
+        <IconShield class="size-em" />
       </template>
 
       <template #action>

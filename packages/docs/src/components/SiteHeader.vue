@@ -1,8 +1,8 @@
 <script lang="ts" setup>
-import ArrowRightIcon from '@gdsicon/vue/arrow-right'
-import LogoGithubIcon from '@gdsicon/vue/logo-github'
-import MagnifyingGlassIcon from '@gdsicon/vue/magnifying-glass'
-import SparklesIcon from '@gdsicon/vue/sparkles'
+import IconArrowRight from '@tabler/icons-vue/icons/IconArrowRight'
+import IconBrandGithub from '@tabler/icons-vue/icons/IconBrandGithub'
+import IconSearch from '@tabler/icons-vue/icons/IconSearch'
+import IconSparkles from '@tabler/icons-vue/icons/IconSparkles'
 import { version } from 'pxd'
 import { cachedOff, cachedOn } from 'pxd/utils/event'
 import { isServer } from 'pxd/utils/is'
@@ -85,7 +85,7 @@ onBeforeUnmount(() => {
     <nav class="flex h-full items-center">
       <div class="h-full border-l">
         <PButton variant="ghost" shape="square" class="max-sm:px-4 h-full" @click="openCommand">
-          <MagnifyingGlassIcon />
+          <IconSearch class="size-em" />
 
           <span class="sm:block ms-1.5 hidden">Search</span>
 
@@ -94,7 +94,7 @@ onBeforeUnmount(() => {
 
         <PCommand v-model="showCommand" virtual :options="commandOptions" placeholder="Search...">
           <template #item="{ item }">
-            <ArrowRightIcon class="text-gray-600" />
+            <IconArrowRight class="size-em text-gray-600" />
             <span>{{ item.label }}</span>
           </template>
 
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
           target="_blank"
           :href="githubLink"
         >
-          <LogoGithubIcon />
+          <IconBrandGithub class="size-em" />
 
           <span class="sm:block ms-1.5 hidden">Github</span>
         </PLinkButton>
@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
       <div class="h-full border-l">
         <CustomVariables width="200" position="bottom-end">
           <PButton variant="ghost" shape="square" class="max-sm:px-4 h-full">
-            <SparklesIcon />
+            <IconSparkles class="size-em" />
 
             <span class="sm:block ms-1.5 hidden">Customize</span>
           </PButton>

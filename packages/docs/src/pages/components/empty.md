@@ -6,13 +6,13 @@ Fill spaces when no content has been added yet, or is temporarily empty due to t
 
 ```vue demo
 <script setup>
-import ChartBarPeak from '@gdsicon/vue/chart-bar-peak'
+import IconChartBar from '@tabler/icons-vue/icons/IconChartBar'
 </script>
 
 <template>
   <PEmpty heading="Title" description="A message conveying the state of the product.">
     <template #icon>
-      <ChartBarPeak class="text-4xl" />
+      <IconChartBar class="size-em text-4xl" />
     </template>
   </PEmpty>
 </template>
@@ -26,7 +26,7 @@ Default to showing rather than telling the value of a feature. Certain entry poi
 
 ```vue demo
 <script setup>
-import ChartBarPeak from '@gdsicon/vue/chart-bar-peak'
+import IconChartBar from '@tabler/icons-vue/icons/IconChartBar'
 </script>
 
 <template>
@@ -35,7 +35,7 @@ import ChartBarPeak from '@gdsicon/vue/chart-bar-peak'
     description="This should detail the actions you can take on this screen, as well as why it’s valuable."
   >
     <template #icon>
-      <ChartBarPeak class="text-4xl" />
+      <IconChartBar class="size-em text-4xl" />
     </template>
 
     <PButton>Primary Action</PButton>

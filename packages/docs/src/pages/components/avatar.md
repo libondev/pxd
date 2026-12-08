@@ -36,13 +36,13 @@ const data = [
 
 ```vue demo
 <script setup>
-import LogoGithubIcon from '@gdsicon/vue/logo-github'
+import IconBrandGithub from '@tabler/icons-vue/icons/IconBrandGithub'
 </script>
 
 <template>
   <PAvatar src="https://avatars.githubusercontent.com/u/6880091?v=4">
     <template #icon>
-      <LogoGithubIcon />
+      <IconBrandGithub class="size-em" />
     </template>
   </PAvatar>
 </template>
@@ -52,26 +52,26 @@ import LogoGithubIcon from '@gdsicon/vue/logo-github'
 
 ```vue demo
 <script setup>
-import ArrowCircleDownIcon from '@gdsicon/vue/arrow-circle-down'
-import CheckCircleFillIcon from '@gdsicon/vue/check-circle-fill'
-import ClockDashedIcon from '@gdsicon/vue/clock-dashed'
+import IconCircleArrowDown from '@tabler/icons-vue/icons/IconCircleArrowDown'
+import IconCircleCheckFilled from '@tabler/icons-vue/icons/IconCircleCheckFilled'
+import IconClock from '@tabler/icons-vue/icons/IconClock'
 </script>
 
 <template>
   <PStack direction="vertical">
     <PAvatar show-placeholder>
       <template #icon>
-        <ArrowCircleDownIcon class="text-gray-900" />
+        <IconCircleArrowDown class="size-em text-gray-900" />
       </template>
     </PAvatar>
     <PAvatar show-placeholder>
       <template #icon>
-        <CheckCircleFillIcon class="text-gray-900" />
+        <IconCircleCheckFilled class="size-em text-gray-900" />
       </template>
     </PAvatar>
     <PAvatar show-placeholder>
       <template #icon>
-        <ClockDashedIcon class="text-gray-900" />
+        <IconClock class="size-em text-gray-900" />
       </template>
     </PAvatar>
   </PStack>

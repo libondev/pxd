@@ -80,7 +80,7 @@ A resize the user causes — expanding a collapse, selecting text — never pull
 
 ```vue demo
 <script setup lang="ts">
-import ArrowUpIcon from '@gdsicon/vue/arrow-up'
+import IconArrowUp from '@tabler/icons-vue/icons/IconArrowUp'
 </script>
 
 <template>
@@ -101,7 +101,7 @@ import ArrowUpIcon from '@gdsicon/vue/arrow-up'
         size="sm" shape="rounded" icon-only
         @click="forceStickToBottom"
       >
-        <ArrowUpIcon class="rotate-180" />
+        <IconArrowUp class="size-em rotate-180" />
       </PButton>
     </template>
   </PStickToBottom>
@@ -115,7 +115,7 @@ Use the `action` slot with `PBackTop` to jump back to the bottom after the user 
 ```vue demo
 <script setup lang="ts">
 import { ref } from 'vue'
-import ArrowUpIcon from '@gdsicon/vue/arrow-up'
+import IconArrowUp from '@tabler/icons-vue/icons/IconArrowUp'
 
 const items = ref(Array.from({ length: 12 }, (_, i) => `Message ${i + 1}`))
 
@@ -140,7 +140,7 @@ function append() {
           size="sm" shape="rounded" icon-only
           @click="forceStickToBottom"
         >
-          <ArrowUpIcon class="rotate-180" />
+          <IconArrowUp class="size-em rotate-180" />
         </PButton>
       </template>
     </PStickToBottom>

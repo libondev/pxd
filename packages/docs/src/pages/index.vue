@@ -141,7 +141,7 @@ const inventory = computed(
           Get Started
 
           <template #suffix>
-            <IconArrowRight />
+            <IconArrowRight class="size-em" />
           </template>
         </PLinkButton>
       </div>
@@ -151,7 +151,7 @@ const inventory = computed(
       >
         <PLinkButton shape="rounded" :href="githubLink" class="px-3" target="_blank" external-icon>
           <template #prefix>
-            <IconStarFill />
+            <IconStarFill class="size-em" />
           </template>
 
           Star on GitHub

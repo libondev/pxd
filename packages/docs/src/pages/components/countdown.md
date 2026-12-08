@@ -232,8 +232,8 @@ function resetStatus() {
 
 ```vue demo
 <script setup>
-import PlayCircleIcon from '@gdsicon/vue/play-circle'
-import PauseCircleIcon from '@gdsicon/vue/pause-circle'
+import IconPlayerPlay from '@tabler/icons-vue/icons/IconPlayerPlay'
+import IconPlayerPause from '@tabler/icons-vue/icons/IconPlayerPause'
 
 import { ref } from 'vue'
 
@@ -246,7 +246,7 @@ const active = ref(false)
       <template #default="{ times }">
         <PButton variant="primary" class="relative z-10 font-mono" @click="active = !active">
           <template #prefix>
-            <Component :is="active ? PauseCircleIcon : PlayCircleIcon" />
+            <Component :is="active ? IconPlayerPause : IconPlayerPlay" />
           </template>
 
           {{ active ? 'Pause' : 'Start' }}

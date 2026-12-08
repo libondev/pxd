@@ -1,7 +1,6 @@
 <script lang="ts" setup>
-import LogoFigmaIcon from '@gdsicon/vue/logo-figma'
-import LogoGeistIcon from '@gdsicon/vue/logo-geist'
-import LogoGithub from '@gdsicon/vue/logo-github'
+import IconBrandFigma from '@tabler/icons-vue/icons/IconBrandFigma'
+import IconBrandGithub from '@tabler/icons-vue/icons/IconBrandGithub'
 
 const LINKS = [
   {
@@ -10,17 +9,17 @@ const LINKS = [
       {
         label: 'Geist Design System',
         href: 'https://vercel.com/geist/introduction',
-        icon: LogoGeistIcon,
+        icon: IconBrandGithub,
       },
       {
         label: 'Geist Design System',
         href: 'https://www.figma.com/community/file/1330020847221146106/geist-design-system-vercel',
-        icon: LogoFigmaIcon,
+        icon: IconBrandFigma,
       },
       {
         label: 'UI SDK',
         href: 'https://github.com/vercel-labs/ui',
-        icon: LogoGithub,
+        icon: IconBrandGithub,
       },
     ],
   },

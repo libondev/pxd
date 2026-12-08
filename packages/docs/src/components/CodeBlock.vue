@@ -17,7 +17,7 @@ function getCopyText(ev: PointerEvent) {
         class="px-4 h-12 text-sm group-open/code-block:top-12 z-2 -mx-px -mbe-px flex cursor-pointer items-center rounded-b-lg border bg-background-200 text-gray-900 self-focus-ring outline-none select-none group-open/code-block:sticky group-open/code-block:rounded-none"
       >
         <IconChevronRight
-          class="text-xs me-2 group-open/code-block:rotate-90 motion-safe:transition-transform"
+          class="text-xs me-2 size-em group-open/code-block:rotate-90 motion-safe:transition-transform"
         />
 
         <span

@@ -40,7 +40,7 @@ const isChecked = ref(false)
 
 ```vue demo
 <script setup>
-import TextBoldIcon from '@gdsicon/vue/text-bold'
+import IconBold from '@tabler/icons-vue/icons/IconBold'
 import { ref } from 'vue'
 
 const checked = ref(false)
@@ -48,7 +48,7 @@ const checked = ref(false)
 
 <template>
   <PToggleButton v-model="checked" variant="ghost" aria-label="Toggle bold">
-    <TextBoldIcon />
+    <IconBold class="size-em" />
   </PToggleButton>
 </template>
 ```
@@ -57,7 +57,7 @@ const checked = ref(false)
 
 ```vue demo
 <script setup>
-import TextBoldIcon from '@gdsicon/vue/text-bold'
+import IconBold from '@tabler/icons-vue/icons/IconBold'
 import { ref } from 'vue'
 
 const uncheck = ref(false)
@@ -67,19 +67,19 @@ const checked = ref(true)
 <template>
   <PStack align="center" class="pxd-toggle-button-group">
     <PToggleButton v-model="uncheck" disabled aria-label="Toggle bold" icon-only>
-      <TextBoldIcon />
+      <IconBold class="size-em" />
     </PToggleButton>
 
     <PToggleButton v-model="uncheck" disabled variant="ghost" aria-label="Toggle bold" icon-only>
-      <TextBoldIcon />
+      <IconBold class="size-em" />
     </PToggleButton>
 
     <PToggleButton v-model="checked" disabled aria-label="Toggle bold" icon-only>
-      <TextBoldIcon />
+      <IconBold class="size-em" />
     </PToggleButton>
 
     <PToggleButton v-model="checked" disabled variant="ghost" aria-label="Toggle bold" icon-only>
-      <TextBoldIcon />
+      <IconBold class="size-em" />
     </PToggleButton>
   </PStack>
 </template>
@@ -194,8 +194,8 @@ const toggleButtonOptions = [
 
 ```vue demo
 <script setup>
-import TextBoldIcon from '@gdsicon/vue/text-bold'
-import TextItalicIcon from '@gdsicon/vue/text-italic'
+import IconBold from '@tabler/icons-vue/icons/IconBold'
+import IconItalic from '@tabler/icons-vue/icons/IconItalic'
 import { ref } from 'vue'
 
 const functions = ref(['bold'])
@@ -208,11 +208,11 @@ const functions = ref(['bold'])
     direction="vertical"
   >
     <PToggleButton value="bold">
-      <TextBoldIcon />
+      <IconBold class="size-em" />
     </PToggleButton>
 
     <PToggleButton value="italic">
-      <TextItalicIcon />
+      <IconItalic class="size-em" />
     </PToggleButton>
   </PToggleButtonGroup>
 </template>

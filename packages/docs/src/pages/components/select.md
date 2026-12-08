@@ -274,7 +274,7 @@ const options = Array.from({ length: 2000 }, (_, index) => ({
 ```vue demo
 <script setup>
 import { ref } from 'vue'
-import ChevronDownIcon from '@gdsicon/vue/chevron-down'
+import IconChevronDown from '@tabler/icons-vue/icons/IconChevronDown'
 
 const value = ref('')
 

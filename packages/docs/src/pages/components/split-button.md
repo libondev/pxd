@@ -28,7 +28,7 @@ const options = [
 
 ```vue demo
 <script setup>
-import SettingsGearIcon from '@gdsicon/vue/settings-gear'
+import IconSettings from '@tabler/icons-vue/icons/IconSettings'
 
 const options = [
   { label: 'One', value: 'One' },
@@ -44,7 +44,7 @@ const options = [
     Execute
 
     <template #icon>
-      <SettingsGearIcon />
+      <IconSettings class="size-em" />
     </template>
   </PSplitButton>
 </template>

@@ -10,27 +10,6 @@ Strict package managers such as pnpm do not hoist dependencies of `pxd`. Add a `
 shamefully-hoist=true
 ```
 
-## No loader is configured for ".vue" files
-
-Triggered by imports such as:
-
-```js
-import AccessibilityIcon from '@gdsicon/vue/accessibility'
-```
-
-`@gdsicon/vue` publishes raw `.vue` sources, and Vite does not pre-bundle `.vue` files imported from JavaScript inside a dependency. Exclude it from dependency optimization:
-
-```js
-// vite.config.js
-import { defineConfig } from 'vite'
-
-export default defineConfig({
-  optimizeDeps: {
-    exclude: ['@gdsicon/vue'],
-  },
-})
-```
-
 ## :active styles do not apply in mobile Safari
 
 Mobile Safari skips `:active` until the document has handled a touch event — see [this explanation](https://stackoverflow.com/questions/3885018/active-pseudo-class-doesnt-work-in-mobile-safari/33681490#33681490){target="_blank"}. Attach an empty handler on `body`:

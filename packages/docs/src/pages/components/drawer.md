@@ -364,20 +364,20 @@ Using drawer for navigation menu.
 ```vue demo
 <script setup>
 import { ref } from 'vue'
-import EdgeIcon from '@gdsicon/vue/edge'
-import FileIcon from '@gdsicon/vue/file'
-import SettingsGearIcon from '@gdsicon/vue/settings-gear'
-import QuestionIcon from '@gdsicon/vue/question'
-import BookmarkIcon from '@gdsicon/vue/bookmark'
+import IconBrandEdge from '@tabler/icons-vue/icons/IconBrandEdge'
+import IconFile from '@tabler/icons-vue/icons/IconFile'
+import IconSettings from '@tabler/icons-vue/icons/IconSettings'
+import IconHelpCircle from '@tabler/icons-vue/icons/IconHelpCircle'
+import IconBookmark from '@tabler/icons-vue/icons/IconBookmark'
 
 const isVisible = ref(false)
 
 const menuItems = [
-  { label: 'Dashboard', icon: EdgeIcon, href: '#' },
-  { label: 'Projects', icon: FileIcon, href: '#' },
-  { label: 'Bookmarks', icon: BookmarkIcon, href: '#' },
-  { label: 'Settings', icon: SettingsGearIcon, href: '#' },
-  { label: 'Help', icon: QuestionIcon, href: '#' },
+  { label: 'Dashboard', icon: IconBrandEdge, href: '#' },
+  { label: 'Projects', icon: IconFile, href: '#' },
+  { label: 'Bookmarks', icon: IconBookmark, href: '#' },
+  { label: 'Settings', icon: IconSettings, href: '#' },
+  { label: 'Help', icon: IconHelpCircle, href: '#' },
 ]
 
 function openMenu() {

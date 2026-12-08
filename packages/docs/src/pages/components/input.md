@@ -67,17 +67,21 @@ const value = ref('')
 ## Prefix and suffix
 
 ```vue demo
+<script setup>
+import IconCircleArrowUp from '@tabler/icons-vue/icons/IconCircleArrowUp'
+</script>
+
 <template>
   <PStack class="max-w-sm" gap="6" direction="vertical">
     <PInput>
       <template #prefix>
-        <IconArrowCircleUp />
+        <IconCircleArrowUp class="size-em" />
       </template>
     </PInput>
 
     <PInput>
       <template #suffix>
-        <IconArrowCircleUp />
+        <IconCircleArrowUp class="size-em" />
       </template>
     </PInput>
 
@@ -89,11 +93,11 @@ const value = ref('')
 
     <PInput :default-prefix-style="false" :default-suffix-style="false">
       <template #prefix>
-        <IconArrowCircleUp class="ml-3" />
+        <IconCircleArrowUp class="size-em ml-3" />
       </template>
 
       <template #suffix>
-        <IconArrowCircleUp class="mr-3" />
+        <IconCircleArrowUp class="size-em mr-3" />
       </template>
     </PInput>
   </PStack>
@@ -107,13 +111,13 @@ const value = ref('')
   <PStack class="max-w-sm" gap="6" direction="vertical">
     <PInput disabled>
       <template #prefix>
-        <IconArrowCircleUp />
+        <IconCircleArrowUp class="size-em" />
       </template>
     </PInput>
 
     <PInput disabled>
       <template #suffix>
-        <IconArrowCircleUp />
+        <IconCircleArrowUp class="size-em" />
       </template>
     </PInput>
 
@@ -125,11 +129,11 @@ const value = ref('')
 
     <PInput disabled :default-prefix-style="false" :default-suffix-style="false">
       <template #prefix>
-        <IconArrowCircleUp class="ml-3" />
+        <IconCircleArrowUp class="size-em ml-3" />
       </template>
 
       <template #suffix>
-        <IconArrowCircleUp class="mr-3" />
+        <IconCircleArrowUp class="size-em mr-3" />
       </template>
     </PInput>
   </PStack>

@@ -8,7 +8,7 @@ Press Generate to start a simulated run. The previous result stays in the frame 
 
 ```vue demo
 <script setup>
-import ImageGenerationIcon from '@gdsicon/vue/image-generation'
+import IconPhoto from '@tabler/icons-vue/icons/IconPhoto'
 import { onBeforeUnmount, ref } from 'vue'
 
 const scene = `data:image/svg+xml,${encodeURIComponent(`
@@ -63,7 +63,7 @@ onBeforeUnmount(stop)
   >
     <template #placeholder>
       <div class="p-6 pt-8 flex justify-center text-foreground-secondary">
-        <ImageGenerationIcon class="size-8" />
+        <IconPhoto class="size-8" />
       </div>
     </template>
   </PImageGenerate>

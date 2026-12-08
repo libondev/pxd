@@ -39,20 +39,20 @@ is inherited from the text, so affixes stay in the same tint.
 
 ```vue demo
 <script setup>
-import ArrowUpRightIcon from '@gdsicon/vue/arrow-up-right'
-import CheckCircleFillIcon from '@gdsicon/vue/check-circle-fill'
+import IconArrowUpRight from '@tabler/icons-vue/icons/IconArrowUpRight'
+import IconCircleCheckFilled from '@tabler/icons-vue/icons/IconCircleCheckFilled'
 </script>
 
 <template>
   <PStack direction="vertical" :gap="2">
     <PHueText text="OpenAI" tinted class="p-1 rounded-sm">
       <template #prefix>
-        <CheckCircleFillIcon />
+        <IconCircleCheckFilled class="size-em" />
       </template>
     </PHueText>
     <PHueText text="DeepSeek" tinted class="p-1 rounded-sm">
       <template #suffix>
-        <ArrowUpRightIcon />
+        <IconArrowUpRight class="size-em" />
       </template>
     </PHueText>
   </PStack>

@@ -82,25 +82,29 @@ function onClose() {
 ## With Icons
 
 ```vue demo
+<script setup>
+import IconShield from '@tabler/icons-vue/icons/IconShield'
+</script>
+
 <template>
   <PStack align="center">
     <PTag size="sm">
       <template #prefix>
-        <IconShield />
+        <IconShield class="size-em" />
       </template>
       Tag
     </PTag>
 
     <PTag>
       <template #prefix>
-        <IconShield />
+        <IconShield class="size-em" />
       </template>
       Tag
     </PTag>
 
     <PTag size="lg">
       <template #prefix>
-        <IconShield />
+        <IconShield class="size-em" />
       </template>
       Tag
     </PTag>

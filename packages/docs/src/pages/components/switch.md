@@ -105,8 +105,8 @@ const isChecked = ref(false)
 ```vue demo
 <script setup>
 import { ref } from 'vue'
-import LockOpenIcon from '@gdsicon/vue/lock-open'
-import LockClosedIcon from '@gdsicon/vue/lock-closed'
+import IconLockOpen from '@tabler/icons-vue/icons/IconLockOpen'
+import IconLock from '@tabler/icons-vue/icons/IconLock'
 
 const isChecked1 = ref(false)
 const isChecked2 = ref(true)
@@ -116,21 +116,21 @@ const isChecked2 = ref(true)
   <PStack>
     <PSwitch v-model="isChecked1">
       <template #checked>
-        <LockClosedIcon />
+        <IconLock class="size-em" />
       </template>
 
       <template #unchecked>
-        <LockOpenIcon />
+        <IconLockOpen class="size-em" />
       </template>
     </PSwitch>
 
     <PSwitch v-model="isChecked2">
       <template #checked>
-        <LockClosedIcon />
+        <IconLock class="size-em" />
       </template>
 
       <template #unchecked>
-        <LockOpenIcon />
+        <IconLockOpen class="size-em" />
       </template>
     </PSwitch>
   </PStack>

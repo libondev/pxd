@@ -15,7 +15,7 @@ useHead({
 
     <PLinkButton href="/guide/components">
       <template #prefix>
-        <IconArrowLeft />
+        <IconArrowLeft class="size-em" />
       </template>
 
       Back Components Page

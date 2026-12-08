@@ -46,7 +46,7 @@ One of the most basic components, it will help you complete the interaction.
 
 ```vue demo
 <script setup>
-import HeartIcon from '@gdsicon/vue/heart-fill'
+import IconHeartFilled from '@tabler/icons-vue/icons/IconHeartFilled'
 </script>
 
 <template>
@@ -54,7 +54,7 @@ import HeartIcon from '@gdsicon/vue/heart-fill'
     <PButton disabled>disabled</PButton>
     <PButton loading>loading</PButton>
     <PButton loading icon-only>
-      <HeartIcon />
+      <IconHeartFilled class="size-em" />
     </PButton>
   </PStack>
 </template>
@@ -64,16 +64,16 @@ import HeartIcon from '@gdsicon/vue/heart-fill'
 
 ```vue demo
 <script setup>
-import HeartIcon from '@gdsicon/vue/heart-fill'
+import IconHeartFilled from '@tabler/icons-vue/icons/IconHeartFilled'
 </script>
 
 <template>
   <PStack>
-    <PButton icon-only><HeartIcon /></PButton>
-    <PButton icon-only variant="primary"><HeartIcon /></PButton>
-    <PButton icon-only variant="success"><HeartIcon /></PButton>
-    <PButton icon-only variant="error"><HeartIcon /></PButton>
-    <PButton icon-only variant="ghost"><HeartIcon /></PButton>
+    <PButton icon-only><IconHeartFilled class="size-em" /></PButton>
+    <PButton icon-only variant="primary"><IconHeartFilled class="size-em" /></PButton>
+    <PButton icon-only variant="success"><IconHeartFilled class="size-em" /></PButton>
+    <PButton icon-only variant="error"><IconHeartFilled class="size-em" /></PButton>
+    <PButton icon-only variant="ghost"><IconHeartFilled class="size-em" /></PButton>
   </PStack>
 </template>
 ```
@@ -92,7 +92,7 @@ Set the `full-width` property to make the button exclusive to one line.
 
 ```vue demo
 <script setup>
-import ChevronDownIcon from '@gdsicon/vue/chevron-down'
+import IconChevronDown from '@tabler/icons-vue/icons/IconChevronDown'
 </script>
 
 <template>

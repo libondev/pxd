@@ -140,8 +140,8 @@ const value = ref(0)
 ```vue demo
 <script setup>
 import { ref } from 'vue'
-import PlusCircleIcon from '@gdsicon/vue/plus-circle'
-import MinusCircleIcon from '@gdsicon/vue/minus-circle'
+import IconCirclePlus from '@tabler/icons-vue/icons/IconCirclePlus'
+import IconCircleMinus from '@tabler/icons-vue/icons/IconCircleMinus'
 
 const value = ref(0)
 </script>
@@ -149,11 +149,11 @@ const value = ref(0)
 <template>
   <PInputNumber v-model="value" class="max-w-xs">
     <template #minusIcon>
-      <MinusCircleIcon />
+      <IconCircleMinus class="size-em" />
     </template>
 
     <template #plusIcon>
-      <PlusCircleIcon />
+      <IconCirclePlus class="size-em" />
     </template>
   </PInputNumber>
 </template>

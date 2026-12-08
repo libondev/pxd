@@ -51,8 +51,8 @@ const loading = ref(true)
 
 ```vue demo
 <script setup>
-import RefreshClockwiseIcon from '@gdsicon/vue/refresh-clockwise'
-import PencilEditIcon from '@gdsicon/vue/pencil-edit'
+import IconRefresh from '@tabler/icons-vue/icons/IconRefresh'
+import IconPencil from '@tabler/icons-vue/icons/IconPencil'
 </script>
 
 <template>
@@ -61,7 +61,7 @@ import PencilEditIcon from '@gdsicon/vue/pencil-edit'
 
     <template #footer>
       <PButton size="sm" variant="ghost" icon-only>
-        <RefreshClockwiseIcon class="text-gray-900" />
+        <IconRefresh class="size-em text-gray-900" />
       </PButton>
     </template>
   </PBubble>
@@ -75,7 +75,7 @@ import PencilEditIcon from '@gdsicon/vue/pencil-edit'
 
     <template #footer>
       <PButton size="sm" variant="ghost" icon-only>
-        <PencilEditIcon class="text-gray-900" />
+        <IconPencil class="size-em text-gray-900" />
       </PButton>
     </template>
   </PBubble>
@@ -88,8 +88,8 @@ Use the `reactions` slot to render anything below the message body — vote butt
 
 ```vue demo
 <script setup>
-import ThumbDownIcon from '@gdsicon/vue/thumb-down'
-import ThumbUpIcon from '@gdsicon/vue/thumb-up'
+import IconThumbDown from '@tabler/icons-vue/icons/IconThumbDown'
+import IconThumbUp from '@tabler/icons-vue/icons/IconThumbUp'
 </script>
 
 <template>

@@ -58,7 +58,7 @@ function handleSearch() {
 ```vue demo
 <script setup>
 import { ref } from 'vue'
-import SparklesIcon from '@gdsicon/vue/sparkles'
+import IconSparkles from '@tabler/icons-vue/icons/IconSparkles'
 
 const val = ref('')
 </script>
@@ -66,7 +66,7 @@ const val = ref('')
 <template>
   <PInputSearch v-model="val" placeholder="Enter some text...">
     <template #prefix>
-      <SparklesIcon />
+      <IconSparkles class="size-em" />
     </template>
   </PInputSearch>
 </template>

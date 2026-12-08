@@ -1,68 +1,45 @@
 # Installation Icon
 
-?> PXD's own components draw their icons from `@gdsicon/vue`, which PXD declares as a runtime dependency, so those icons work without installing anything. Your own code has to declare the package before importing from it.
+?> PXD's own components draw their icons from `@tabler/icons-vue`, which PXD declares as a runtime dependency, so those icons work without installing anything. Your own code has to declare the package before importing from it.
 
-[@gdsicon/vue](https://www.npmjs.com/package/@gdsicon/vue){target="_blank"} is maintained alongside PXD and shares its visual language; install it if you want consistent iconography.
+[@tabler/icons-vue](https://www.npmjs.com/package/@tabler/icons-vue){target="_blank"} is the set PXD draws with, so an icon you pick from it matches the library's own.
 
 ## Install
 
 <div class="h-5 w-max min-w-20 bg-gray-100 rounded-[3px]">
 
-[![](https://img.shields.io/npm/v/@gdsicon/vue.svg)](https://www.npmjs.com/package/@gdsicon/vue){target="_blank"}
+[![](https://img.shields.io/npm/v/@tabler/icons-vue.svg)](https://www.npmjs.com/package/@tabler/icons-vue){target="_blank"}
 
 </div>
 
 ```bash
-pnpm install @gdsicon/vue
+pnpm install @tabler/icons-vue
 ```
 
-There is deliberately no global registration option: it would pull every icon into the bundle.
+Import from an icon's own path, never from the package root: the root entry carries all of the set's icons and would pull them all into the bundle.
 
 ## Import on demand
 
 ```html
 <script setup>
-  import AccessibilityIcon from '@gdsicon/vue/accessibility'
-  // or
-  // import { AccessibilityIcon } from '@gdsicon/vue'
+  import IconAccessibility from '@tabler/icons-vue/icons/IconAccessibility'
 </script>
 
 <template>
-  <AccessibilityIcon />
+  <IconAccessibility class="size-em" />
 </template>
 ```
 
-## Import automatically
+## Sizing
 
-Use [`unplugin-vue-components`](https://github.com/unplugin/unplugin-vue-components) to simplify the import process.
-
-```bash
-pnpm install -D unplugin-vue-components
-```
-
-```js
-// vite.config.ts
-import { defineConfig } from 'vite'
-import Components from 'unplugin-vue-components/vite'
-import GdsiResolver from '@gdsicon/vue/resolver'
-
-export default defineConfig({
-  plugins: [
-    Components({
-      resolvers: [
-        // You can also specify other prefixes yourself,
-        //  which will be used as an identification mark during automatic import.
-        GdsiResolver({ prefix: 'IGds' }),
-      ],
-    }),
-  ],
-})
-```
-
-Icons then resolve on first use
+Tabler icons carry `width="24" height="24"` unless told otherwise, so size one at its call site: `size-em` makes it follow the text around it, and any other `size-*` utility sets it outright.
 
 ```html
 <template>
-  <IGdsAccessibility />
+  <IconAccessibility class="size-em" />
 </template>
 ```
+
+## Browse
+
+[icones.js.org](https://icones.js.org/collection/tabler){target="_blank"} lists the whole set with search, and copies the import path for the icon you pick.
