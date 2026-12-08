@@ -11,7 +11,7 @@ import { useListNavigation } from '../../composables/_internal/use-list-navigati
 import { useModelCommit } from '../../composables/_internal/use-model-commit.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getUniqueId } from '../../utils/helper.js'
-import { PTabSlot } from './tab-slot.js'
+import { PSlotRender } from '../_internal/slot-render.js'
 
 defineOptions({
   name: 'PTabs',
@@ -425,7 +425,7 @@ onBeforeUnmount(() => {
             :class="isVertical ? 'justify-start' : 'justify-center'"
             @click="select(option.value)"
           >
-            <PTabSlot v-if="slots.label" :render="getTabCallbacks(option).label" />
+            <PSlotRender v-if="slots.label" :render="getTabCallbacks(option).label" />
             <template v-else>
               {{ option.label }}
             </template>
@@ -461,9 +461,9 @@ onBeforeUnmount(() => {
         class="pxd-tabs--panel"
       >
         <KeepAlive v-if="keepAlive">
-          <PTabSlot v-if="isActivated(option)" :render="getTabCallbacks(option).item" />
+          <PSlotRender v-if="isActivated(option)" :render="getTabCallbacks(option).item" />
         </KeepAlive>
-        <PTabSlot v-else-if="isActiveOption(option)" :render="getTabCallbacks(option).item" />
+        <PSlotRender v-else-if="isActiveOption(option)" :render="getTabCallbacks(option).item" />
       </div>
     </div>
   </div>
