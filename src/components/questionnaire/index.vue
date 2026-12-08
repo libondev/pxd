@@ -457,7 +457,7 @@ watch(
         >
           <QuestionIcon class="font-medium -mbs-0.5 size-em shrink-0" />
 
-          <span class="pxd-questionnaire--question min-w-0 font-medium flex-1 truncate">
+          <span class="pxd-questionnaire--question min-w-0 font-medium flex-1" :title="currentQuestion.question">
             {{ currentQuestion.question }}
           </span>
 

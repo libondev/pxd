@@ -129,7 +129,7 @@ const { attrs, classes } = useTailwindVariant(
     base: 'pxd-todo-list group/todo w-full max-w-full',
     variants: {
       size: {
-        sm: 'text-[13px]',
+        sm: 'text-sm',
         md: 'text-sm',
         lg: 'text-base',
       },
@@ -273,26 +273,18 @@ defineExpose({
     >
       <ListUnorderedIcon class="size-em shrink-0" />
 
-      <slot
-        name="header"
-        :expanded="isOpen"
-        :stats="stats"
-        :heading="heading"
-        :summary="summaryText"
-      >
-        <span class="pxd-todo-list--title min-w-0 truncate">
-          {{ heading }}
-        </span>
+      <span class="pxd-todo-list--title min-w-0 truncate">
+        {{ heading }}
+      </span>
 
-        <span
-          v-if="summaryText"
-          class="pxd-todo-list--summary font-normal shrink-0 text-foreground-secondary"
-          :class="SIZE_CLASSES[computedSize].meta"
-          aria-live="polite"
-        >
-          {{ summaryText }}
-        </span>
-      </slot>
+      <span
+        v-if="summaryText"
+        class="pxd-todo-list--summary font-normal shrink-0 text-foreground-secondary"
+        :class="SIZE_CLASSES[computedSize].meta"
+        aria-live="polite"
+      >
+        {{ summaryText }}
+      </span>
 
       <ChevronRightIcon
         class="size-em shrink-0 text-foreground-secondary motion-safe:transition-transform-opacity"

@@ -188,7 +188,6 @@ interface TodoListChangeDetail {
 
 | Name | Description |
 | --- | --- |
-| header | Replaces the header content. Slot props: `expanded`, `stats`, `heading`, `summary`. |
 | item | Replaces a whole row, including its status button. Slot props: `item`, `index`, `status`, `toggle`. |
 | item-content | Replaces the text block of a row. Slot props: `item`, `index`, `status`. |
 | empty | Replaces the empty-state text. |
