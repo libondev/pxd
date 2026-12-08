@@ -1,4 +1,4 @@
-import IconDevices from '@tabler/icons-vue/icons/IconDevices'
+import IconDeviceDesktop from '@tabler/icons-vue/icons/IconDeviceDesktop'
 import IconMoon from '@tabler/icons-vue/icons/IconMoon'
 import IconSun from '@tabler/icons-vue/icons/IconSun'
 import { mount } from '@vue/test-utils'
@@ -46,7 +46,7 @@ describe('theme-switcher', () => {
   it('should show the device icon in auto mode', () => {
     const wrapper = mount(ThemeSwitcher)
 
-    expect(wrapper.findComponent(IconDevices).exists()).toBe(true)
+    expect(wrapper.findComponent(IconDeviceDesktop).exists()).toBe(true)
 
     wrapper.unmount()
   })
