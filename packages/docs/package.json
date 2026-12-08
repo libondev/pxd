@@ -9,6 +9,7 @@
     "preview": "vp preview"
   },
   "dependencies": {
+    "@gdsicon/vue": "catalog:default",
     "canvas-confetti": "catalog:",
     "pxd": "workspace:*",
     "vue": "catalog:"

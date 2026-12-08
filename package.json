@@ -125,7 +125,7 @@
   "dependencies": {
     "@chenglou/pretext": "catalog:default",
     "@floating-ui/dom": "catalog:default",
-    "@gdsicon/vue": "catalog:default",
+    "@tabler/icons-vue": "catalog:",
     "@tanstack/virtual-core": "catalog:default",
     "cn": "catalog:default",
     "dayjs": "catalog:default",

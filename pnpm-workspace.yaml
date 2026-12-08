@@ -16,6 +16,7 @@ catalog:
   '@gdsicon/vue': ^1.0.9
   '@shikijs/markdown-it': ^4.6.0
   '@sindresorhus/slugify': ^3.0.1
+  '@tabler/icons-vue': ^3.56.0
   '@tailwindcss/cli': ^4.3.5
   '@tailwindcss/vite': ^4.3.5
   '@tanstack/virtual-core': ^3.19.17
