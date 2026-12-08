@@ -1,4 +1,4 @@
-interface AvatarOptions {
+export interface AvatarGroupItem {
   src?: string
   alt?: string
   loading?: boolean
@@ -7,5 +7,5 @@ interface AvatarOptions {
 export interface AvatarGroupProps {
   maxCount?: number
   dimension?: number | string
-  options?: AvatarOptions[]
+  data?: AvatarGroupItem[]
 }

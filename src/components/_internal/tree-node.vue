@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ComponentClass, ComponentText, ComponentValue } from '../../types/shared/props'
-import type { TreeDropPosition, TreeHighlightPart, TreeOption } from '../tree/types'
+import type { TreeDropPosition, TreeHighlightPart, TreeNode } from '../tree/types'
 import CheckIcon from '@gdsicon/vue/check'
 import ChevronRightIcon from '@gdsicon/vue/chevron-right'
 import LoaderCircleIcon from '@gdsicon/vue/loader-circle'
@@ -13,7 +13,7 @@ defineOptions({
 })
 
 const props = defineProps<{
-  node: TreeOption
+  node: TreeNode
   label: ComponentText
   value: ComponentValue
   depth: number

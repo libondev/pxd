@@ -617,14 +617,14 @@ function load({ node }, resolve) {
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| data | `TreeOptions` | `() => []` | Tree data, see `TreeOption` |
+| data | `TreeData` | `() => []` | Tree data, see `TreeNode` |
 | model-value | `TreeModelValue` | - | Selected value, an array when `multiple` is set |
 | multiple | `boolean` | `false` | Show a checkbox and cascade the selection through the parents |
 | check-strictly | `boolean` | `false` | Keep every node independently selectable, without cascading and without the partial state |
 | show-switcher | `boolean` | `true` | Draw the switcher column; hiding it drops the leaf spacer too, so `indent` sets where the row starts |
 | show-checkbox | `boolean` | `true` | Draw the built-in checkbox under `multiple`; a row click still checks |
 | disabled | `boolean` | `false` | Disable the selection and the keyboard of the whole tree |
-| selectable | `(node: TreeOption) => boolean` | every node | Keep a node out of the selection without disabling it |
+| selectable | `(node: TreeNode) => boolean` | every node | Keep a node out of the selection without disabling it |
 | expand-only | `boolean` | `false` | A row click only opens or closes a parent instead of selecting it; under `multiple` the checkbox selects |
 | draggable | `boolean` | `false` | Allow a row to be dragged to another position; off while searching and when `disabled` |
 | allow-drop | `(info: TreeDropInfo) => boolean` | - | Decide whether a drop may land, replacing the built-in refusal of disabled rows |
@@ -643,8 +643,8 @@ function load({ node }, resolve) {
 | load | `(detail: TreeLoadDetail, resolve: TreeLoadResolve, reject: TreeLoadReject) => void` | - | Fetch the children of a node nothing else provided: `resolve` hands them over, `reject` leaves it for the next expand |
 | loading | `boolean` | `false` | Cover the tree with a loading mask; the search input and the keyboard are ignored |
 | filterable | `boolean` | `false` | Render the search field |
-| filter-method | `(node: TreeOption, query: string) => boolean` | fuzzy match | Predicate deciding which node shows while the query is being typed |
-| remote-filter | `(query: string) => TreeOptions \| Promise<TreeOptions>` | - | Search through it instead of the local `filter-method`: it returns the matched nodes with their ancestors, which replace `data` while the query is active. A rejection shows the error message and emits `retry` |
+| filter-method | `(node: TreeNode, query: string) => boolean` | fuzzy match | Predicate deciding which node shows while the query is being typed |
+| remote-filter | `(query: string) => TreeData \| Promise<TreeData>` | - | Search through it instead of the local `filter-method`: it returns the matched nodes with their ancestors, which replace `data` while the query is active. A rejection shows the error message and emits `retry` |
 | error-message | `ComponentText` | `'Request failed. Click to reload'` | Default text of the remote search error, replaceable through the `error-message` slot |
 | highlight-match | `boolean` | `false` | Mark the matched substring of the label; a fuzzy hit that is not a contiguous run stays unmarked |
 | search-placeholder | `string` | - | Placeholder of the search field |
@@ -652,7 +652,7 @@ function load({ node }, resolve) {
 | default-search-value | `string` | `''` | Search query before the user types |
 | item-class | `ComponentClass` | - | Class merged into every rendered row |
 
-### TreeOption
+### TreeNode
 
 Fields are read through `field-names`: `value`, `label`, `children`, `disabled` and `isLeaf` by name unless it says otherwise.
 
@@ -660,7 +660,7 @@ Fields are read through `field-names`: `value`, `label`, `children`, `disabled` 
 | --- | --- | --- |
 | value | `string \| number` | Identifier of the node, unique in the whole tree |
 | label | `string \| number \| null` | Text of the node |
-| children | `TreeOption[]` | Child nodes; only a non-empty array marks a parent, so an empty one leaves no arrow |
+| children | `TreeNode[]` | Child nodes; only a non-empty array marks a parent, so an empty one leaves no arrow |
 | isLeaf | `boolean` | Outranks the data: `true` is a leaf with no arrow, never handed to `load`. `false` keeps the arrow on a node that has no children yet |
 | disabled | `boolean` | Ignore selection and skip the node while navigating |
 
@@ -668,16 +668,16 @@ Fields are read through `field-names`: `value`, `label`, `children`, `disabled` 
 
 | Name | Type | Description |
 | --- | --- | --- |
-| node | `TreeOption` | The node whose children are asked for |
+| node | `TreeNode` | The node whose children are asked for |
 | depth | `number` | Depth of the node, `0` at the top level |
-| parent | `TreeOption` | The node holding it, absent at the top level |
+| parent | `TreeNode` | The node holding it, absent at the top level |
 
 ## Events
 
 | Name | Type | Description |
 | --- | --- | --- |
 | update:model-value | `(value: TreeModelValue) => void` | Emitted when the selection changes. |
-| update:data | `(data: TreeOptions) => void` | Emitted when a drag is dropped, carrying the whole next tree. |
+| update:data | `(data: TreeData) => void` | Emitted when a drag is dropped, carrying the whole next tree. |
 | move | `(detail: TreeMoveDetail) => void` | Emitted when a drag is dropped, carrying where the node came from and landed. |
 | change | `(detail: TreeChangeDetail, details: ChangeDetails<TreeChangeReason>) => void` | Emitted when a node is checked or unchecked. |
 | update:expanded-keys | `(keys: ComponentValue[]) => void` | Emitted when a node is expanded or collapsed. |
@@ -691,7 +691,7 @@ Fields are read through `field-names`: `value`, `label`, `children`, `disabled` 
 ```ts
 interface TreeNodeDetail {
   value: string | number
-  node: TreeOption
+  node: TreeNode
 }
 
 interface TreeChangeDetail extends TreeNodeDetail {
@@ -707,7 +707,7 @@ interface TreeMoveLocation {
 
 interface TreeMoveDetail {
   value: string | number
-  node: TreeOption
+  node: TreeNode
   from: TreeMoveLocation
   to: TreeMoveLocation & {
     targetValue: string | number
@@ -742,5 +742,5 @@ interface TreeMoveDetail {
 | collapseAll | `() => void` | Collapse every node. |
 | getCheckedKeys | `(leafOnly?: boolean, includeIndeterminate?: boolean) => ComponentValue[]` | Return the checked values in document order, only the leaves when `leafOnly` is set, optionally including the partially checked ones. Covers collapsed subtrees, the same set `change` reports. |
 | getVisibleKeys | `() => ComponentValue[]` | Return the values of the visible rows. |
-| getData | `(value: ComponentValue) => TreeOption \| undefined` | Return the source node of a key, collapsed rows included. |
+| getData | `(value: ComponentValue) => TreeNode \| undefined` | Return the source node of a key, collapsed rows included. |
 | activeIndex | `number` | Index of the active row, `-1` when there is none. |

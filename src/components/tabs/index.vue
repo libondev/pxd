@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { ListKeyboardMap } from '../../composables/_internal/use-list-keyboard-controller'
 import type { ComponentValue } from '../../types/shared/props'
-import type { TabsEmits, TabsProps, TabsOptions } from './types'
+import type { TabsEmits, TabsProps, TabsOption } from './types'
 import ChevronRightIcon from '@gdsicon/vue/chevron-right'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useSlots, watch } from 'vue'
 import { optionItems } from '../../agent/items.js'
@@ -31,7 +31,7 @@ const uid = getUniqueId('pxd-tabs')
 let resizeObserver: ResizeObserver | null = null
 const tabRefs = new Map<ComponentValue, HTMLElement>()
 const tabCallbacks = new WeakMap<
-  TabsOptions,
+  TabsOption,
   {
     setRef: (el: unknown) => void
     label: () => ReturnType<typeof renderLabel>
@@ -125,7 +125,7 @@ function setTabRef(value: ComponentValue, el: unknown) {
   }
 }
 
-function isActiveOption(option: TabsOptions) {
+function isActiveOption(option: TabsOption) {
   return activeValue.value === option.value
 }
 
@@ -139,19 +139,19 @@ function select(value: ComponentValue) {
   activeValue.value = value
   commit(value, { reason: 'item-press' })
 }
-function isActivated(option: TabsOptions) {
+function isActivated(option: TabsOption) {
   return isActiveOption(option) || activatedValues.value.includes(option.value)
 }
 
-function renderLabel(option: TabsOptions) {
+function renderLabel(option: TabsOption) {
   return slots.label?.({ active: isActiveOption(option), option })
 }
 
-function renderItem(option: TabsOptions) {
+function renderItem(option: TabsOption) {
   return slots.item?.({ active: isActiveOption(option), option })
 }
 
-function getTabCallbacks(option: TabsOptions) {
+function getTabCallbacks(option: TabsOption) {
   let callbacks = tabCallbacks.get(option)
 
   if (!callbacks) {

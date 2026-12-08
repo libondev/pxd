@@ -18,7 +18,7 @@ Avatars represent a user or a team
 
 ```vue demo
 <script setup>
-const options = [
+const data = [
   { src: 'https://avatars.githubusercontent.com/u/6880091?v=4' },
   { src: 'https://avatars.githubusercontent.com/u/9113740?v=4' },
   { src: 'https://avatars.githubusercontent.com/u/13041?v=4' },
@@ -28,7 +28,7 @@ const options = [
 </script>
 
 <template>
-  <PAvatarGroup :options="options" :max-count="3" dimension="28" />
+  <PAvatarGroup :data="data" :max-count="3" dimension="28" />
 </template>
 ```
 
@@ -126,7 +126,7 @@ import ClockDashedIcon from '@gdsicon/vue/clock-dashed'
 | --- | --- | --- | --- |
 | max-count | `number` | `5` | Avatars shown before the `+N` counter appears |
 | dimension | `number \| string` | - | Diameter in `px` applied to every avatar in the group |
-| options | `AvatarOptions[]` | `() => []` | Avatars to render, each with `src`, `alt` and `loading` |
+| data | `AvatarGroupItem[]` | `() => []` | Avatars to render, each with `src`, `alt` and `loading` |
 
 ## Slots
 

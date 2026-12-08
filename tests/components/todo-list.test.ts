@@ -1,10 +1,10 @@
-import type { TodoListOption } from '../../src/components/todo-list/types'
+import type { TodoListItem } from '../../src/components/todo-list/types'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vite-plus/test'
 import { h, nextTick, ref } from 'vue'
 import TodoList from '../../src/components/todo-list/index.vue'
 
-const OPTIONS: TodoListOption[] = [
+const ITEMS: TodoListItem[] = [
   { content: 'Rewrite types.d.ts', status: 'in_progress' },
   { content: 'Delete legacy components', status: 'pending' },
   { content: 'Sync docs', status: 'completed' },
@@ -12,7 +12,7 @@ const OPTIONS: TodoListOption[] = [
 
 async function mountTodoList(props: Record<string, unknown> = {}, slots?: Record<string, any>) {
   const wrapper = mount(TodoList, {
-    props: { options: OPTIONS, ...props },
+    props: { data: ITEMS, ...props },
     slots,
     global: {
       mocks: {
@@ -27,7 +27,7 @@ async function mountTodoList(props: Record<string, unknown> = {}, slots?: Record
 }
 
 describe('todo-list', () => {
-  it('renders every option with its content', async () => {
+  it('renders every item with its content', async () => {
     const wrapper = await mountTodoList({ expand: true })
 
     expect(wrapper.findAll('.pxd-todo-list--item')).toHaveLength(3)
@@ -37,10 +37,10 @@ describe('todo-list', () => {
     wrapper.unmount()
   })
 
-  it('renders an option description', async () => {
+  it('renders an item description', async () => {
     const wrapper = await mountTodoList({
       expand: true,
-      options: [{ content: 'Task', description: 'Extra detail' }],
+      data: [{ content: 'Task', description: 'Extra detail' }],
     })
 
     expect(wrapper.find('.pxd-todo-list--description').text()).toBe('Extra detail')
@@ -59,8 +59,8 @@ describe('todo-list', () => {
     wrapper.unmount()
   })
 
-  it('falls back to pending when an option has no status', async () => {
-    const wrapper = await mountTodoList({ expand: true, options: [{ content: 'Task' }] })
+  it('falls back to pending when an item has no status', async () => {
+    const wrapper = await mountTodoList({ expand: true, data: [{ content: 'Task' }] })
 
     expect(wrapper.find('.pxd-todo-list--item').attributes('data-status')).toBe('pending')
 
@@ -81,7 +81,7 @@ describe('todo-list', () => {
   it('renders one marker per item and an icon for the finished states', async () => {
     const wrapper = await mountTodoList({
       expand: true,
-      options: [
+      data: [
         { content: 'A', status: 'pending' },
         { content: 'B', status: 'completed' },
         { content: 'C', status: 'canceled' },
@@ -110,7 +110,7 @@ describe('todo-list', () => {
 
   it('excludes canceled items from the progress summary', async () => {
     const wrapper = await mountTodoList({
-      options: [
+      data: [
         { content: 'A', status: 'pending' },
         { content: 'B', status: 'completed' },
         { content: 'C', status: 'canceled' },
@@ -131,7 +131,7 @@ describe('todo-list', () => {
   })
 
   it('omits the summary for an empty list', async () => {
-    const wrapper = await mountTodoList({ options: [] })
+    const wrapper = await mountTodoList({ data: [] })
 
     expect(wrapper.find('.pxd-todo-list--summary').exists()).toBe(false)
     expect(wrapper.find('.pxd-todo-list--empty').text()).toBe('No data available')
@@ -140,7 +140,7 @@ describe('todo-list', () => {
   })
 
   it('uses a custom empty text', async () => {
-    const wrapper = await mountTodoList({ options: [], empty: 'Nothing here' })
+    const wrapper = await mountTodoList({ data: [], empty: 'Nothing here' })
 
     expect(wrapper.find('.pxd-todo-list--empty').text()).toBe('Nothing here')
 
@@ -159,9 +159,9 @@ describe('todo-list', () => {
       prevStatus: 'pending',
     })
     expect(wrapper.emitted('update:model-value')?.[0]?.[0]).toEqual([
-      OPTIONS[0],
+      ITEMS[0],
       { content: 'Delete legacy components', status: 'in_progress' },
-      OPTIONS[2],
+      ITEMS[2],
     ])
 
     wrapper.unmount()
@@ -185,7 +185,7 @@ describe('todo-list', () => {
   it('reopens a canceled item', async () => {
     const wrapper = await mountTodoList({
       expand: true,
-      options: [{ content: 'A', status: 'canceled' }],
+      data: [{ content: 'A', status: 'canceled' }],
     })
 
     await wrapper.find('.pxd-todo-list--indicator').trigger('click')
@@ -212,10 +212,24 @@ describe('todo-list', () => {
     wrapper.unmount()
   })
 
+  it('keeps the local status when the same items arrive in a new array', async () => {
+    const wrapper = await mountTodoList({ expand: true })
+
+    await wrapper.findAll('.pxd-todo-list--indicator')[1]?.trigger('click')
+    await wrapper.setProps({ data: ITEMS.map((item) => ({ ...item })) })
+    await nextTick()
+
+    expect(wrapper.findAll('.pxd-todo-list--item')[1]?.attributes('data-status')).toBe(
+      'in_progress',
+    )
+
+    wrapper.unmount()
+  })
+
   it('keeps rendering the bound modelValue', async () => {
-    const modelValue = ref(OPTIONS)
+    const modelValue = ref(ITEMS)
     const wrapper = mount(TodoList, {
-      props: { options: [], modelValue: modelValue.value, expand: true },
+      props: { data: [], modelValue: modelValue.value, expand: true },
     })
 
     await nextTick()
@@ -245,7 +259,7 @@ describe('todo-list', () => {
   it('ignores clicks on a disabled item', async () => {
     const wrapper = await mountTodoList({
       expand: true,
-      options: [{ content: 'A', disabled: true }],
+      data: [{ content: 'A', disabled: true }],
     })
 
     await wrapper.find('.pxd-todo-list--item').trigger('click')
@@ -314,7 +328,7 @@ describe('todo-list', () => {
   it('drives the status through the exposed methods', async () => {
     const wrapper = await mountTodoList({
       expand: true,
-      options: [{ id: 'a', content: 'A' }],
+      data: [{ id: 'a', content: 'A' }],
     })
     const vm = wrapper.vm as any
 
@@ -373,11 +387,11 @@ describe('todo-list', () => {
     wrapper.unmount()
   })
 
-  it('follows a replaced options array', async () => {
-    const wrapper = mount(TodoList, { props: { options: OPTIONS, expand: true } })
+  it('follows a replaced data array', async () => {
+    const wrapper = mount(TodoList, { props: { data: ITEMS, expand: true } })
 
     await nextTick()
-    await wrapper.setProps({ options: [{ content: 'New task' }] })
+    await wrapper.setProps({ data: [{ content: 'New task' }] })
     await nextTick()
 
     expect(wrapper.findAll('.pxd-todo-list--item')).toHaveLength(1)

@@ -1,8 +1,8 @@
 import type {
   TreeDropInfo,
   TreeLoadFn,
-  TreeOption,
-  TreeOptions,
+  TreeNode,
+  TreeData,
   TreeRemoteFilterFn,
 } from '../../src/components/tree/types'
 import { mount } from '@vue/test-utils'
@@ -347,7 +347,7 @@ describe('tree', () => {
       props: {
         data: saved,
         expandOnly: true,
-        selectable: (node: TreeOption) => node.saved !== true,
+        selectable: (node: TreeNode) => node.saved !== true,
       },
     })
 
@@ -383,7 +383,7 @@ describe('tree', () => {
       props: {
         data: saved,
         draggable: true,
-        selectable: (node: TreeOption) => node.saved !== true,
+        selectable: (node: TreeNode) => node.saved !== true,
       },
     })
 
@@ -417,7 +417,7 @@ describe('tree', () => {
         data: saved,
         multiple: true,
         defaultExpandedKeys: ['src'],
-        selectable: (node: TreeOption) => node.saved !== true,
+        selectable: (node: TreeNode) => node.saved !== true,
       },
     })
 
@@ -451,7 +451,7 @@ describe('tree', () => {
         data: saved,
         multiple: true,
         modelValue: ['a.js', 'b.js'],
-        selectable: (node: TreeOption) => node.saved !== true,
+        selectable: (node: TreeNode) => node.saved !== true,
       },
     })
     const vm = wrapper.vm as unknown as { getCheckedKeys: () => string[] }
@@ -480,7 +480,7 @@ describe('tree', () => {
       props: {
         data: saved,
         multiple: true,
-        selectable: (node: TreeOption) => node.saved !== true,
+        selectable: (node: TreeNode) => node.saved !== true,
       },
     })
 
@@ -657,7 +657,7 @@ describe('tree', () => {
 
     wrapper.unmount()
   })
-  const remoteForest: TreeOptions = [
+  const remoteForest: TreeData = [
     {
       value: 'src',
       label: 'src',
@@ -730,13 +730,13 @@ describe('tree', () => {
   it('should show no row and a busy field while the query is in flight', async () => {
     vi.useFakeTimers()
 
-    let settle: ((nodes: TreeOptions) => void) | undefined
+    let settle: ((nodes: TreeData) => void) | undefined
     const wrapper = mount(Tree, {
       props: {
         data,
         filterable: true,
         remoteFilter: () =>
-          new Promise<TreeOptions>((resolve) => {
+          new Promise<TreeData>((resolve) => {
             settle = resolve
           }),
       },
@@ -764,13 +764,13 @@ describe('tree', () => {
   it('should keep only the answer to the latest query', async () => {
     vi.useFakeTimers()
 
-    const settle: ((nodes: TreeOptions) => void)[] = []
+    const settle: ((nodes: TreeData) => void)[] = []
     const wrapper = mount(Tree, {
       props: {
         data,
         filterable: true,
         remoteFilter: () =>
-          new Promise<TreeOptions>((resolve) => {
+          new Promise<TreeData>((resolve) => {
             settle.push(resolve)
           }),
       },
@@ -1090,7 +1090,7 @@ describe('tree', () => {
         fieldNames: { value: 'id', label: 'title', children: 'nodes', disabled: 'off' },
       },
     })
-    const vm = wrapper.vm as unknown as { getData: (value: string) => TreeOption | undefined }
+    const vm = wrapper.vm as unknown as { getData: (value: string) => TreeNode | undefined }
 
     expect(wrapper.find('[data-key="src"]').attributes('data-disabled')).toBe('true')
     expect(wrapper.find('[data-key="src"] .pxd-tree--content').text()).toBe('src')
@@ -2108,7 +2108,7 @@ describe('tree', () => {
   })
 
   it('should mark the row as busy while its children are on their way', async () => {
-    let settle: ((children: TreeOption[]) => void) | undefined
+    let settle: ((children: TreeNode[]) => void) | undefined
     const load = vi.fn<TreeLoadFn>((_detail, resolve) => {
       settle = resolve
     })
@@ -2221,7 +2221,7 @@ describe('tree', () => {
       await wrapper.vm.$nextTick()
     }
 
-    expect(load.mock.calls.map((call) => (call[0].node as TreeOption).value)).toEqual([
+    expect(load.mock.calls.map((call) => (call[0].node as TreeNode).value)).toEqual([
       'src',
       'components',
       'tree',
@@ -2359,7 +2359,7 @@ describe('tree', () => {
     startDrag(wrapper, 'file', 48, 30)
     window.dispatchEvent(pointer('pointerup', 0, 30))
 
-    const next = wrapper.emitted('update:data')?.[0]?.[0] as TreeOption[]
+    const next = wrapper.emitted('update:data')?.[0]?.[0] as TreeNode[]
 
     expect(next.map((node) => node.value)).toEqual(['src', 'file'])
 

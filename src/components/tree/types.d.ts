@@ -3,11 +3,11 @@ import type { ComponentClass, ComponentText, ComponentValue } from '../../types/
 
 export type TreeChangeReason = Extract<ChangeReason, 'item-press'>
 
-export interface TreeOption {
+export interface TreeNode {
   value?: ComponentValue
   label?: ComponentText
   disabled?: boolean
-  children?: readonly TreeOption[]
+  children?: readonly TreeNode[]
   isLeaf?: boolean
   [key: string]: any
 }
@@ -21,25 +21,25 @@ export interface TreeFieldNames {
   isLeaf?: string
 }
 
-export type TreeOptions = TreeOption[]
+export type TreeData = TreeNode[]
 
 export type TreeModelValue = ComponentValue | ComponentValue[] | null
 
-export type TreeFilterMethodFn = (node: TreeOption, query: string) => boolean
+export type TreeFilterMethodFn = (node: TreeNode, query: string) => boolean
 
 /** Hands the tree the nodes a query matched, their ancestors included. */
-export type TreeRemoteFilterFn = (query: string) => TreeOptions | Promise<TreeOptions>
+export type TreeRemoteFilterFn = (query: string) => TreeData | Promise<TreeData>
 
 /** Hands the children of a node to the tree. An empty array settles it as a leaf, never asked again. */
-export type TreeLoadResolve = (children: TreeOptions) => void
+export type TreeLoadResolve = (children: TreeData) => void
 
 /** Gives up on a node without children: the arrow stays, and the next expand asks again. */
 export type TreeLoadReject = () => void
 
 export interface TreeLoadDetail {
-  node: TreeOption
+  node: TreeNode
   depth: number
-  parent?: TreeOption
+  parent?: TreeNode
 }
 
 export type TreeLoadFn = (
@@ -49,11 +49,11 @@ export type TreeLoadFn = (
 ) => void
 
 /** Keeps a node out of the model without the rest of `disabled`: it still expands and takes drops. */
-export type TreeSelectableFn = (node: TreeOption) => boolean
+export type TreeSelectableFn = (node: TreeNode) => boolean
 
 export interface TreeNodeDetail {
   value: ComponentValue
-  node: TreeOption
+  node: TreeNode
 }
 
 export interface TreeChangeDetail extends TreeNodeDetail {
@@ -81,9 +81,9 @@ export interface TreeMoveLocation {
 
 export interface TreeDropInfo {
   dragValue: ComponentValue
-  dragNode: TreeOption
+  dragNode: TreeNode
   targetValue: ComponentValue
-  targetNode: TreeOption
+  targetNode: TreeNode
   position: TreeDropPosition
 }
 
@@ -92,7 +92,7 @@ export type TreeAllowDropFn = (info: TreeDropInfo) => boolean
 
 export interface TreeMoveDetail {
   value: ComponentValue
-  node: TreeOption
+  node: TreeNode
   from: TreeMoveLocation
   to: TreeMoveLocation & {
     targetValue: ComponentValue
@@ -101,7 +101,7 @@ export interface TreeMoveDetail {
 }
 
 export interface TreeProps {
-  data?: readonly TreeOption[]
+  data?: readonly TreeNode[]
   modelValue?: TreeModelValue
   multiple?: boolean
   checkStrictly?: boolean
@@ -147,7 +147,7 @@ export interface TreeProps {
 
 export interface TreeEmits {
   'update:model-value': [TreeModelValue]
-  'update:data': [TreeOptions]
+  'update:data': [TreeData]
   move: [TreeMoveDetail]
   change: [TreeChangeDetail, details: ChangeDetails<TreeChangeReason>]
   'update:expanded-keys': [ComponentValue[]]

@@ -5,8 +5,8 @@ import type {
   TreeFilterMethodFn,
   TreeMoveDetail,
   TreeModelValue,
-  TreeOption,
-  TreeOptions,
+  TreeNode,
+  TreeData,
   TreeRemoteFilterFn,
   TreeSelectableFn,
 } from '../../components/tree/types'
@@ -21,7 +21,7 @@ import { useRemoteSearch } from './use-remote-search.js'
 
 export interface TreeFlatNode {
   key: ComponentValue
-  node: TreeOption
+  node: TreeNode
   depth: number
   index: number
   parentValue?: ComponentValue
@@ -30,7 +30,7 @@ export interface TreeFlatNode {
 }
 
 export interface TreeNodeMeta {
-  node: TreeOptions[number]
+  node: TreeData[number]
   children: TreeNodeMeta[]
   parentValue?: ComponentValue
   depth: number
@@ -63,16 +63,13 @@ export function resolveTreeFieldNames(
   }
 }
 
-export function createTreeIndex(
-  data: readonly TreeOption[],
-  fieldNames?: TreeFieldNames,
-): TreeIndex {
+export function createTreeIndex(data: readonly TreeNode[], fieldNames?: TreeFieldNames): TreeIndex {
   const fields = resolveTreeFieldNames(fieldNames)
   const list: TreeNodeMeta[] = []
   const byValue = new Map<ComponentValue, TreeNodeMeta>()
 
   function visit(
-    node: TreeOptions[number],
+    node: TreeData[number],
     parentValue: ComponentValue | undefined,
     depth: number,
   ): TreeNodeMeta {
@@ -101,22 +98,22 @@ export function createTreeIndex(
 }
 
 export function useTreeIndex(
-  data: MaybeRefOrGetter<readonly TreeOption[]>,
+  data: MaybeRefOrGetter<readonly TreeNode[]>,
   fieldNames: MaybeRefOrGetter<TreeFieldNames | undefined>,
 ): ComputedRef<TreeIndex> {
   return computed(() => createTreeIndex(toValue(data) ?? [], toValue(fieldNames)))
 }
 
 function graftNode(
-  node: TreeOption,
-  loaded: Map<ComponentValue, TreeOptions>,
+  node: TreeNode,
+  loaded: Map<ComponentValue, TreeData>,
   fields: ResolvedTreeFieldNames,
-): TreeOption {
+): TreeNode {
   const own = node[fields.children]
   const fromData = Array.isArray(own) && own.length > 0
   const value = node[fields.value]
-  const source: TreeOptions = fromData ? own : (loaded.get(value) ?? [])
-  const children: TreeOptions = []
+  const source: TreeData = fromData ? own : (loaded.get(value) ?? [])
+  const children: TreeData = []
   let changed = !fromData && loaded.has(value)
 
   for (const child of source) {
@@ -134,10 +131,10 @@ function graftNode(
 
 /** Children in `data` win over a cached request, and an untouched node keeps its identity. */
 export function graftLoadedChildren(
-  data: readonly TreeOption[],
-  loaded: Map<ComponentValue, TreeOptions>,
+  data: readonly TreeNode[],
+  loaded: Map<ComponentValue, TreeData>,
   fieldNames?: TreeFieldNames,
-): readonly TreeOption[] {
+): readonly TreeNode[] {
   if (loaded.size === 0) {
     return data
   }
@@ -158,7 +155,7 @@ export function graftLoadedChildren(
 }
 
 /** Only a non-empty array marks a parent: `children: []` is a leaf unless `isLeaf` says otherwise. */
-export function hasTreeChildren(node: TreeOption, fieldNames?: TreeFieldNames): boolean {
+export function hasTreeChildren(node: TreeNode, fieldNames?: TreeFieldNames): boolean {
   const children = node[resolveTreeFieldNames(fieldNames).children]
 
   return Array.isArray(children) && children.length > 0
@@ -169,7 +166,7 @@ export function hasTreeChildren(node: TreeOption, fieldNames?: TreeFieldNames): 
  * start now, so a node whose request resolved with nothing becomes a leaf.
  */
 export function isTreeLeaf(
-  node: TreeOption,
+  node: TreeNode,
   fieldNames: TreeFieldNames | undefined,
   loadable: boolean,
 ): boolean {
@@ -184,7 +181,7 @@ export function isTreeLeaf(
 }
 
 function defaultFilter(
-  node: TreeOptions[number],
+  node: TreeData[number],
   query: string,
   fields: ResolvedTreeFieldNames,
 ): boolean {
@@ -214,7 +211,7 @@ export function useTreeMatched(
     }
 
     const fields = resolveTreeFieldNames(toValue(fieldNames))
-    const match = toValue(filter) ?? ((node: TreeOption) => defaultFilter(node, needle, fields))
+    const match = toValue(filter) ?? ((node: TreeNode) => defaultFilter(node, needle, fields))
     const { list, byValue } = toValue(index)
 
     for (const meta of list) {
@@ -243,7 +240,7 @@ export interface UseTreeSearchOptions {
 
 export interface UseTreeSearchReturn {
   /** The forest the query last settled on, absent before the first answer. */
-  matches: ShallowRef<TreeOptions | undefined>
+  matches: ShallowRef<TreeData | undefined>
   remote: ComputedRef<boolean>
   /** Whether a request is in flight, the debounce window included. */
   pending: ShallowRef<boolean>
@@ -255,7 +252,7 @@ export interface UseTreeSearchReturn {
 }
 
 export function useTreeSearch(options: UseTreeSearchOptions): UseTreeSearchReturn {
-  const { matches, needle, remote, pending, error, retry } = useRemoteSearch<TreeOption>({
+  const { matches, needle, remote, pending, error, retry } = useRemoteSearch<TreeNode>({
     query: options.query,
     search: options.remoteFilter,
   })
@@ -597,15 +594,15 @@ export function isTreeDescendant(
 }
 
 interface Removal {
-  list: TreeOptions
-  node: TreeOption
+  list: TreeData
+  node: TreeNode
   parentValue?: ComponentValue
   index: number
 }
 
 /** Rebuilds only the path to the node, so untouched subtrees keep their identity. */
 function removeNode(
-  list: readonly TreeOption[],
+  list: readonly TreeNode[],
   fields: ResolvedTreeFieldNames,
   value: ComponentValue,
   parentValue?: ComponentValue,
@@ -644,16 +641,16 @@ function removeNode(
 }
 
 interface Insertion {
-  list: TreeOptions
+  list: TreeData
   parentValue?: ComponentValue
   index: number
 }
 
 function insertNode(
-  list: readonly TreeOption[],
+  list: readonly TreeNode[],
   fields: ResolvedTreeFieldNames,
   target: TreeDropTarget,
-  node: TreeOption,
+  node: TreeNode,
   parentValue?: ComponentValue,
 ): Insertion | undefined {
   const at = list.findIndex((item) => item[fields.value] === target.targetValue)
@@ -699,7 +696,7 @@ function insertNode(
 }
 
 export interface TreeMoveResult {
-  data: TreeOptions
+  data: TreeData
   detail: TreeMoveDetail
 }
 
@@ -708,7 +705,7 @@ export interface TreeMoveResult {
  * drops for free: it and its descendant are no longer in the tree to be found.
  */
 export function moveTreeNode(
-  data: readonly TreeOption[],
+  data: readonly TreeNode[],
   fieldNames: TreeFieldNames | undefined,
   value: ComponentValue,
   target: TreeDropTarget,

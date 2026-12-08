@@ -3,7 +3,7 @@ import type { ComponentOption, ComponentValue } from '../../types/shared/props'
 
 export type TabsChangeReason = Extract<ChangeReason, 'item-press'>
 
-export interface TabsOptions extends ComponentOption {
+export interface TabsOption extends ComponentOption {
   label?: ComponentOption['label']
 }
 
@@ -13,7 +13,7 @@ export interface TabsProps {
   keepAlive?: boolean
   modelValue?: ComponentValue
   defaultValue?: ComponentValue
-  options: TabsOptions[]
+  options: TabsOption[]
 }
 
 export interface TabsEmits {

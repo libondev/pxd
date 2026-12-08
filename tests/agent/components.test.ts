@@ -584,7 +584,7 @@ describe('agent components', () => {
     track(
       mount(TodoList, {
         props: {
-          options: [
+          data: [
             { id: 'a', content: 'Write' },
             { id: 'b', content: 'Ship' },
           ],

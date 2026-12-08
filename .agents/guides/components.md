@@ -93,6 +93,18 @@ Prop 名称回答的是「调用者在选择哪个问题」，不是组件内部
 - 其余概念用具体 prop，不要泛化成 `variant` / `mode`：尺寸 `size`、形状 `shape`、方向 `direction`、对齐 `align`、元素 `as`、状态 `state`。
 - 类型名用 `<Component><Axis>`：`ButtonVariant`、`TimelineMode`、`InputOtpMode`。
 
+### Collection props
+
+承载子项集合的 prop 只有两个名字：
+
+- `options`：扁平的选项集。元素用共享的 option 形状（`label` / `value` / `disabled`，可带 `description` / `icon`），代表用户可以选择、切换或导航的项，通常与 `modelValue` 配对（受控的轮播用 `index`）。元素类型叫 `XxxOption`，数组别名叫 `XxxOptions`。
+- `data`：组件自己的数据负载。元素是组件私有形状、递归结构或纯内容（记录、图片源、段落、帧字符、题目、待办行、头像），不构成选择集。元素类型用语义名（`XxxItem`、`XxxNode`、`XxxQuestion`），数组别名叫 `XxxData`。
+
+- 不要再用 `items` / `list` / `rows` / `nodes` 等名字承载子项集合。
+- 数据里可以再嵌选项：`QuestionnaireQuestion.options` 是正确写法。
+- 数组别名跟随 prop 名：`options` 用 `XxxOptions`，`data` 用 `XxxData`，不要出现 `data: XxxOptions` 这种错位。
+- 判断标准是「这些子项是不是用户可选的选项」，不是「组件内部把它叫什么」：头像、待办行、树节点是 `data`，下拉项、单选组、轮播幻灯片是 `options`。
+
 ## After creating a component
 
 1. 从 `src/components/index.ts` 导出

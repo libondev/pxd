@@ -1,4 +1,4 @@
-import type { TreeOption, TreeOptions } from '../../src/components/tree/types'
+import type { TreeNode, TreeData } from '../../src/components/tree/types'
 import type { ComponentValue } from '../../src/types/shared/props'
 import { describe, expect, it } from 'vite-plus/test'
 import {
@@ -45,7 +45,7 @@ describe('createTreeIndex', () => {
   })
 })
 
-const data: TreeOptions = [
+const data: TreeData = [
   {
     value: 'src',
     label: 'src',
@@ -57,15 +57,12 @@ const data: TreeOptions = [
   { value: 'docs', label: 'docs' },
 ]
 
-function loaded(entries: [ComponentValue, TreeOptions][]): Map<ComponentValue, TreeOptions> {
+function loaded(entries: [ComponentValue, TreeData][]): Map<ComponentValue, TreeData> {
   return new Map(entries)
 }
 
 describe('graftLoadedChildren', () => {
-  const tree: TreeOptions = [
-    { value: 'src', children: [{ value: 'components' }] },
-    { value: 'docs' },
-  ]
+  const tree: TreeData = [{ value: 'src', children: [{ value: 'components' }] }, { value: 'docs' }]
 
   it('should hand back the very same data while nothing was loaded', () => {
     expect(graftLoadedChildren(tree, loaded([]), {})).toBe(tree)
@@ -107,11 +104,11 @@ describe('graftLoadedChildren', () => {
   })
 })
 
-function keys(list: TreeOption[]): unknown[] {
+function keys(list: TreeNode[]): unknown[] {
   return list.map((node) => node.value)
 }
 
-function keysOf(node: TreeOption | undefined): unknown[] {
+function keysOf(node: TreeNode | undefined): unknown[] {
   return Array.isArray(node?.children) ? keys(node.children) : []
 }
 
@@ -205,7 +202,7 @@ describe('moveTreeNode', () => {
   })
 
   it('should respect the children field', () => {
-    const nested: TreeOptions = [{ value: 'a', items: [{ value: 'b' }] }, { value: 'c' }]
+    const nested: TreeData = [{ value: 'a', items: [{ value: 'b' }] }, { value: 'c' }]
 
     const result = moveTreeNode(nested, { children: 'items' }, 'c', {
       targetValue: 'b',

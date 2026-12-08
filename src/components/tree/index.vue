@@ -7,8 +7,8 @@ import type {
   TreeDropTarget,
   TreeEmits,
   TreeModelValue,
-  TreeOption,
-  TreeOptions,
+  TreeNode,
+  TreeData,
   TreeProps,
 } from './types'
 import { computed, shallowRef, useSlots, watch } from 'vue'
@@ -94,7 +94,7 @@ const containerRef = shallowRef<HTMLElement>()
 const internalSearchValue = shallowRef(props.defaultSearchValue ?? '')
 const searchValue = computed(() => props.searchValue ?? internalSearchValue.value)
 const internalExpandedKeys = shallowRef<ComponentValue[]>([...(props.defaultExpandedKeys ?? [])])
-const loadedChildren = shallowRef(new Map<ComponentValue, TreeOptions>())
+const loadedChildren = shallowRef(new Map<ComponentValue, TreeData>())
 const loadingKeys = shallowRef(new Set<ComponentValue>())
 const expandAllPending = shallowRef(false)
 
@@ -677,7 +677,7 @@ function canDrop(
 
   return meta.node[fields.value.disabled] !== true
 }
-function getData(value: ComponentValue): TreeOption | undefined {
+function getData(value: ComponentValue): TreeNode | undefined {
   return index.value.byValue.get(value)?.node
 }
 /** The caller owns `data`: a drop only proposes the next tree, and a no-op move is silent. */

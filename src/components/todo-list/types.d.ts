@@ -8,7 +8,7 @@ export type TodoListVariant = 'default' | 'simple'
 
 export type TodoListItemKey = string | number
 
-export interface TodoListOption {
+export interface TodoListItem {
   id?: TodoListItemKey
   content?: ComponentText
   description?: ComponentText
@@ -17,11 +17,11 @@ export interface TodoListOption {
 }
 
 export interface TodoListChangeDetail {
-  item: TodoListOption
+  item: TodoListItem
   index: number
   status: TodoListStatus
   prevStatus: TodoListStatus
-  options: TodoListOption[]
+  items: TodoListItem[]
 }
 
 export interface TodoListStats {
@@ -35,9 +35,9 @@ export interface TodoListStats {
 export interface TodoListProps {
   variant?: TodoListVariant
   size?: ComponentSize
-  options?: TodoListOption[]
-  modelValue?: TodoListOption[]
-  defaultValue?: TodoListOption[]
+  data?: TodoListItem[]
+  modelValue?: TodoListItem[]
+  defaultValue?: TodoListItem[]
   readonly?: boolean
   expand?: boolean
   heading?: ComponentText
@@ -46,5 +46,5 @@ export interface TodoListProps {
 
 export interface TodoListEmits {
   change: [TodoListChangeDetail, details: ChangeDetails<TodoListChangeReason>]
-  'update:model-value': [TodoListOption[]]
+  'update:model-value': [TodoListItem[]]
 }

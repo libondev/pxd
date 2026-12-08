@@ -3,8 +3,8 @@ import type { ComponentSize } from '../../types/shared/props'
 import type {
   TodoListChangeDetail,
   TodoListEmits,
+  TodoListItem,
   TodoListItemKey,
-  TodoListOption,
   TodoListProps,
   TodoListStats,
   TodoListStatus,
@@ -29,7 +29,7 @@ defineOptions({
 
 const props = withDefaults(defineProps<TodoListProps>(), {
   variant: 'default',
-  options: () => [],
+  data: () => [],
   readonly: false,
   expand: true,
 })
@@ -74,21 +74,22 @@ const NEXT_STATUS: Record<TodoListStatus, TodoListStatus> = {
   canceled: 'pending',
 }
 
-const innerValue = shallowRef<TodoListOption[] | undefined>(props.defaultValue)
+const innerValue = shallowRef<TodoListItem[] | undefined>(props.defaultValue)
 const contentRef = shallowRef<HTMLElement>()
 
-const currentOptions = computed(() => props.modelValue ?? innerValue.value ?? props.options)
+const currentItems = computed(() => props.modelValue ?? innerValue.value ?? props.data)
+
 const stats = computed<TodoListStats>(() => {
-  const options = currentOptions.value
+  const items = currentItems.value
   const result: TodoListStats = {
     pending: 0,
     inProgress: 0,
     completed: 0,
     canceled: 0,
-    total: options.length,
+    total: items.length,
   }
 
-  for (const item of options) {
+  for (const item of items) {
     const status = resolveStatus(item)
 
     if (status === 'in_progress') {
@@ -158,11 +159,11 @@ useAgentNode({
   },
 })
 
-function resolveStatus(item: TodoListOption): TodoListStatus {
+function resolveStatus(item: TodoListItem): TodoListStatus {
   return item.status ?? 'pending'
 }
 function commit(index: number, status: TodoListStatus) {
-  const prev = currentOptions.value[index]
+  const prev = currentItems.value[index]
 
   if (!prev) {
     return
@@ -174,20 +175,20 @@ function commit(index: number, status: TodoListStatus) {
     return
   }
 
-  const item: TodoListOption = { ...prev, status }
-  const options = currentOptions.value.map((option, i) => (i === index ? item : option))
+  const item: TodoListItem = { ...prev, status }
+  const items = currentItems.value.map((current, i) => (i === index ? item : current))
 
   if (props.modelValue === undefined) {
-    innerValue.value = options
+    innerValue.value = items
   }
 
-  const detail: TodoListChangeDetail = { item, index, status, prevStatus, options }
+  const detail: TodoListChangeDetail = { item, index, status, prevStatus, items }
 
   notify(detail, changeDetailsFor({ reason: 'item-press' }))
-  emits('update:model-value', options)
+  emits('update:model-value', items)
 }
 
-function onItemClick(index: number, item: TodoListOption) {
+function onItemClick(index: number, item: TodoListItem) {
   if (props.readonly || item.disabled) {
     return
   }
@@ -196,7 +197,7 @@ function onItemClick(index: number, item: TodoListOption) {
 }
 
 function resolveIndex(target: TodoListItemKey): number {
-  const byId = currentOptions.value.findIndex((item) => item.id === target)
+  const byId = currentItems.value.findIndex((item) => item.id === target)
 
   if (byId > -1) {
     return byId
@@ -212,7 +213,7 @@ function setStatus(target: TodoListItemKey, status: TodoListStatus) {
 
   const index = resolveIndex(target)
 
-  if (index < 0 || index >= currentOptions.value.length) {
+  if (index < 0 || index >= currentItems.value.length) {
     return
   }
 
@@ -236,10 +237,10 @@ function reset(target: TodoListItemKey) {
 }
 
 watch(
-  () => props.options,
-  (options) => {
+  () => props.data,
+  () => {
     if (props.modelValue === undefined) {
-      innerValue.value = options
+      innerValue.value = props.data
     }
   },
 )
@@ -315,15 +316,12 @@ defineExpose({
           'ms-1.5 mbs-1.5 border-l': variant === 'simple',
         }"
       >
-        <li
-          v-if="currentOptions.length === 0"
-          class="pxd-todo-list--empty text-foreground-secondary"
-        >
+        <li v-if="currentItems.length === 0" class="pxd-todo-list--empty text-foreground-secondary">
           <slot v-if="hasEmptySlot" name="empty" />
           <template v-else>{{ emptyText }}</template>
         </li>
 
-        <template v-for="(item, index) in currentOptions" :key="item.id ?? index">
+        <template v-for="(item, index) in currentItems" :key="item.id ?? index">
           <li
             v-if="hasItemSlot"
             class="pxd-todo-list--item gap-2 flex items-center"

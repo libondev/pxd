@@ -9,7 +9,7 @@ describe('avatar-group', () => {
     const wrapper = mount(AvatarGroup, {
       props: {
         maxCount: 1,
-        options: [{ src: avatarSrc }, { src: avatarSrc }],
+        data: [{ src: avatarSrc }, { src: avatarSrc }],
       },
     })
 
@@ -21,11 +21,11 @@ describe('avatar-group', () => {
     wrapper.unmount()
   })
 
-  it('should render all options when they fit within max', () => {
+  it('should render every avatar when they fit within max', () => {
     const wrapper = mount(AvatarGroup, {
       props: {
         maxCount: 3,
-        options: [
+        data: [
           { src: avatarSrc, alt: 'A' },
           { src: avatarSrc, alt: 'B' },
         ],
@@ -41,11 +41,11 @@ describe('avatar-group', () => {
     wrapper.unmount()
   })
 
-  it('should clamp options to max and show the overflow count', () => {
+  it('should clamp the avatars to max and show the overflow count', () => {
     const wrapper = mount(AvatarGroup, {
       props: {
         maxCount: 2,
-        options: [{ src: avatarSrc }, { src: avatarSrc }, { src: avatarSrc }, { src: avatarSrc }],
+        data: [{ src: avatarSrc }, { src: avatarSrc }, { src: avatarSrc }, { src: avatarSrc }],
       },
     })
 
@@ -59,7 +59,7 @@ describe('avatar-group', () => {
     const wrapper = mount(AvatarGroup, {
       props: {
         dimension: 40,
-        options: [{ src: avatarSrc }],
+        data: [{ src: avatarSrc }],
       },
     })
 
