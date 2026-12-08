@@ -1,4 +1,3 @@
-import gdsiResolver from '@gdsicon/vue/resolver'
 import { fromHighlighter } from '@shikijs/markdown-it/core'
 import slugify from '@sindresorhus/slugify'
 import tailwindcss from '@tailwindcss/vite'
@@ -59,7 +58,9 @@ export default defineConfig(({ mode }) => {
       rolldownOptions: {
         output: {
           chunkFileNames: (chunk) => {
-            const isIconSet = chunk.facadeModuleId?.replace(/\\/g, '/').includes('@gdsicon/vue')
+            const isIconSet = chunk.facadeModuleId
+              ?.replace(/\\/g, '/')
+              .includes('@tabler/icons-vue')
 
             return `${assetsDir}/${isIconSet ? 'icon-set' : '[name]'}-[hash].js`
           },
@@ -94,7 +95,7 @@ export default defineConfig(({ mode }) => {
         dts: './shims/components.d.ts',
         extensions: ['vue', 'md'],
         include: [/\.vue$/, /\.vue\?vue/, /\.vue\.[tj]sx?\?vue/, /\.md$/],
-        resolvers: [gdsiResolver({ prefix: 'Icon' }), pxdResolver()],
+        resolvers: [pxdResolver()],
       }),
       autoImport({
         dts: './shims/auto-imports.d.ts',
@@ -156,7 +157,7 @@ export default defineConfig(({ mode }) => {
     ssr: {
       // `pxd` ships source-level `.vue` files through the unbuild stub, and the icon
       // set is raw SFCs — both have to go through Vite instead of being externalized.
-      noExternal: ['pxd', '@gdsicon/vue', 'dayjs'],
+      noExternal: ['pxd', '@tabler/icons-vue', 'dayjs'],
     },
 
     ssgOptions: {
@@ -182,7 +183,7 @@ export default defineConfig(({ mode }) => {
       // Microlighter loads grammars with a template-literal dynamic import the dep optimizer cannot rewrite.
       exclude: ['microlighter'],
       include: [
-        '@gdsicon/vue',
+        '@tabler/icons-vue',
         '@vue/shared',
         'canvas-confetti',
         '@unhead/vue',

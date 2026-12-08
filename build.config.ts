@@ -4,7 +4,7 @@ export default defineBuildConfig({
   clean: true,
   declaration: true,
   failOnWarn: false,
-  externals: ['vue', '@gdsicon/vue'],
+  externals: ['vue', '@tabler/icons-vue'],
   entries: [
     {
       builder: 'mkdist',
