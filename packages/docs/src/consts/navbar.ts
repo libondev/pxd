@@ -54,7 +54,7 @@ export const asideMenus = [
       },
       {
         label: 'Icons',
-        path: '/guide/icons',
+        path: 'https://icones.js.org/collection/tabler',
       },
       {
         label: 'Agent',

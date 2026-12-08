@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import { isExternalLink } from 'pxd/utils/format'
+
 interface Props {
   menus: any
 }
@@ -24,7 +26,13 @@ function onLinkClick(event: MouseEvent) {
           </li>
 
           <li v-for="child of menu.children" :key="child.path" class="mbe-0.5">
-            <PLinkButton variant="ghost" :href="child.path" full-width @click="onLinkClick">
+            <PLinkButton
+              variant="ghost"
+              :href="child.path"
+              :target="isExternalLink(child.path) ? '_blank' : '_self'"
+              full-width
+              @click="onLinkClick"
+            >
               {{ child.label }}
             </PLinkButton>
           </li>
@@ -32,7 +40,13 @@ function onLinkClick(event: MouseEvent) {
       </template>
 
       <template v-else>
-        <PLinkButton variant="ghost" :href="menu.path" full-width @click="onLinkClick">
+        <PLinkButton
+          variant="ghost"
+          :href="menu.path"
+          :target="isExternalLink(menu.path) ? '_blank' : '_self'"
+          full-width
+          @click="onLinkClick"
+        >
           {{ menu.label }}
         </PLinkButton>
       </template>

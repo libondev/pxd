@@ -471,6 +471,10 @@
     "title": "Tour",
     "description": "Guide users through a product by highlighting a target element step by step."
   },
+  "/components/trace": {
+    "title": "Trace",
+    "description": "Show spans that share one time axis — network requests, an OpenTelemetry trace, the steps of a build — as rows you open and close."
+  },
   "/components/tree": {
     "title": "Tree",
     "description": "Tree view driven by the data prop, with expandable parents and single or cascading multiple selection."

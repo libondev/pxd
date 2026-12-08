@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import { useHead } from '@unhead/vue'
-import { humanize } from 'pxd/utils/format'
+import { humanize, isExternalLink } from 'pxd/utils/format'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { githubLink, siteUrl } from '@/consts/link'
@@ -48,7 +48,8 @@ const flattenedMenus = computed(() => {
     return menu
   })
 
-  return _menus
+  // A menu entry that leaves the site has no place in the reading order of the pages.
+  return _menus.filter((menu) => !isExternalLink(menu.path))
 })
 
 const paginationData = computed(() => {
