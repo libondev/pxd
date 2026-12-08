@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ExpandButtonEmits, ExpandButtonProps } from './types'
-import ChevronDownIcon from '@gdsicon/vue/chevron-down'
+import IconChevronDown from '@tabler/icons-vue/icons/IconChevronDown'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import PButton from '../button/index.vue'
@@ -49,8 +49,9 @@ function onToggleExpand() {
       @click="onToggleExpand"
     >
       <template #suffix>
-        <ChevronDownIcon
-          class="-ms-0.5 motion-safe:transition-transform"
+        <IconChevronDown
+          aria-hidden="true"
+          class="-ms-0.5 size-em motion-safe:transition-transform"
           :class="{ 'rotate-180': isExpanded }"
         />
       </template>

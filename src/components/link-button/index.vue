@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { LinkButtonEmits, LinkButtonProps } from './types'
-import ExternalIcon from '@gdsicon/vue/external'
+import IconExternalLink from '@tabler/icons-vue/icons/IconExternalLink'
 import { computed, getCurrentInstance, useAttrs } from 'vue'
 import { isExternalLink } from '../../utils/format.js'
 import PButton from '../button/index.vue'
@@ -58,7 +58,11 @@ function onLinkClick(event: MouseEvent) {
     </template>
 
     <template v-if="$slots.suffix || externalIcon" #suffix>
-      <ExternalIcon v-if="externalIcon" class="text-xs scale-y-90 opacity-50" />
+      <IconExternalLink
+        aria-hidden="true"
+        v-if="externalIcon"
+        class="text-xs size-em scale-y-90 opacity-50"
+      />
       <slot name="suffix" />
     </template>
   </PButton>

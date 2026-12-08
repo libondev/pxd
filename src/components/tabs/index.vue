@@ -2,7 +2,7 @@
 import type { ListKeyboardMap } from '../../composables/_internal/use-list-keyboard-controller'
 import type { ComponentValue } from '../../types/shared/props'
 import type { TabsEmits, TabsProps, TabsOption } from './types'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useSlots, watch } from 'vue'
 import { optionItems } from '../../agent/items.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
@@ -385,7 +385,7 @@ onBeforeUnmount(() => {
         :aria-label="configProvider.locale.tabs.scrollPrev"
         @click="scrollTabs('prev')"
       >
-        <ChevronRightIcon
+        <IconChevronRight
           class="size-em"
           :class="isVertical ? '-rotate-90' : 'rotate-180'"
           aria-hidden="true"
@@ -442,7 +442,7 @@ onBeforeUnmount(() => {
         :aria-label="configProvider.locale.tabs.scrollNext"
         @click="scrollTabs('next')"
       >
-        <ChevronRightIcon
+        <IconChevronRight
           class="size-em"
           :class="isVertical ? 'rotate-90' : ''"
           aria-hidden="true"

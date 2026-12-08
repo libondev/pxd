@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { FormErrorProps } from './types'
-import ExternalIcon from '@gdsicon/vue/external'
-import StopIcon from '@gdsicon/vue/stop'
+import IconExternalLink from '@tabler/icons-vue/icons/IconExternalLink'
+import IconInfoOctagon from '@tabler/icons-vue/icons/IconInfoOctagon'
 import { computed } from 'vue'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { SIZE_TEXT_CLASS } from '../../constants/size.js'
@@ -53,7 +53,7 @@ const { attrs, classes } = useTailwindVariant(
 
 <template>
   <div data-form-error :class="classes" :data-variant="variant" v-bind="attrs">
-    <StopIcon class="me-2 mbs-(--mt) size-em shrink-0" />
+    <IconInfoOctagon aria-hidden="true" class="me-2 mbs-(--mt) size-em shrink-0" />
 
     <div class="flex-1 shrink-0">
       <b v-if="resolvedLabel" class="font-medium whitespace-nowrap">{{ resolvedLabel }}:</b>
@@ -69,7 +69,7 @@ const { attrs, classes } = useTailwindVariant(
           >
             {{ error.action }}
 
-            <ExternalIcon v-if="isExternal" class="text-sm" />
+            <IconExternalLink aria-hidden="true" v-if="isExternal" class="text-sm size-em" />
           </a>
         </span>
       </slot>

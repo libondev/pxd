@@ -6,14 +6,14 @@ import type {
   ImagePreviewProps,
   ImagePreviewStatus,
 } from './types'
-import ChevronLeftIcon from '@gdsicon/vue/chevron-left'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
-import CrossIcon from '@gdsicon/vue/cross'
-import DownloadIcon from '@gdsicon/vue/download'
-import MagnifyingGlassMinusIcon from '@gdsicon/vue/magnifying-glass-minus'
-import MagnifyingGlassPlusIcon from '@gdsicon/vue/magnifying-glass-plus'
-import RefreshCounterClockwiseIcon from '@gdsicon/vue/refresh-counter-clockwise'
-import RotateClockwiseIcon from '@gdsicon/vue/rotate-clockwise'
+import IconChevronLeft from '@tabler/icons-vue/icons/IconChevronLeft'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
+import IconDownload from '@tabler/icons-vue/icons/IconDownload'
+import IconRefresh from '@tabler/icons-vue/icons/IconRefresh'
+import IconRotateClockwise from '@tabler/icons-vue/icons/IconRotateClockwise'
+import IconX from '@tabler/icons-vue/icons/IconX'
+import IconZoomIn from '@tabler/icons-vue/icons/IconZoomIn'
+import IconZoomOut from '@tabler/icons-vue/icons/IconZoomOut'
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useDialogLayer } from '../../composables/_internal/use-dialog-layer.js'
@@ -495,7 +495,7 @@ defineExpose({
             :class="ARROW_CLASS"
             @click="switchBy(-1)"
           >
-            <ChevronLeftIcon class="size-5" />
+            <IconChevronLeft aria-hidden="true" class="size-5" />
           </button>
 
           <button
@@ -506,14 +506,14 @@ defineExpose({
             :class="ARROW_CLASS"
             @click="switchBy(1)"
           >
-            <ChevronRightIcon class="size-5" />
+            <IconChevronRight aria-hidden="true" class="size-5" />
           </button>
 
           <div
             class="bottom-4 p-1 gap-0.5 backdrop-blur-sm absolute left-1/2 flex -translate-x-1/2 items-center rounded-lg bg-gray-alpha-700"
           >
             <button type="button" aria-label="Zoom out" :class="CONTROL_CLASS" @click="zoomOut">
-              <MagnifyingGlassMinusIcon class="size-em" />
+              <IconZoomOut class="size-em" aria-hidden="true" />
             </button>
 
             <span data-image-preview-zoom class="min-w-12 text-sm text-center tabular-nums">
@@ -521,7 +521,7 @@ defineExpose({
             </span>
 
             <button type="button" aria-label="Zoom in" :class="CONTROL_CLASS" @click="zoomIn">
-              <MagnifyingGlassPlusIcon class="size-em" />
+              <IconZoomIn class="size-em" aria-hidden="true" />
             </button>
 
             <span
@@ -534,15 +534,15 @@ defineExpose({
             </span>
 
             <button type="button" aria-label="Rotate" :class="CONTROL_CLASS" @click="rotate">
-              <RotateClockwiseIcon class="size-em" />
+              <IconRotateClockwise class="size-em" aria-hidden="true" />
             </button>
 
             <button type="button" aria-label="Reset" :class="CONTROL_CLASS" @click="reset">
-              <RefreshCounterClockwiseIcon class="size-em" />
+              <IconRefresh class="size-em" aria-hidden="true" />
             </button>
 
             <button type="button" aria-label="Download" :class="CONTROL_CLASS" @click="download">
-              <DownloadIcon class="size-em" />
+              <IconDownload class="size-em" aria-hidden="true" />
             </button>
 
             <button
@@ -551,7 +551,7 @@ defineExpose({
               :class="CONTROL_CLASS"
               @click="close"
             >
-              <CrossIcon class="size-em" />
+              <IconX class="size-em" aria-hidden="true" />
             </button>
           </div>
         </div>

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { BackTopProps, BackTopEmits } from './types'
-import ArrowUpIcon from '@gdsicon/vue/arrow-up'
+import IconArrowUp from '@tabler/icons-vue/icons/IconArrowUp'
 import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { useMotionReduced } from '../../composables/use-motion-reduce.js'
@@ -197,7 +197,11 @@ onBeforeUnmount(() => {
       >
         <slot>
           <PButton :size="size" shape="rounded" icon-only>
-            <ArrowUpIcon :class="{ 'rotate-180': scrollTarget === 'bottom' }" />
+            <IconArrowUp
+              class="size-em"
+              aria-hidden="true"
+              :class="{ 'rotate-180': scrollTarget === 'bottom' }"
+            />
           </PButton>
         </slot>
       </div>

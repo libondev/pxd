@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { StepsOption, StepsStatus } from '../steps/types'
-import CheckIcon from '@gdsicon/vue/check'
-import CrossIcon from '@gdsicon/vue/cross'
+import IconCheck from '@tabler/icons-vue/icons/IconCheck'
+import IconX from '@tabler/icons-vue/icons/IconX'
 import { computed } from 'vue'
 
 defineOptions({
@@ -44,12 +44,12 @@ function onClick() {
         class="pxd-steps-item--indicator font-medium inline-flex size-(--steps-indicator-size) items-center justify-center rounded-full border border-border bg-background-100 text-(length:--steps-indicator-font-size) text-foreground-secondary data-[status=error]:border-red-800 data-[status=error]:bg-red-800 data-[status=error]:text-gray-100 data-[status=finish]:border-gray-300 data-[status=finish]:bg-gray-100 data-[status=process]:border-primary data-[status=process]:bg-primary data-[status=process]:text-primary-foreground motion-safe:transition-colors dark:data-[status=error]:text-gray-1000"
         :data-status="status"
       >
-        <CheckIcon
+        <IconCheck
           v-if="status === 'finish'"
           class="pxd-steps-item--icon size-(--steps-icon-size)"
           aria-hidden="true"
         />
-        <CrossIcon
+        <IconX
           v-else-if="status === 'error'"
           class="pxd-steps-item--icon size-(--steps-icon-size)"
           aria-hidden="true"

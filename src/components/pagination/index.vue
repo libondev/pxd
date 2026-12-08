@@ -2,7 +2,7 @@
 import type { ComponentSize } from '../../types/shared/props'
 import type { ListModelValue, ListOptions } from '../list/types'
 import type { PaginationEmits, PaginationProps } from './types'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import { computed, ref, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { BASIC_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
@@ -180,7 +180,7 @@ watch(pageCount, () => {
       :aria-label="configProvider.locale.pagination.prev"
       @click="setPage(currentPage - 1)"
     >
-      <ChevronRightIcon class="size-em rotate-180" aria-hidden="true" />
+      <IconChevronRight class="size-em rotate-180" aria-hidden="true" />
     </button>
 
     <template v-for="item in pageItems" :key="item">
@@ -248,7 +248,7 @@ watch(pageCount, () => {
       :aria-label="configProvider.locale.pagination.next"
       @click="setPage(currentPage + 1)"
     >
-      <ChevronRightIcon class="size-em" aria-hidden="true" />
+      <IconChevronRight class="size-em" aria-hidden="true" />
     </button>
   </nav>
 </template>

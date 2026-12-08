@@ -2,7 +2,7 @@
 import type { ComponentClass } from '../../types/shared/props'
 import type { TraceCellScope, TraceColumn, TraceRowScope, TraceSpan } from '../trace/types'
 import type { Slot } from 'vue'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import { computed } from 'vue'
 import { PSlotRender } from './slot-render.js'
 
@@ -106,7 +106,8 @@ const cellId = (at: number) => `${props.id}-cell-${at}`
           @click="emits('toggle', $event)"
           @pointerdown.stop
         >
-          <ChevronRightIcon
+          <IconChevronRight
+            aria-hidden="true"
             class="size-3 motion-safe:transition-transform"
             :class="{ 'rotate-90': expanded }"
           />

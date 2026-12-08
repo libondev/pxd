@@ -4,8 +4,8 @@ import type { ListModelValue, ListOption } from '../list/types'
 import type { SelectChangeReason, SelectEmits, SelectProps } from './types'
 import type { ClassValue } from 'cn'
 import type { ComponentPublicInstance } from 'vue'
-import ChevronDownIcon from '@gdsicon/vue/chevron-down'
-import CrossIcon from '@gdsicon/vue/cross'
+import IconChevronDown from '@tabler/icons-vue/icons/IconChevronDown'
+import IconX from '@tabler/icons-vue/icons/IconX'
 import { cn } from 'cn'
 import { computed, nextTick, shallowRef, useAttrs, watch } from 'vue'
 import { optionItems } from '../../agent/items.js'
@@ -400,9 +400,10 @@ defineExpose({
 
         <template #suffix>
           <slot name="suffix">
-            <ChevronDownIcon
+            <IconChevronDown
+              aria-hidden="true"
               v-if="suffixIcon && !showClear"
-              class="text-foreground-secondary motion-safe:transition-transform"
+              class="size-em text-foreground-secondary motion-safe:transition-transform"
               :class="{ 'rotate-180': popoverVisible }"
             />
           </slot>
@@ -480,7 +481,7 @@ defineExpose({
       @click.stop.prevent="clear"
       @pointerdown.prevent
     >
-      <CrossIcon class="size-3" />
+      <IconX aria-hidden="true" class="size-3" />
     </button>
   </div>
 </template>

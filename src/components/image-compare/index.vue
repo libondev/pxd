@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import ArrowLeftRightIcon from '@gdsicon/vue/arrow-left-right'
+import IconArrowsLeftRight from '@tabler/icons-vue/icons/IconArrowsLeftRight'
 import { onBeforeUnmount, shallowRef } from 'vue'
 import { getRelativePosition } from '../../utils/_internal/slider.js'
 import { cachedOn, off, once, throttleByRaf } from '../../utils/event.js'
@@ -233,7 +233,7 @@ onBeforeUnmount(stopDragging)
         aria-hidden="true"
         class="pxd-image-compare--knob size-9 absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-gray-alpha-300 bg-background-100 text-foreground shadow-medium group-hover:scale-105 group-data-[dragging=true]:scale-90 motion-safe:transition-appearance"
       >
-        <ArrowLeftRightIcon class="size-4" />
+        <IconArrowsLeftRight aria-hidden="true" class="size-4" />
       </span>
     </div>
   </div>

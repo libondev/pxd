@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { CarouselChangeReason, CarouselEmits, CarouselMove, CarouselProps } from './types'
 import type { CSSProperties } from 'vue'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import { computed, nextTick, onBeforeUnmount, shallowRef, useSlots, watch } from 'vue'
 import { optionItems } from '../../agent/items.js'
 import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
@@ -484,7 +484,7 @@ onBeforeUnmount(stop)
         class="pxd-carousel--prev-btn p-1.5 pointer-events-auto cursor-pointer appearance-none rounded-md bg-gray-alpha-100 font-inherit text-foreground-secondary self-focus-ring outline-none enabled:hover:bg-background-hover enabled:active:bg-background-active disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-colors"
         @click="prev()"
       >
-        <ChevronRightIcon class="rotate-180" />
+        <IconChevronRight aria-hidden="true" class="size-em rotate-180" />
       </button>
 
       <button
@@ -494,7 +494,7 @@ onBeforeUnmount(stop)
         class="pxd-carousel--next-btn p-1.5 pointer-events-auto cursor-pointer appearance-none rounded-md bg-gray-alpha-100 font-inherit text-foreground-secondary self-focus-ring outline-none enabled:hover:bg-background-hover enabled:active:bg-background-active disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-colors"
         @click="next()"
       >
-        <ChevronRightIcon />
+        <IconChevronRight class="size-em" aria-hidden="true" />
       </button>
     </div>
   </div>

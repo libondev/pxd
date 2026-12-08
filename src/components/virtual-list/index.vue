@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { VirtualListProps, VirtualListEmits } from './types'
-import LoaderCircleIcon from '@gdsicon/vue/loader-circle'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import { computed, shallowRef } from 'vue'
 import { ITEM_LIMIT } from '../../agent/items.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
@@ -140,7 +140,7 @@ defineExpose({
       <slot v-else name="message">
         <span v-if="status === 'finished'">{{ finishedText }}</span>
         <template v-else-if="status === 'loading'">
-          <LoaderCircleIcon class="me-1.5 motion-safe:animate-spin" />
+          <IconLoader aria-hidden="true" class="me-1.5 motion-safe:animate-spin size-em" />
           <span>{{ loadingText }}</span>
         </template>
       </slot>

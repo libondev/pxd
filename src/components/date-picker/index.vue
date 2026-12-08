@@ -9,7 +9,7 @@ import type {
   DatePickerProps,
   DatePickerValue,
 } from './types'
-import CalendarIcon from '@gdsicon/vue/calendar'
+import IconCalendar from '@tabler/icons-vue/icons/IconCalendar'
 import { computed, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFieldAttrs } from '../../composables/_internal/use-field-attrs.js'
@@ -475,7 +475,7 @@ watch([() => props.modelValue, () => props.mode], ([value]) => updateDayjsState(
     >
       <template #suffix>
         <slot name="suffix">
-          <CalendarIcon v-if="suffixIcon" class="me-(--input-ip)" />
+          <IconCalendar aria-hidden="true" v-if="suffixIcon" class="me-(--input-ip) size-em" />
         </slot>
       </template>
     </PInput>

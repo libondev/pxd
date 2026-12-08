@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import type { AlertProps } from './types'
-import CheckCircleIcon from '@gdsicon/vue/check-circle'
-import InformationIcon from '@gdsicon/vue/information'
-import StopIcon from '@gdsicon/vue/stop'
-import WarningIcon from '@gdsicon/vue/warning'
+import IconAlertTriangle from '@tabler/icons-vue/icons/IconAlertTriangle'
+import IconCircleCheck from '@tabler/icons-vue/icons/IconCircleCheck'
+import IconInfoCircle from '@tabler/icons-vue/icons/IconInfoCircle'
+import IconInfoOctagon from '@tabler/icons-vue/icons/IconInfoOctagon'
 import { computed, h } from 'vue'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -19,14 +19,14 @@ const props = withDefaults(defineProps<AlertProps>(), {
 })
 
 const VARIANTS_ICON = {
-  success: CheckCircleIcon,
-  error: StopIcon,
-  warning: WarningIcon,
-  default: InformationIcon,
-  primary: InformationIcon,
-  violet: InformationIcon,
-  cyan: InformationIcon,
-  ghost: InformationIcon,
+  success: IconCircleCheck,
+  error: IconInfoOctagon,
+  warning: IconAlertTriangle,
+  default: IconInfoCircle,
+  primary: IconInfoCircle,
+  violet: IconInfoCircle,
+  cyan: IconInfoCircle,
+  ghost: IconInfoCircle,
 } as const
 
 const computedLabel = computed(() => {

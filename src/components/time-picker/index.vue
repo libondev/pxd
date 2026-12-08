@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { ChangeAt } from '../../types/shared/change'
 import type { TimePickerChangeReason, TimePickerEmits, TimePickerProps } from './types'
-import ClockIcon from '@gdsicon/vue/clock'
+import IconClock from '@tabler/icons-vue/icons/IconClock'
 import { onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFieldAttrs } from '../../composables/_internal/use-field-attrs.js'
@@ -308,7 +308,7 @@ onBeforeUnmount(() => {
     >
       <template #suffix>
         <slot name="suffix">
-          <ClockIcon v-if="suffixIcon" class="me-(--input-ip)" />
+          <IconClock aria-hidden="true" v-if="suffixIcon" class="me-(--input-ip) size-em" />
         </slot>
       </template>
     </PInput>

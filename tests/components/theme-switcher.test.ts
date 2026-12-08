@@ -1,6 +1,6 @@
-import DeviceAlternateIcon from '@gdsicon/vue/device-alternate'
-import MoonIcon from '@gdsicon/vue/moon'
-import SunIcon from '@gdsicon/vue/sun'
+import IconDevices from '@tabler/icons-vue/icons/IconDevices'
+import IconMoon from '@tabler/icons-vue/icons/IconMoon'
+import IconSun from '@tabler/icons-vue/icons/IconSun'
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import ThemeSwitcher from '../../src/components/theme-switcher/index.vue'
@@ -46,7 +46,7 @@ describe('theme-switcher', () => {
   it('should show the device icon in auto mode', () => {
     const wrapper = mount(ThemeSwitcher)
 
-    expect(wrapper.findComponent(DeviceAlternateIcon).exists()).toBe(true)
+    expect(wrapper.findComponent(IconDevices).exists()).toBe(true)
 
     wrapper.unmount()
   })
@@ -55,7 +55,7 @@ describe('theme-switcher', () => {
     localStorage.setItem('fe.system.color-scheme', 'inverted')
     const wrapper = mount(ThemeSwitcher)
 
-    expect(wrapper.findComponent(MoonIcon).exists()).toBe(true)
+    expect(wrapper.findComponent(IconMoon).exists()).toBe(true)
 
     wrapper.unmount()
   })
@@ -65,7 +65,7 @@ describe('theme-switcher', () => {
     localStorage.setItem('fe.system.color-scheme', 'inverted')
     const wrapper = mount(ThemeSwitcher)
 
-    expect(wrapper.findComponent(SunIcon).exists()).toBe(true)
+    expect(wrapper.findComponent(IconSun).exists()).toBe(true)
 
     wrapper.unmount()
   })

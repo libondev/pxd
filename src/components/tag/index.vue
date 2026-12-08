@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { TagEmits, TagProps } from './types'
-import CrossIcon from '@gdsicon/vue/cross'
+import IconX from '@tabler/icons-vue/icons/IconX'
 import { computed } from 'vue'
 import {
   createTailwindVariant,
@@ -151,7 +151,7 @@ function onClose(ev: Event) {
       :class="suffixClasses"
       @click.stop="onClose"
     >
-      <CrossIcon />
+      <IconX class="size-em" aria-hidden="true" />
     </button>
   </Component>
 </template>

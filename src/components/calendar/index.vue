@@ -10,9 +10,9 @@ import type {
   CalendarProps,
   CalendarValue,
 } from './types'
-import ChevronDoubleLeftIcon from '@gdsicon/vue/chevron-double-left'
-import ChevronDoubleRightIcon from '@gdsicon/vue/chevron-double-right'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
+import IconChevronsLeft from '@tabler/icons-vue/icons/IconChevronsLeft'
+import IconChevronsRight from '@tabler/icons-vue/icons/IconChevronsRight'
 import { computed, nextTick, shallowRef, watch } from 'vue'
 import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
@@ -642,7 +642,7 @@ watch(
         :disabled="!canGoPrevious(12)"
         @click="changeYear(-1)"
       >
-        <ChevronDoubleLeftIcon class="size-em" aria-hidden="true" />
+        <IconChevronsLeft class="size-em" aria-hidden="true" />
       </PButton>
       <PButton
         icon-only
@@ -653,7 +653,7 @@ watch(
         :disabled="!canGoPrevious(monthStep)"
         @click="changeMonth(-1)"
       >
-        <ChevronRightIcon class="size-em rotate-180" aria-hidden="true" />
+        <IconChevronRight class="size-em rotate-180" aria-hidden="true" />
       </PButton>
 
       <PButton
@@ -672,7 +672,7 @@ watch(
         :disabled="!canGoNext(monthStep)"
         @click="changeMonth(1)"
       >
-        <ChevronRightIcon class="size-em" aria-hidden="true" />
+        <IconChevronRight class="size-em" aria-hidden="true" />
       </PButton>
       <PButton
         icon-only
@@ -683,7 +683,7 @@ watch(
         :disabled="!canGoNext(12)"
         @click="changeYear(1)"
       >
-        <ChevronDoubleRightIcon class="size-em" aria-hidden="true" />
+        <IconChevronsRight class="size-em" aria-hidden="true" />
       </PButton>
     </div>
 

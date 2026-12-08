@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { CollapseEmits, CollapseProps } from './types'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import { onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
@@ -101,7 +101,8 @@ onBeforeUnmount(() => {
         </slot>
       </h3>
 
-      <ChevronRightIcon
+      <IconChevronRight
+        aria-hidden="true"
         class="size-em shrink-0 motion-safe:transition-transform"
         :class="{ 'rotate-90': isOpen }"
       />

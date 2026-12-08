@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import type { ComponentClass, ComponentText, ComponentValue } from '../../types/shared/props'
 import type { TreeDropPosition, TreeHighlightPart, TreeNode } from '../tree/types'
-import CheckIcon from '@gdsicon/vue/check'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
-import LoaderCircleIcon from '@gdsicon/vue/loader-circle'
-import MinusIcon from '@gdsicon/vue/minus'
+import IconCheck from '@tabler/icons-vue/icons/IconCheck'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
+import IconMinus from '@tabler/icons-vue/icons/IconMinus'
 import { computed } from 'vue'
 
 defineOptions({
@@ -171,8 +171,9 @@ function onSwitcherClick(event: MouseEvent): void {
         :loading="loading"
         :expanded="expanded"
       >
-        <LoaderCircleIcon v-if="loading" class="size-3 motion-safe:animate-spin" />
-        <ChevronRightIcon
+        <IconLoader aria-hidden="true" v-if="loading" class="size-3 motion-safe:animate-spin" />
+        <IconChevronRight
+          aria-hidden="true"
           v-else
           class="size-3 motion-safe:transition-transform"
           :class="{ 'rotate-90': expanded }"
@@ -189,8 +190,8 @@ function onSwitcherClick(event: MouseEvent): void {
       :class="checkboxClass"
       @click.stop="emits('check', value, $event)"
     >
-      <CheckIcon v-if="checked" class="size-3" />
-      <MinusIcon v-else-if="indeterminate" class="size-3" />
+      <IconCheck aria-hidden="true" v-if="checked" class="size-3" />
+      <IconMinus aria-hidden="true" v-else-if="indeterminate" class="size-3" />
       <span v-else class="size-3" />
     </span>
 

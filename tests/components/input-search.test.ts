@@ -7,8 +7,7 @@ describe('input-search', () => {
     const wrapper = mount(InputSearch)
 
     expect(wrapper.find('.pxd-input--prefix svg').exists()).toBe(true)
-    expect(wrapper.find('.pxd-input--prefix svg path').exists()).toBe(true)
-    expect(wrapper.find('.pxd-input--prefix svg').attributes('viewBox')).toBe('0 0 16 16')
+    expect(wrapper.find('.pxd-input--prefix svg').attributes('aria-hidden')).toBe('true')
 
     wrapper.unmount()
   })
@@ -33,7 +32,7 @@ describe('input-search', () => {
     })
 
     expect(loadingWrapper.find('.pxd-input--prefix').text()).toBe('')
-    expect(loadingWrapper.find('.pxd-input--prefix svg g').exists()).toBe(true)
+    expect(loadingWrapper.find('.pxd-input--prefix svg').exists()).toBe(true)
 
     loadingWrapper.unmount()
   })

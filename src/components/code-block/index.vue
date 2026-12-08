@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { CodeBlockEmits, CodeBlockProps } from './types'
-import ChevronDownIcon from '@gdsicon/vue/chevron-down'
-import FileIcon from '@gdsicon/vue/file'
+import IconChevronDown from '@tabler/icons-vue/icons/IconChevronDown'
+import IconFile from '@tabler/icons-vue/icons/IconFile'
 import { computed, onMounted, onUnmounted, shallowRef, useSlots, watch } from 'vue'
 import {
   MAX_HIGHLIGHT_LENGTH,
@@ -279,7 +279,7 @@ onUnmounted(() => {
       class="pxd-code-block--header gap-2 ps-3 pe-0.75 h-9 flex items-center rounded-t-lg border bg-background-200"
     >
       <slot name="header">
-        <FileIcon class="size-em shrink-0 text-gray-900" aria-hidden="true" />
+        <IconFile class="size-em shrink-0 text-gray-900" aria-hidden="true" />
         <span class="min-w-0 text-xs truncate text-gray-900">{{ heading }}</span>
       </slot>
 
@@ -295,7 +295,7 @@ onUnmounted(() => {
             class="px-2 gap-1 text-xs flex h-full cursor-pointer items-center rounded-md bg-background-200 whitespace-nowrap text-gray-900 group-hover/select:bg-gray-200 has-focus-visible:self-focus-ring motion-safe:transition-colors"
           >
             <span class="truncate">{{ activeSwitcherLabel }}</span>
-            <ChevronDownIcon class="size-3 shrink-0" />
+            <IconChevronDown aria-hidden="true" class="size-3 shrink-0" />
           </div>
 
           <select

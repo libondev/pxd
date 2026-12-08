@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { HintEmits, HintProps, HintStatus } from './types'
-import CrossIcon from '@gdsicon/vue/cross'
+import IconX from '@tabler/icons-vue/icons/IconX'
 import { computed, onBeforeUnmount, shallowRef, watch, watchEffect } from 'vue'
 import { TOOLTIP_CONTENT_CLASS, TOOLTIP_VARIANTS } from '../../constants/tooltip-variants.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -231,7 +231,7 @@ onBeforeUnmount(() => {
           :aria-label="configProvider.locale.feedback.close"
           @click="handleClose"
         >
-          <CrossIcon class="size-3" />
+          <IconX aria-hidden="true" class="size-3" />
         </button>
 
         <div

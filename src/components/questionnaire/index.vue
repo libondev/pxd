@@ -9,9 +9,9 @@ import type {
   QuestionnaireStatus,
   QuestionnaireQuestion,
 } from './types'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
-import CrossIcon from '@gdsicon/vue/cross'
-import QuestionIcon from '@gdsicon/vue/question'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
+import IconHelpCircle from '@tabler/icons-vue/icons/IconHelpCircle'
+import IconX from '@tabler/icons-vue/icons/IconX'
 import { computed, shallowReactive, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
@@ -455,9 +455,12 @@ watch(
           :class="[SIZE_CLASSES[computedSize].header, { 'border-b': detailsOpen }]"
           @click.prevent="onToggleClick"
         >
-          <QuestionIcon class="font-medium -mbs-0.5 size-em shrink-0" />
+          <IconHelpCircle aria-hidden="true" class="font-medium -mbs-0.5 size-em shrink-0" />
 
-          <span class="pxd-questionnaire--question min-w-0 font-medium flex-1" :title="currentQuestion.question">
+          <span
+            class="pxd-questionnaire--question min-w-0 font-medium flex-1"
+            :title="currentQuestion.question"
+          >
             {{ currentQuestion.question }}
           </span>
 
@@ -469,7 +472,7 @@ watch(
             :aria-label="configProvider.locale.questionnaire.skipAll"
             @click.prevent.stop="skipAllQuestions"
           >
-            <CrossIcon aria-hidden="true" />
+            <IconX class="size-em" aria-hidden="true" />
           </PButton>
 
           <PButton
@@ -481,9 +484,9 @@ watch(
             :aria-expanded="isOpen"
             @click.prevent.stop="onToggleClick"
           >
-            <ChevronRightIcon
+            <IconChevronRight
               aria-hidden="true"
-              class="motion-safe:transition-transform"
+              class="size-em motion-safe:transition-transform"
               :class="{ 'rotate-90': isOpen }"
             />
           </PButton>
@@ -540,7 +543,7 @@ watch(
                   :aria-disabled="!currentIndex"
                   @click="toggleCurrentIndex(-1)"
                 >
-                  <ChevronRightIcon class="rotate-180" aria-hidden="true" />
+                  <IconChevronRight class="size-em rotate-180" aria-hidden="true" />
                 </PButton>
 
                 <PButton
@@ -555,7 +558,7 @@ watch(
                   :aria-disabled="currentIndex >= data.length - 1"
                   @click="toggleCurrentIndex(1)"
                 >
-                  <ChevronRightIcon aria-hidden="true" />
+                  <IconChevronRight class="size-em" aria-hidden="true" />
                 </PButton>
 
                 <span class="ms-2 text-xs text-foreground-secondary tabular-nums select-none">

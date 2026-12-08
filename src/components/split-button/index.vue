@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { SplitButtonProps, SplitButtonEmits } from './types'
-import ChevronDownIcon from '@gdsicon/vue/chevron-down'
+import IconChevronDown from '@tabler/icons-vue/icons/IconChevronDown'
 import { computed } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
@@ -71,7 +71,7 @@ function onModelUpdate(value: SplitButtonProps['modelValue']) {
       data-split-button-trigger
     >
       <slot name="icon">
-        <ChevronDownIcon />
+        <IconChevronDown class="size-em" aria-hidden="true" />
       </slot>
     </PButton>
 

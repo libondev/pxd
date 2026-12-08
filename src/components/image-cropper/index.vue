@@ -11,11 +11,11 @@ import type {
   ImageCropperNaturalSize,
   ImageCropperProps,
 } from './types'
-import ArrowLeftRightIcon from '@gdsicon/vue/arrow-left-right'
-import ArrowUpDownIcon from '@gdsicon/vue/arrow-up-down'
-import MagnifyingGlassMinusIcon from '@gdsicon/vue/magnifying-glass-minus'
-import MagnifyingGlassPlusIcon from '@gdsicon/vue/magnifying-glass-plus'
-import RotateClockwiseIcon from '@gdsicon/vue/rotate-clockwise'
+import IconArrowsLeftRight from '@tabler/icons-vue/icons/IconArrowsLeftRight'
+import IconArrowsUpDown from '@tabler/icons-vue/icons/IconArrowsUpDown'
+import IconRotateClockwise from '@tabler/icons-vue/icons/IconRotateClockwise'
+import IconZoomIn from '@tabler/icons-vue/icons/IconZoomIn'
+import IconZoomOut from '@tabler/icons-vue/icons/IconZoomOut'
 import {
   computed,
   getCurrentInstance,
@@ -1420,7 +1420,7 @@ defineExpose({
         :disabled="isInert"
         @click="onRotatePress($event)"
       >
-        <RotateClockwiseIcon class="size-4" />
+        <IconRotateClockwise aria-hidden="true" class="size-4" />
       </PButton>
 
       <PButton
@@ -1431,7 +1431,7 @@ defineExpose({
         :disabled="isInert"
         @click="onFlipPress('horizontal', $event)"
       >
-        <ArrowLeftRightIcon class="size-4" />
+        <IconArrowsLeftRight aria-hidden="true" class="size-4" />
       </PButton>
 
       <PButton
@@ -1442,7 +1442,7 @@ defineExpose({
         :disabled="isInert"
         @click="onFlipPress('vertical', $event)"
       >
-        <ArrowUpDownIcon class="size-4" />
+        <IconArrowsUpDown aria-hidden="true" class="size-4" />
       </PButton>
 
       <div class="gap-0.5 ms-auto flex items-center">
@@ -1454,7 +1454,7 @@ defineExpose({
           :disabled="!canZoomOut"
           @click="onZoomPress(1 / ZOOM_STEP, $event)"
         >
-          <MagnifyingGlassMinusIcon class="size-4" />
+          <IconZoomOut aria-hidden="true" class="size-4" />
         </PButton>
 
         <span
@@ -1472,7 +1472,7 @@ defineExpose({
           :disabled="!canZoomIn"
           @click="onZoomPress(ZOOM_STEP, $event)"
         >
-          <MagnifyingGlassPlusIcon class="size-4" />
+          <IconZoomIn aria-hidden="true" class="size-4" />
         </PButton>
       </div>
 

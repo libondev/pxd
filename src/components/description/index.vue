@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { DescriptionProps } from './types'
-import InformationIcon from '@gdsicon/vue/information-fill-small'
+import IconInfoSmall from '@tabler/icons-vue/icons/IconInfoSmall'
 import PTooltip from '../tooltip/index.vue'
 
 defineOptions({
@@ -21,7 +21,7 @@ defineProps<DescriptionProps>()
       </slot>
 
       <PTooltip v-if="tooltip" :content="tooltip">
-        <InformationIcon class="text-base scale-125" />
+        <IconInfoSmall aria-hidden="true" class="text-base size-em scale-125" />
       </PTooltip>
     </dt>
     <dd

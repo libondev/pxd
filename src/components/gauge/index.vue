@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { GaugeProps } from './types'
-import ChartActivityIcon from '@gdsicon/vue/chart-activity'
+import IconActivity from '@tabler/icons-vue/icons/IconActivity'
 import { computed } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -157,7 +157,7 @@ useAgentNode({
       class="pxd-gauge--indeterminate inset-0 font-medium absolute flex items-center justify-center text-center text-foreground-secondary"
       style="font-size: clamp(0.625rem, calc(var(--gauge-size, 3rem) * 0.38), 3.125rem)"
     >
-      <ChartActivityIcon />
+      <IconActivity class="size-em" aria-hidden="true" />
     </div>
 
     <div

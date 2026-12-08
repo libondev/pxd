@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { InputNumberData, InputNumberEmits, InputNumberProps } from './types'
-import MinusIcon from '@gdsicon/vue/minus'
-import PlusIcon from '@gdsicon/vue/plus'
+import IconMinus from '@tabler/icons-vue/icons/IconMinus'
+import IconPlus from '@tabler/icons-vue/icons/IconPlus'
 import { computed, reactive, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
@@ -349,7 +349,7 @@ watch(
         @contextmenu.prevent="NOOP"
       >
         <slot name="minusIcon">
-          <MinusIcon />
+          <IconMinus class="size-em" aria-hidden="true" />
         </slot>
       </button>
 
@@ -374,7 +374,7 @@ watch(
           @contextmenu.prevent="NOOP"
         >
           <slot name="plusIcon">
-            <PlusIcon class="size-2" />
+            <IconPlus aria-hidden="true" class="size-2" />
           </slot>
         </button>
 
@@ -389,7 +389,7 @@ watch(
           @contextmenu.prevent="NOOP"
         >
           <slot name="minusIcon">
-            <MinusIcon class="size-2" />
+            <IconMinus aria-hidden="true" class="size-2" />
           </slot>
         </button>
       </div>
@@ -406,7 +406,7 @@ watch(
         @contextmenu.prevent="NOOP"
       >
         <slot name="plusIcon">
-          <PlusIcon />
+          <IconPlus class="size-em" aria-hidden="true" />
         </slot>
       </button>
     </template>

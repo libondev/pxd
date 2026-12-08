@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { PaginationNavProps } from './types'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import { shallowRef } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -44,7 +44,10 @@ useAgentNode({
 
       <div class="pxd-pagination-nav--label prev relative flex items-center text-foreground">
         <span class="font-medium text-foreground">{{ prev.label }}</span>
-        <ChevronRightIcon class="-left-5 absolute rotate-180 text-foreground-secondary" />
+        <IconChevronRight
+          aria-hidden="true"
+          class="-left-5 absolute size-em rotate-180 text-foreground-secondary"
+        />
       </div>
     </RouterLink>
 
@@ -65,7 +68,10 @@ useAgentNode({
 
       <div class="pxd-pagination-nav--label next relative flex items-center text-foreground">
         <span class="font-medium text-foreground">{{ next.label }}</span>
-        <ChevronRightIcon class="-right-5 absolute text-foreground-secondary" />
+        <IconChevronRight
+          aria-hidden="true"
+          class="-right-5 absolute size-em text-foreground-secondary"
+        />
       </div>
     </RouterLink>
   </nav>

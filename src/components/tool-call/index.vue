@@ -1,10 +1,10 @@
 <script lang="ts" setup>
 import type { ToolCallProps, ToolCallStatus } from './types'
-import CheckCircleIcon from '@gdsicon/vue/check-circle'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
-import ClockIcon from '@gdsicon/vue/clock'
-import CrossCircleIcon from '@gdsicon/vue/cross-circle'
-import LoaderCircleIcon from '@gdsicon/vue/loader-circle'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
+import IconCircleCheck from '@tabler/icons-vue/icons/IconCircleCheck'
+import IconCircleX from '@tabler/icons-vue/icons/IconCircleX'
+import IconClock from '@tabler/icons-vue/icons/IconClock'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import { computed, shallowRef } from 'vue'
 import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -26,11 +26,11 @@ const props = withDefaults(defineProps<ToolCallProps>(), {
   expand: true,
 })
 
-const STATUS_ICON: Record<ToolCallStatus, typeof ClockIcon> = {
-  pending: ClockIcon,
-  running: LoaderCircleIcon,
-  completed: CheckCircleIcon,
-  error: CrossCircleIcon,
+const STATUS_ICON: Record<ToolCallStatus, typeof IconClock> = {
+  pending: IconClock,
+  running: IconLoader,
+  completed: IconCircleCheck,
+  error: IconCircleX,
 }
 
 const contentRef = shallowRef<HTMLElement>()
@@ -142,7 +142,8 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
         {{ heading }}
       </span>
 
-      <ChevronRightIcon
+      <IconChevronRight
+        aria-hidden="true"
         class="size-em shrink-0 text-foreground-secondary motion-safe:transition-transform-opacity"
         :class="{
           'rotate-90 opacity-100': isOpen,

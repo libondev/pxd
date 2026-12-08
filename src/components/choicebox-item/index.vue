@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ChoiceboxItemProps } from './types'
-import CheckIcon from '@gdsicon/vue/check'
+import IconCheck from '@tabler/icons-vue/icons/IconCheck'
 import { computed } from 'vue'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
@@ -171,7 +171,7 @@ function onInputChange(event: Event) {
       />
 
       <span aria-hidden="true" :class="innerClasses">
-        <CheckIcon v-if="isMultiple && isSelected" />
+        <IconCheck class="size-em" aria-hidden="true" v-if="isMultiple && isSelected" />
       </span>
 
       <div class="gap-0.5 flex flex-col">

@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import type { BrowserProps } from './types'
-import ArrowLeftIcon from '@gdsicon/vue/arrow-left'
-import LockClosedIcon from '@gdsicon/vue/lock-closed'
-import RefreshClockwiseIcon from '@gdsicon/vue/refresh-clockwise'
+import IconArrowLeft from '@tabler/icons-vue/icons/IconArrowLeft'
+import IconLock from '@tabler/icons-vue/icons/IconLock'
+import IconRefresh from '@tabler/icons-vue/icons/IconRefresh'
 import PCopyButton from '../copy-button/index.vue'
 
 defineOptions({
@@ -30,9 +30,9 @@ const SLOT_CLASS = 'gap-4 min-w-0 flex flex-1 items-center justify-center'
         </div>
 
         <div class="gap-4 text-sm max-md:hidden flex items-center text-gray-900">
-          <ArrowLeftIcon />
-          <ArrowLeftIcon class="rotate-180" />
-          <RefreshClockwiseIcon />
+          <IconArrowLeft aria-hidden="true" class="size-em" />
+          <IconArrowLeft aria-hidden="true" class="size-em rotate-180" />
+          <IconRefresh aria-hidden="true" class="size-em" />
         </div>
       </div>
 
@@ -40,7 +40,7 @@ const SLOT_CLASS = 'gap-4 min-w-0 flex flex-1 items-center justify-center'
         <div
           class="lg:max-w-xs ps-2.5 pe-1 py-1 flex w-full items-center justify-between rounded-full border border-gray-400 bg-background-200"
         >
-          <LockClosedIcon class="text-sm text-foreground-secondary" />
+          <IconLock aria-hidden="true" class="text-sm size-em text-foreground-secondary" />
 
           <div class="ps-1.5 min-w-0 text-xs flex-1 truncate text-center text-gray-1000">
             {{ address }}

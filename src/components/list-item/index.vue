@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { ListItemEmits, ListItemProps } from './types'
-import CheckIcon from '@gdsicon/vue/check'
+import IconCheck from '@tabler/icons-vue/icons/IconCheck'
 import { computed } from 'vue'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { BASIC_MIN_HEIGHTS } from '../../constants/size.js'
@@ -129,7 +129,8 @@ function onItemClick(ev: MouseEvent) {
       </div>
     </slot>
 
-    <CheckIcon
+    <IconCheck
+      aria-hidden="true"
       v-if="isChecked"
       class="pxd-list-item--checked size-3 right-2.5 absolute top-1/2 -translate-y-1/2 text-primary"
     />

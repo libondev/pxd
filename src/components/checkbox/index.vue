@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import type { ChangeAt } from '../../types/shared/change'
 import type { CheckboxChangeReason, CheckboxEmits, CheckboxProps } from './types'
-import CheckIcon from '@gdsicon/vue/check'
-import MinusIcon from '@gdsicon/vue/minus'
+import IconCheck from '@tabler/icons-vue/icons/IconCheck'
+import IconMinus from '@tabler/icons-vue/icons/IconMinus'
 import { computed, shallowRef } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
@@ -180,8 +180,8 @@ function onInputClick(event: MouseEvent) {
     />
 
     <span aria-hidden="true" :class="classes">
-      <CheckIcon v-if="isSelected" class="size-3" />
-      <MinusIcon v-else-if="indeterminate" class="size-3" />
+      <IconCheck aria-hidden="true" v-if="isSelected" class="size-3" />
+      <IconMinus aria-hidden="true" v-else-if="indeterminate" class="size-3" />
       <span v-else class="size-3" />
     </span>
 

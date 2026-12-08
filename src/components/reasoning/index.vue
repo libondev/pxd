@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { ReasoningProps } from './types'
-import BrainIcon from '@gdsicon/vue/brain'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
+import IconBrain from '@tabler/icons-vue/icons/IconBrain'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import { shallowRef } from 'vue'
 import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
 import PShimmerText from '../shimmer-text/index.vue'
@@ -43,13 +43,14 @@ const { isOpen, detailsOpen, everOpened, onToggleClick, onDetailsToggle } = useD
       }"
       @click.prevent="onToggleClick"
     >
-      <BrainIcon class="size-em shrink-0" />
+      <IconBrain aria-hidden="true" class="size-em shrink-0" />
 
       <PShimmerText :variant="shimmerVariant" class="pxd-reasoning--title" :animated="streaming">
         {{ heading }}
       </PShimmerText>
 
-      <ChevronRightIcon
+      <IconChevronRight
+        aria-hidden="true"
         class="size-em shrink-0 text-foreground-secondary motion-safe:transition-transform-opacity"
         :class="{
           'rotate-90 opacity-100': isOpen,

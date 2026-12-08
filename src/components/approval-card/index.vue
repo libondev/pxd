@@ -9,10 +9,10 @@ import type {
   ApprovalResult,
   ApprovalStatus,
 } from './types'
-import CheckCircleFillIcon from '@gdsicon/vue/check-circle-fill'
-import ClockIcon from '@gdsicon/vue/clock'
-import CrossCircleFillIcon from '@gdsicon/vue/cross-circle-fill'
-import TerminalIcon from '@gdsicon/vue/terminal'
+import IconCircleCheckFilled from '@tabler/icons-vue/icons/IconCircleCheckFilled'
+import IconCircleXFilled from '@tabler/icons-vue/icons/IconCircleXFilled'
+import IconClock from '@tabler/icons-vue/icons/IconClock'
+import IconTerminal from '@tabler/icons-vue/icons/IconTerminal'
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -37,11 +37,11 @@ const props = withDefaults(defineProps<ApprovalCardProps>(), {
 const emits = defineEmits<ApprovalCardEmits>()
 
 let timerId: ReturnType<typeof setTimeout> | undefined
-const STATUS_ICON: Record<ApprovalStatus, typeof TerminalIcon> = {
-  pending: TerminalIcon,
-  approved: CheckCircleFillIcon,
-  rejected: CrossCircleFillIcon,
-  dismissed: ClockIcon,
+const STATUS_ICON: Record<ApprovalStatus, typeof IconTerminal> = {
+  pending: IconTerminal,
+  approved: IconCircleCheckFilled,
+  rejected: IconCircleXFilled,
+  dismissed: IconClock,
 }
 
 const STATUS_CLASS: Record<ApprovalStatus, string> = {

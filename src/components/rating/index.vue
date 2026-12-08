@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { RatingEmits, RatingProps } from './types'
-import StarIcon from '@gdsicon/vue/star'
-import StarFillIcon from '@gdsicon/vue/star-fill'
+import IconStar from '@tabler/icons-vue/icons/IconStar'
+import IconStarFilled from '@tabler/icons-vue/icons/IconStarFilled'
 import { computed, onBeforeUnmount, shallowRef } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
@@ -280,7 +280,7 @@ onBeforeUnmount(() => {
         class="pxd-rating--star-empty inline-flex text-gray-400 text-trim-both"
         :style="{ color: voidColor }"
       >
-        <StarIcon />
+        <IconStar class="size-em" aria-hidden="true" />
       </span>
 
       <span
@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
           color: color,
         }"
       >
-        <StarFillIcon />
+        <IconStarFilled class="size-em" aria-hidden="true" />
       </span>
     </span>
   </div>

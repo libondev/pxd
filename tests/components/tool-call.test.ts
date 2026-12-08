@@ -1,7 +1,7 @@
-import CheckCircleIcon from '@gdsicon/vue/check-circle'
-import ClockIcon from '@gdsicon/vue/clock'
-import CrossCircleIcon from '@gdsicon/vue/cross-circle'
-import LoaderCircleIcon from '@gdsicon/vue/loader-circle'
+import IconCircleCheck from '@tabler/icons-vue/icons/IconCircleCheck'
+import IconCircleX from '@tabler/icons-vue/icons/IconCircleX'
+import IconClock from '@tabler/icons-vue/icons/IconClock'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vite-plus/test'
 import { nextTick } from 'vue'
@@ -14,7 +14,7 @@ describe('tool-call', () => {
     })
 
     expect(wrapper.find('.pxd-tool-call--title').text()).toBe('search_flights')
-    expect(wrapper.findComponent(ClockIcon).exists()).toBe(true)
+    expect(wrapper.findComponent(IconClock).exists()).toBe(true)
     expect((wrapper.find('details').element as HTMLDetailsElement).open).toBe(true)
 
     wrapper.unmount()
@@ -25,17 +25,17 @@ describe('tool-call', () => {
       props: { heading: 'lookup_weather', status: 'completed' },
     })
 
-    expect(wrapper.findComponent(CheckCircleIcon).exists()).toBe(true)
+    expect(wrapper.findComponent(IconCircleCheck).exists()).toBe(true)
 
     await wrapper.setProps({ status: 'running' })
-    expect(wrapper.findComponent(LoaderCircleIcon).exists()).toBe(true)
-    expect(wrapper.findComponent(LoaderCircleIcon).classes()).toContain('motion-safe:animate-spin')
+    expect(wrapper.findComponent(IconLoader).exists()).toBe(true)
+    expect(wrapper.findComponent(IconLoader).classes()).toContain('motion-safe:animate-spin')
 
     await wrapper.setProps({ status: 'error' })
-    expect(wrapper.findComponent(CrossCircleIcon).exists()).toBe(true)
+    expect(wrapper.findComponent(IconCircleX).exists()).toBe(true)
 
     await wrapper.setProps({ status: 'pending' })
-    expect(wrapper.findComponent(ClockIcon).exists()).toBe(true)
+    expect(wrapper.findComponent(IconClock).exists()).toBe(true)
 
     wrapper.unmount()
   })

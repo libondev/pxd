@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { DrawerEmits, DrawerProps } from './types'
-import CrossIcon from '@gdsicon/vue/cross'
+import IconX from '@tabler/icons-vue/icons/IconX'
 import { computed, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useDialogLayer } from '../../composables/_internal/use-dialog-layer.js'
@@ -190,7 +190,7 @@ watch(
               :title="configProvider.locale.interaction.close"
               @click="closeIfAllowed('close-press', $event)"
             >
-              <CrossIcon class="size-3" />
+              <IconX aria-hidden="true" class="size-3" />
             </PButton>
           </header>
 

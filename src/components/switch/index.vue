@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { SwitchEmits, SwitchProps } from './types'
-import LoaderCircleIcon from '@gdsicon/vue/loader-circle'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import { computed } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
@@ -152,7 +152,11 @@ async function onCheckboxChange(e: Event) {
           class="pxd-switch--icon-stack inset-0 absolute grid place-items-center *:col-start-1 *:row-start-1"
         >
           <Transition name="pxd-transition--fade">
-            <LoaderCircleIcon v-if="loading" class="motion-safe:animate-spin" />
+            <IconLoader
+              aria-hidden="true"
+              v-if="loading"
+              class="motion-safe:animate-spin size-em"
+            />
             <slot v-else-if="isChecked" name="checked" />
             <slot v-else name="unchecked" />
           </Transition>

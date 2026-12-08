@@ -1,11 +1,11 @@
 <script lang="ts" setup>
 import type { MessageItemEmits, MessageItemProps } from './types'
-import SuccessFillIcon from '@gdsicon/vue/check-circle-fill'
-import CloseIcon from '@gdsicon/vue/cross'
-import ErrorFillIcon from '@gdsicon/vue/cross-circle-fill'
-import InformationFillIcon from '@gdsicon/vue/information-fill'
-import LoadingIcon from '@gdsicon/vue/loader-circle'
-import WarningFillIcon from '@gdsicon/vue/warning-fill'
+import IconAlertTriangleFilled from '@tabler/icons-vue/icons/IconAlertTriangleFilled'
+import IconCircleCheckFilled from '@tabler/icons-vue/icons/IconCircleCheckFilled'
+import IconCircleXFilled from '@tabler/icons-vue/icons/IconCircleXFilled'
+import IconInfoCircleFilled from '@tabler/icons-vue/icons/IconInfoCircleFilled'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
+import IconX from '@tabler/icons-vue/icons/IconX'
 import { computed, onMounted, shallowRef, watch } from 'vue'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -22,11 +22,11 @@ const props = withDefaults(defineProps<MessageItemProps>(), {
 const emits = defineEmits<MessageItemEmits>()
 
 const VARIANT_ICONS = {
-  info: InformationFillIcon,
-  success: SuccessFillIcon,
-  warning: WarningFillIcon,
-  error: ErrorFillIcon,
-  loading: LoadingIcon,
+  info: IconInfoCircleFilled,
+  success: IconCircleCheckFilled,
+  warning: IconAlertTriangleFilled,
+  error: IconCircleXFilled,
+  loading: IconLoader,
 }
 
 const itemRef = shallowRef<HTMLElement>()
@@ -123,7 +123,7 @@ onMounted(() => {
       <template v-if="itemData.action?.label">
         {{ itemData.action.label }}
       </template>
-      <CloseIcon v-else />
+      <IconX class="size-em" aria-hidden="true" v-else />
     </PButton>
   </li>
 </template>

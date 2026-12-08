@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { InputSearchEmits, InputSearchProps } from './types'
-import LoaderCircleIcon from '@gdsicon/vue/loader-circle'
-import MagnifyingGlassIcon from '@gdsicon/vue/magnifying-glass'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
+import IconSearch from '@tabler/icons-vue/icons/IconSearch'
 import { shallowRef } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
@@ -81,9 +81,9 @@ defineExpose(useForwardRefExpose(inputRef))
   >
     <template #prefix>
       <div class="pxd-input-search--prefix-icon ps-3">
-        <LoaderCircleIcon v-if="loading" class="motion-safe:animate-spin size-sm" />
+        <IconLoader aria-hidden="true" v-if="loading" class="motion-safe:animate-spin size-sm" />
         <slot v-else name="prefix">
-          <MagnifyingGlassIcon class="size-sm" />
+          <IconSearch aria-hidden="true" class="size-sm" />
         </slot>
       </div>
     </template>

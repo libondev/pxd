@@ -9,12 +9,12 @@ import type {
   TodoListStats,
   TodoListStatus,
 } from './types'
-import CheckIcon from '@gdsicon/vue/check'
-import ChevronRightIcon from '@gdsicon/vue/chevron-right'
-import ListUnorderedIcon from '@gdsicon/vue/list-unordered'
-import LoaderCircleIcon from '@gdsicon/vue/loader-circle'
-import MinusIcon from '@gdsicon/vue/minus'
-import TrashIcon from '@gdsicon/vue/trash'
+import IconCheck from '@tabler/icons-vue/icons/IconCheck'
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
+import IconList from '@tabler/icons-vue/icons/IconList'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
+import IconMinus from '@tabler/icons-vue/icons/IconMinus'
+import IconTrash from '@tabler/icons-vue/icons/IconTrash'
 import { computed, shallowRef, useSlots, watch } from 'vue'
 import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
@@ -350,7 +350,7 @@ defineExpose({
       "
       @click.prevent="onToggleClick"
     >
-      <ListUnorderedIcon class="size-em shrink-0" />
+      <IconList aria-hidden="true" class="size-em shrink-0" />
 
       <span class="pxd-todo-list--title min-w-0 truncate">
         {{ heading }}
@@ -375,7 +375,7 @@ defineExpose({
         :aria-label="configProvider.locale.interaction.clear"
         @click.prevent.stop="onClearClick"
       >
-        <TrashIcon aria-hidden="true" />
+        <IconTrash class="size-em" aria-hidden="true" />
       </PButton>
 
       <PButton
@@ -392,9 +392,9 @@ defineExpose({
         :aria-expanded="isOpen"
         @click.prevent.stop="onToggleClick"
       >
-        <ChevronRightIcon
+        <IconChevronRight
           aria-hidden="true"
-          class="motion-safe:transition-transform"
+          class="size-em motion-safe:transition-transform"
           :class="{ 'rotate-90': isOpen }"
         />
       </PButton>
@@ -450,7 +450,8 @@ defineExpose({
               :aria-label="item.content == null ? undefined : String(item.content)"
               @click.stop="onItemClick(index, item)"
             >
-              <LoaderCircleIcon
+              <IconLoader
+                aria-hidden="true"
                 v-if="resolveStatus(item) === 'in_progress'"
                 class="motion-safe:animate-spin block size-full text-blue-900"
               />
@@ -460,8 +461,16 @@ defineExpose({
                 class="pxd-todo-list--marker block size-full rounded-full"
                 :class="[MARKER_CLASSES[resolveStatus(item)], SIZE_CLASSES[computedSize].marker]"
               >
-                <CheckIcon v-if="resolveStatus(item) === 'completed'" class="block size-full" />
-                <MinusIcon v-else-if="resolveStatus(item) === 'canceled'" class="block size-full" />
+                <IconCheck
+                  aria-hidden="true"
+                  v-if="resolveStatus(item) === 'completed'"
+                  class="block size-full"
+                />
+                <IconMinus
+                  aria-hidden="true"
+                  v-else-if="resolveStatus(item) === 'canceled'"
+                  class="block size-full"
+                />
               </span>
             </button>
 

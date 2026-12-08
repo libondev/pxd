@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { CopyButtonProps, CopyButtonEmits } from './types'
-import CheckIcon from '@gdsicon/vue/check'
-import CopyIcon from '@gdsicon/vue/copy'
+import IconCheck from '@tabler/icons-vue/icons/IconCheck'
+import IconCopy from '@tabler/icons-vue/icons/IconCopy'
 import { useSlots, computed } from 'vue'
 import { useCopyClick } from '../../composables/use-copy-click.js'
 import PButton from '../button/index.vue'
@@ -50,8 +50,8 @@ async function onCopyClick(ev: PointerEvent) {
 
     <span class="pxd-copy-button--icon grid shrink-0">
       <Transition name="pxd-transition--fade-scale">
-        <CheckIcon v-if="isCopied" class="col-start-1 row-start-1" />
-        <CopyIcon v-else class="col-start-1 row-start-1" />
+        <IconCheck aria-hidden="true" v-if="isCopied" class="col-start-1 row-start-1 size-em" />
+        <IconCopy aria-hidden="true" v-else class="col-start-1 row-start-1 size-em" />
       </Transition>
     </span>
 

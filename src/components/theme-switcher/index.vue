@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import type { ThemeSwitcherEmits } from './types'
-import DeviceAlternateIcon from '@gdsicon/vue/device-alternate'
-import MoonIcon from '@gdsicon/vue/moon'
-import SunIcon from '@gdsicon/vue/sun'
+import IconDeviceDesktop from '@tabler/icons-vue/icons/IconDeviceDesktop'
+import IconMoon from '@tabler/icons-vue/icons/IconMoon'
+import IconSun from '@tabler/icons-vue/icons/IconSun'
 import { computed, watch } from 'vue'
 import { useColorScheme } from '../../composables/use-color-scheme.js'
 import PButton from '../button/index.vue'
@@ -20,10 +20,10 @@ const { colorScheme, isDark, toggleDarkMode } = useColorScheme({
 
 const renderIcon = computed(() => {
   if (colorScheme.value === 'auto') {
-    return DeviceAlternateIcon
+    return IconDeviceDesktop
   }
 
-  return isDark.value ? MoonIcon : SunIcon
+  return isDark.value ? IconMoon : IconSun
 })
 
 watch(

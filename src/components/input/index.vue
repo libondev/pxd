@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import type { InputEmits, InputProps } from './types'
-import CrossIcon from '@gdsicon/vue/cross'
-import EyeIcon from '@gdsicon/vue/eye'
-import EyeOffIcon from '@gdsicon/vue/eye-off'
+import IconEye from '@tabler/icons-vue/icons/IconEye'
+import IconEyeOff from '@tabler/icons-vue/icons/IconEyeOff'
+import IconX from '@tabler/icons-vue/icons/IconX'
 import { computed, shallowRef } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
@@ -329,8 +329,8 @@ defineExpose({
         class="p-1 cursor-pointer appearance-none rounded-sm font-inherit self-focus-ring outline-none hover:bg-background-hover hover:text-foreground active:bg-background-active motion-safe:transition-colors"
         @click.stop.prevent="toggleType"
       >
-        <EyeOffIcon v-if="isPasswordVisible" class="size-3" />
-        <EyeIcon v-else class="size-3" />
+        <IconEyeOff aria-hidden="true" v-if="isPasswordVisible" class="size-3" />
+        <IconEye aria-hidden="true" v-else class="size-3" />
       </button>
       <button
         v-if="clearable"
@@ -340,7 +340,7 @@ defineExpose({
         class="pxd-input--clear p-1 cursor-pointer appearance-none rounded-sm font-inherit self-focus-ring outline-none hover:bg-background-hover hover:text-foreground active:bg-background-active motion-safe:transition-colors"
         @click.stop.prevent="clear"
       >
-        <CrossIcon class="size-3" />
+        <IconX aria-hidden="true" class="size-3" />
       </button>
     </div>
 
