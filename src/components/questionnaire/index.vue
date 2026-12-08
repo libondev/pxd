@@ -91,23 +91,25 @@ const currentAnswer = computed(() => {
 })
 
 const showSubmitButton = computed(() => {
-  const questionsCount = props.data.length
   const question = currentQuestion.value
 
   if (!question) {
     return false
   }
 
-  if (question.multiSelect) {
-    return true
-  }
-
-  return currentIndex.value === questionsCount - 1 && question.allowFreeformInput
+  return (
+    question.multiSelect ||
+    question.allowFreeformInput ||
+    currentIndex.value === props.data.length - 1
+  )
 })
+
+const questionKeys = computed(() => props.data.map((question) => question.header).join('\u0000'))
+
+const computedSize = computed(() => props.size || configProvider.size)
 
 const configProvider = useConfigProvider()
 
-const computedSize = computed(() => props.size || configProvider.size)
 const { attrs, classes } = useTailwindVariant(
   {
     base: 'pxd-questionnaire w-full max-w-full rounded-xl border bg-background-100 empty:hidden',
@@ -163,6 +165,7 @@ useAgentNode({
     submit,
   },
 })
+
 function createInitialAnswers(questions: QuestionnaireQuestion[]): QuestionnaireAnswers {
   return questions.reduce((answers, question) => {
     answers[question.header] = {
@@ -433,7 +436,7 @@ function onSubmitAnswers() {
 }
 
 watch(
-  () => props.data,
+  questionKeys,
   () => {
     currentState.value = 'choosing'
     currentIndex.value = 0
@@ -493,7 +496,7 @@ watch(
         >
           <div class="pxd-questionnaire--content border-t">
             <PList
-              class="max-h-60 h-full overflow-auto"
+              class="max-h-60 overflow-auto"
               :model-value="currentAnswer.selected"
               :multiple="currentQuestion.multiSelect"
               :options="currentQuestion.options"
@@ -511,9 +514,9 @@ watch(
 
                 <PInput
                   v-else
+                  size="sm"
                   :model-value="currentAnswer.freeText"
                   :placeholder="item.description"
-                  :size="computedSize"
                   class="-me-8 my-0.5 w-[calc(100%+2rem)] max-w-none"
                   @update:model-value="onFreeformInput"
                   @change="onFreeformInputChange"
@@ -523,8 +526,7 @@ watch(
             </PList>
 
             <div
-              v-if="data.length > 1 || showSubmitButton"
-              class="flex items-center justify-between border-t"
+              class="pxd-questionnaire--footer flex items-center justify-between border-t"
               :class="SIZE_CLASSES[computedSize].footer"
             >
               <div v-if="data.length > 1" class="gap-1 flex items-center">
@@ -556,7 +558,7 @@ watch(
                   <ChevronRightIcon aria-hidden="true" />
                 </PButton>
 
-                <span class="ms-2 text-foreground-secondary tabular-nums select-none">
+                <span class="ms-2 text-xs text-foreground-secondary tabular-nums select-none">
                   {{ currentIndex + 1 }}/{{ data.length }}
                 </span>
               </div>
@@ -564,14 +566,16 @@ watch(
               <div class="gap-2 ms-auto flex items-center">
                 <PButton
                   size="xs"
+                  class="px-2"
                   variant="ghost"
                   :text="configProvider.locale.interaction.skip"
                   @click="skipCurrentQuestion"
                 />
 
                 <PButton
-                  size="xs"
                   v-show="showSubmitButton"
+                  size="xs"
+                  class="px-2"
                   variant="primary"
                   :text="configProvider.locale.interaction.submit"
                   @click="onSubmitAnswers"
