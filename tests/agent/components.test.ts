@@ -604,6 +604,25 @@ describe('agent components', () => {
     expect(find(agent.snapshot(), 'todo-list').completed).toBe(1)
   })
 
+  it('should clear every task', async () => {
+    track(
+      mount(TodoList, {
+        props: {
+          data: [
+            { id: 'a', content: 'Write' },
+            { id: 'b', content: 'Ship' },
+          ],
+        },
+        attrs: { 'aria-label': 'Plan' },
+      }),
+    )
+    const agent = createAgent()
+    const result = await agent.act({ steps: [{ ref: 'Plan', action: 'clear' }] })
+
+    expect(result.ok).toBe(true)
+    expect(find(agent.snapshot(), 'todo-list')).toMatchObject({ total: 0, completed: 0 })
+  })
+
   it('should redact a field the app marks secret', async () => {
     track(
       mount(Input, {

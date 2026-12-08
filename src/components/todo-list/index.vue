@@ -14,6 +14,7 @@ import ChevronRightIcon from '@gdsicon/vue/chevron-right'
 import ListUnorderedIcon from '@gdsicon/vue/list-unordered'
 import LoaderCircleIcon from '@gdsicon/vue/loader-circle'
 import MinusIcon from '@gdsicon/vue/minus'
+import TrashIcon from '@gdsicon/vue/trash'
 import { computed, shallowRef, useSlots, watch } from 'vue'
 import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
@@ -21,6 +22,7 @@ import { changeDetailsFor } from '../../composables/_internal/use-change-details
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
+import PButton from '../button/index.vue'
 
 defineOptions({
   name: 'PTodoList',
@@ -58,12 +60,12 @@ const SIZE_CLASSES: Record<
   md: {
     header: 'px-2.5 py-2',
     marker: 'p-1',
-    meta: 'text-sm',
+    meta: 'text-xs',
   },
   lg: {
     header: 'px-3 py-2.5',
     marker: 'p-1.5',
-    meta: 'text-base',
+    meta: 'text-sm',
   },
 }
 
@@ -111,6 +113,9 @@ const summaryText = computed(() => {
 
   return active > 0 ? `${completed}/${active}` : ''
 })
+const canClear = computed(
+  () => props.variant === 'default' && !props.readonly && currentItems.value.length > 0,
+)
 
 const notify = useAgentChange(emits)
 const configProvider = useConfigProvider()
@@ -156,6 +161,7 @@ useAgentNode({
     complete,
     cancel,
     reset,
+    clear,
   },
 })
 
@@ -236,12 +242,84 @@ function reset(target: TodoListItemKey) {
   setStatus(target, 'pending')
 }
 
+function clear() {
+  if (!canClear.value) {
+    return
+  }
+
+  const prevItems = currentItems.value
+  const first = prevItems[0]
+
+  if (!first) {
+    return
+  }
+
+  const items: TodoListItem[] = []
+
+  if (props.modelValue === undefined) {
+    innerValue.value = items
+  }
+
+  const detail: TodoListChangeDetail = {
+    item: first,
+    index: 0,
+    status: resolveStatus(first),
+    prevStatus: resolveStatus(first),
+    items,
+    prevItems,
+  }
+
+  notify(detail, changeDetailsFor({ reason: 'cleared' }))
+  emits('clear', prevItems)
+  emits('update:model-value', items)
+}
+
+function onClearClick() {
+  clear()
+}
+
+function getToggleLabel() {
+  return isOpen.value
+    ? configProvider.locale.interaction.collapse
+    : configProvider.locale.interaction.expand
+}
+function isSameItem(a: TodoListItem | undefined, b: TodoListItem | undefined): boolean {
+  return (
+    a?.id === b?.id &&
+    a?.content === b?.content &&
+    a?.description === b?.description &&
+    a?.disabled === b?.disabled
+  )
+}
+
 watch(
   () => props.data,
-  () => {
-    if (props.modelValue === undefined) {
-      innerValue.value = props.data
+  (data) => {
+    if (props.modelValue !== undefined) {
+      return
     }
+
+    // A fresh array with the same items is the parent re-rendering, not a new list: keep the
+    // statuses the user already moved so a click does not snap back. Compare element-wise
+    // because the parent may rebuild equal items on every render.
+    const current = innerValue.value
+
+    if (current && current.length === data.length) {
+      let sameItems = true
+
+      for (let i = 0; i < data.length; i++) {
+        if (current[i] !== data[i] && !isSameItem(current[i], data[i])) {
+          sameItems = false
+          break
+        }
+      }
+
+      if (sameItems) {
+        return
+      }
+    }
+
+    innerValue.value = data
   },
 )
 
@@ -251,6 +329,7 @@ defineExpose({
   complete,
   cancel,
   reset,
+  clear,
 })
 </script>
 
@@ -286,14 +365,39 @@ defineExpose({
         {{ summaryText }}
       </span>
 
-      <ChevronRightIcon
-        class="size-em shrink-0 text-foreground-secondary motion-safe:transition-transform-opacity"
+      <PButton
+        v-if="canClear"
+        icon-only
+        size="xs"
+        variant="ghost"
+        class="pxd-todo-list--clear ml-auto shrink-0"
+        :title="configProvider.locale.interaction.clear"
+        :aria-label="configProvider.locale.interaction.clear"
+        @click.prevent.stop="onClearClick"
+      >
+        <TrashIcon aria-hidden="true" />
+      </PButton>
+
+      <PButton
+        icon-only
+        size="xs"
+        variant="ghost"
+        class="pxd-todo-list--toggle shrink-0"
         :class="{
-          'rotate-90 opacity-100': isOpen,
-          'ml-auto': variant === 'default',
+          'ml-auto': variant === 'default' && !canClear,
           'opacity-0 group-hover:opacity-100': variant === 'simple',
         }"
-      />
+        :title="getToggleLabel()"
+        :aria-label="getToggleLabel()"
+        :aria-expanded="isOpen"
+        @click.prevent.stop="onToggleClick"
+      >
+        <ChevronRightIcon
+          aria-hidden="true"
+          class="motion-safe:transition-transform"
+          :class="{ 'rotate-90': isOpen }"
+        />
+      </PButton>
     </summary>
 
     <div

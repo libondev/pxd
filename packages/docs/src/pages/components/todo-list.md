@@ -63,7 +63,7 @@ const items = ref([
 </script>
 
 <template>
-  <PTodoList :data="items" readonly />
+  <PTodoList :data="items" readonly heading="Plan" />
 </template>
 ```
 
@@ -88,6 +88,7 @@ const last = ref('')
 <template>
   <PTodoList
     :data="items"
+    heading="Plan"
     @change="({ status }) => (last = `${last ? last + ' → ' : ''}${status}`)"
   >
   </PTodoList>
@@ -116,7 +117,7 @@ const expanded = ref(false)
 <template>
   <PButton @click="expanded = !expanded">{{ expanded ? 'Fold' : 'Unfold' }}</PButton>
 
-  <PTodoList :data="items" :expand="expanded" class="mt-3" />
+  <PTodoList :data="items" :expand="expanded" heading="Plan" class="mt-3" />
 </template>
 ```
 
@@ -147,7 +148,27 @@ const items = ref([
 
 ```vue demo
 <template>
-  <PTodoList :data="[]" empty="Nothing planned yet" />
+  <PTodoList :data="[]" heading="Plan" empty="Nothing planned yet" />
+</template>
+```
+
+## Clear
+
+The default variant carries a clear button at the right of the header while the list is non-empty; pressing it empties every item and emits `clear` with the removed list. The `simple` variant has no clear button, and `readonly` hides it and makes `clear()` inert.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const items = ref([
+  { content: 'Count TODO markers across packages', status: 'completed' },
+  { content: 'Read failing test and its fixture', status: 'in_progress' },
+  { content: 'Summarise the findings', status: 'pending' },
+])
+</script>
+
+<template>
+  <PTodoList v-model="items" heading="Plan" />
 </template>
 ```
 
@@ -169,10 +190,12 @@ const items = ref([
 
 | Name | Type | Description |
 | --- | --- | --- |
-| change | `(detail: TodoListChangeDetail, details: ChangeDetails<TodoListChangeReason>) => void` | Emitted when an item moves to another status. |
+| change | `(detail: TodoListChangeDetail, details: ChangeDetails<TodoListChangeReason>) => void` | Emitted when an item moves to another status, or the list is cleared. |
+| clear | `(items: TodoListItem[]) => void` | Emitted when the header clear button empties the list, carrying the removed items. |
 | update:model-value | `(items: TodoListItem[]) => void` | Emitted together with `change`, carrying the next list state. |
 
-`detail` reports which item moved and what the whole list becomes:
+`detail` reports which item moved and what the whole list becomes. A clear reports the first
+removed item, with `prevItems` holding the list it emptied and `details.reason` set to `cleared`:
 
 ```ts
 interface TodoListChangeDetail {
@@ -181,6 +204,7 @@ interface TodoListChangeDetail {
   status: TodoListStatus
   prevStatus: TodoListStatus
   items: TodoListItem[]
+  prevItems?: TodoListItem[]
 }
 ```
 
@@ -201,5 +225,6 @@ interface TodoListChangeDetail {
 | complete | `(target: TodoListItemKey) => void` | Move an item to `completed`. |
 | cancel | `(target: TodoListItemKey) => void` | Move an item to `canceled`. |
 | reset | `(target: TodoListItemKey) => void` | Move an item back to `pending`. |
+| clear | `() => void` | Remove every item. |
 
 Every `target` is an item `id`, falling back to its index.

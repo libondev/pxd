@@ -325,6 +325,38 @@ describe('todo-list', () => {
     wrapper.unmount()
   })
 
+  it('toggles folding from the header toggle button', async () => {
+    const wrapper = await mountTodoList()
+    const toggle = wrapper.find('.pxd-todo-list--toggle')
+
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(toggle.attributes('aria-label')).toBe('Collapse')
+
+    await toggle.trigger('click')
+    await nextTick()
+
+    expect(wrapper.find('details').attributes('open')).toBeUndefined()
+    expect(wrapper.find('.pxd-todo-list--toggle').attributes('aria-label')).toBe('Expand')
+
+    await wrapper.find('.pxd-todo-list--toggle').trigger('click')
+    await nextTick()
+
+    expect(wrapper.find('details').attributes('open')).toBeDefined()
+
+    wrapper.unmount()
+  })
+
+  it('still folds from a click on the heading text', async () => {
+    const wrapper = await mountTodoList({ heading: 'Tasks' })
+
+    await wrapper.find('.pxd-todo-list--title').trigger('click')
+    await nextTick()
+
+    expect(wrapper.find('details').attributes('open')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
   it('drives the status through the exposed methods', async () => {
     const wrapper = await mountTodoList({
       expand: true,
@@ -368,6 +400,100 @@ describe('todo-list', () => {
     ;(wrapper.vm as any).complete(0)
     await nextTick()
 
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('shows a clear control in the header only while the list is non-empty', async () => {
+    const wrapper = await mountTodoList()
+
+    expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(true)
+    expect(wrapper.find('.pxd-todo-list--clear').attributes('aria-label')).toBe('Clear')
+
+    await wrapper.setProps({ data: [] })
+    await nextTick()
+
+    expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('does not offer clear in the simple variant', async () => {
+    const wrapper = await mountTodoList({ variant: 'simple' })
+
+    expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(false)
+
+    ;(wrapper.vm as any).clear()
+    await nextTick()
+
+    expect(wrapper.findAll('.pxd-todo-list--item')).toHaveLength(ITEMS.length)
+    expect(wrapper.emitted('clear')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('clears every item from the header button without folding the list', async () => {
+    const wrapper = await mountTodoList()
+    const details = wrapper.find('details')
+
+    await wrapper.find('.pxd-todo-list--clear').trigger('click')
+    await nextTick()
+
+    expect(wrapper.findAll('.pxd-todo-list--item')).toHaveLength(0)
+    expect(wrapper.emitted('clear')?.[0]?.[0]).toEqual(ITEMS)
+    expect(wrapper.emitted('update:model-value')?.[0]?.[0]).toEqual([])
+    expect(wrapper.emitted('change')?.[0]?.[0]).toMatchObject({
+      item: { content: 'Rewrite types.d.ts', status: 'in_progress' },
+      index: 0,
+      status: 'in_progress',
+      prevStatus: 'in_progress',
+      prevItems: ITEMS,
+      items: [],
+    })
+    expect(wrapper.emitted('change')?.[0]?.[1]).toMatchObject({ reason: 'cleared' })
+    expect(details.attributes('open')).toBeDefined()
+
+    wrapper.unmount()
+  })
+
+  it('clears every item through the exposed method', async () => {
+    const wrapper = await mountTodoList()
+
+    ;(wrapper.vm as any).clear()
+    await nextTick()
+
+    expect(wrapper.findAll('.pxd-todo-list--item')).toHaveLength(0)
+    expect(wrapper.emitted('clear')?.[0]?.[0]).toEqual(ITEMS)
+    expect(wrapper.emitted('update:model-value')?.[0]?.[0]).toEqual([])
+
+    wrapper.unmount()
+  })
+
+  it('does nothing on clear when the list is already empty', async () => {
+    const wrapper = await mountTodoList({ data: [] })
+
+    ;(wrapper.vm as any).clear()
+    await nextTick()
+
+    expect(wrapper.emitted('clear')).toBeUndefined()
+    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('hides the clear control and ignores clear() when readonly', async () => {
+    const wrapper = await mountTodoList({ readonly: true })
+
+    expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(false)
+
+    ;(wrapper.vm as any).clear()
+    await nextTick()
+
+    expect(wrapper.findAll('.pxd-todo-list--item')).toHaveLength(ITEMS.length)
+    expect(wrapper.emitted('clear')).toBeUndefined()
+    expect(wrapper.emitted('change')).toBeUndefined()
     expect(wrapper.emitted('update:model-value')).toBeUndefined()
 
     wrapper.unmount()
@@ -428,14 +554,11 @@ describe('todo-list', () => {
     wrapper.unmount()
   })
 
-  it('replaces the header through the header slot', async () => {
-    const wrapper = await mountTodoList(
-      { expand: true },
-      { header: (params: any) => h('p', { class: 'custom-header' }, params.summary) },
-    )
+  it('renders the heading and summary without a header slot', async () => {
+    const wrapper = await mountTodoList({ expand: true, heading: 'Tasks' })
 
-    expect(wrapper.find('.custom-header').text()).toBe('1/3')
-    expect(wrapper.find('.pxd-todo-list--summary').exists()).toBe(false)
+    expect(wrapper.find('.pxd-todo-list--title').text()).toBe('Tasks')
+    expect(wrapper.find('.pxd-todo-list--summary').text()).toBe('1/3')
 
     wrapper.unmount()
   })
