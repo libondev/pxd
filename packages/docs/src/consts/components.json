@@ -590,6 +590,11 @@
     "category": "Overlay"
   },
   {
+    "camelized": "Trace",
+    "name": "trace",
+    "category": "Data Display"
+  },
+  {
     "camelized": "Tree",
     "name": "tree",
     "category": "Data Display"

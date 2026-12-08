@@ -119,6 +119,10 @@ const zhCN = {
     expand: '展开全部',
     collapse: '收起',
   },
+  trace: {
+    unit: { ms: '毫秒', s: '秒', min: '分' },
+    barLabel: '{start} 开始，持续 {duration}',
+  },
   message: {
     notifications: '通知',
   },

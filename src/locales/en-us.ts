@@ -104,6 +104,10 @@ const enUS = {
     expand: 'Show more',
     collapse: 'Show less',
   },
+  trace: {
+    unit: { ms: 'ms', s: 's', min: 'min' },
+    barLabel: 'Starts at {start}, lasts {duration}',
+  },
   message: {
     notifications: 'Notifications',
   },

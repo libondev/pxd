@@ -456,6 +456,7 @@ A component appears in `snapshot` only when it declares itself to the bridge. To
 | `todo-list` | `start`, `complete`, `cancel`, `reset`, `clear` |
 | `toggle-button` | `setValue`, `toggle` |
 | `tour` | `next`, `previous`, `goTo`, `close` |
+| `trace` | `setValue`, `expandKey`, `collapseKey`, `expandAll`, `collapseAll`, `reveal`, `focus` |
 | `tree` | `expandKey`, `collapseKey`, `expandAll`, `collapseAll`, `setActiveKey`, `scrollToKey`, `focus` |
 | `toggle-button-group` | `setValue` |
 | `virtual-list` | `scrollToIndex`, `scrollToOffset`, `scrollBy`, `retry` |

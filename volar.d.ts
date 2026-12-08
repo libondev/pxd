@@ -137,6 +137,7 @@ declare module 'vue' {
     PToolCall: (typeof import('pxd/components/tool-call'))['default']
     PTooltip: (typeof import('pxd/components/tooltip'))['default']
     PTour: (typeof import('pxd/components/tour'))['default']
+    PTrace: (typeof import('pxd/components/trace'))['default']
     PTree: (typeof import('pxd/components/tree'))['default']
     PVirtualList: (typeof import('pxd/components/virtual-list'))['default']
   }
