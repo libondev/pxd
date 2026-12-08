@@ -115,7 +115,7 @@ const { attrs, classes } = useTailwindVariant(
     base: 'pxd-questionnaire w-full max-w-full rounded-xl border bg-background-100 empty:hidden',
     variants: {
       size: {
-        sm: 'text-xs',
+        sm: 'text-sm',
         md: 'text-sm',
         lg: 'text-base',
       },
