@@ -29,18 +29,18 @@ export interface TreeFlatNode {
   expanded: boolean
 }
 
-export interface TreeNodeMeta {
-  node: TreeData[number]
-  children: TreeNodeMeta[]
+export interface TreeNodeMeta<Node = TreeNode> {
+  node: Node
+  children: TreeNodeMeta<Node>[]
   parentValue?: ComponentValue
   depth: number
   /** Exclusive index in `list` right after this subtree. */
   end: number
 }
 
-export interface TreeIndex {
-  list: TreeNodeMeta[]
-  byValue: Map<ComponentValue, TreeNodeMeta>
+export interface TreeIndex<Node = TreeNode> {
+  list: TreeNodeMeta<Node>[]
+  byValue: Map<ComponentValue, TreeNodeMeta<Node>>
 }
 
 export interface ResolvedTreeFieldNames {
@@ -63,18 +63,21 @@ export function resolveTreeFieldNames(
   }
 }
 
-export function createTreeIndex(data: readonly TreeNode[], fieldNames?: TreeFieldNames): TreeIndex {
+export function createTreeIndex<Node extends TreeNode>(
+  data: readonly Node[],
+  fieldNames?: TreeFieldNames,
+): TreeIndex<Node> {
   const fields = resolveTreeFieldNames(fieldNames)
-  const list: TreeNodeMeta[] = []
-  const byValue = new Map<ComponentValue, TreeNodeMeta>()
+  const list: TreeNodeMeta<Node>[] = []
+  const byValue = new Map<ComponentValue, TreeNodeMeta<Node>>()
 
   function visit(
-    node: TreeData[number],
+    node: Node,
     parentValue: ComponentValue | undefined,
     depth: number,
-  ): TreeNodeMeta {
-    const meta: TreeNodeMeta = { node, children: [], parentValue, depth, end: 0 }
-    const value = node[fields.value]
+  ): TreeNodeMeta<Node> {
+    const meta: TreeNodeMeta<Node> = { node, children: [], parentValue, depth, end: 0 }
+    const value = node[fields.value] as ComponentValue
 
     list.push(meta)
     byValue.set(value, meta)
