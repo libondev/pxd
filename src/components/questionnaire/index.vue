@@ -455,7 +455,7 @@ watch(
           :class="[SIZE_CLASSES[computedSize].header, { 'border-b': detailsOpen }]"
           @click.prevent="onToggleClick"
         >
-          <QuestionIcon class="font-medium size-em shrink-0" />
+          <QuestionIcon class="font-medium -mbs-0.5 size-em shrink-0" />
 
           <span class="pxd-questionnaire--question min-w-0 font-medium flex-1 truncate">
             {{ currentQuestion.question }}
@@ -565,8 +565,7 @@ watch(
 
               <div class="gap-2 ms-auto flex items-center">
                 <PButton
-                  size="xs"
-                  class="px-2"
+                  size="sm"
                   variant="ghost"
                   :text="configProvider.locale.interaction.skip"
                   @click="skipCurrentQuestion"
@@ -574,8 +573,7 @@ watch(
 
                 <PButton
                   v-show="showSubmitButton"
-                  size="xs"
-                  class="px-2"
+                  size="sm"
                   variant="primary"
                   :text="configProvider.locale.interaction.submit"
                   @click="onSubmitAnswers"
