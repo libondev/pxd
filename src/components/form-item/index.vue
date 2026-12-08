@@ -368,11 +368,11 @@ defineExpose({
     <div class="pxd-form-item--body min-w-0 gap-1 flex flex-col">
       <slot v-if="$slots.default" v-bind="slotProps" />
 
-      <component v-else-if="component" :is="component" v-bind="autoProps">
+      <Component v-else-if="component" :is="component" v-bind="autoProps">
         <template v-for="(slot, name) in autoSlots" :key="name" #[name]="slotProps">
-          <component :is="slot" v-bind="slotProps ?? {}" />
+          <Component :is="slot" v-bind="slotProps ?? {}" />
         </template>
-      </component>
+      </Component>
 
       <p
         v-if="hasDescription"
