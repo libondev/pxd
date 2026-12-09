@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import type { ButtonProps } from './types'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import { computed } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
@@ -7,7 +8,6 @@ import { BASIC_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useButtonGroupContext } from '../../contexts/button.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { isTruthyProp } from '../../utils/format.js'
-import PSpinner from '../spinner/index.vue'
 
 defineOptions({
   name: 'PButton',
@@ -132,11 +132,19 @@ useAgentNode({
     :disabled="isDisabled"
     v-bind="attrs"
   >
-    <PSpinner v-if="!iconOnly && loading" />
+    <IconLoader
+      v-if="!iconOnly && loading"
+      aria-hidden="true"
+      class="motion-safe:animate-spin size-em"
+    />
     <slot v-else-if="!loading" name="prefix" />
 
     <span data-button-content class="min-w-0 flex items-center whitespace-nowrap">
-      <PSpinner v-if="iconOnly && loading" />
+      <IconLoader
+        v-if="iconOnly && loading"
+        aria-hidden="true"
+        class="motion-safe:animate-spin size-em"
+      />
       <slot v-else>{{ text }}</slot>
     </span>
 

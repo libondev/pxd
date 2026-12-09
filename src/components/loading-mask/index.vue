@@ -1,8 +1,8 @@
 <script lang="ts" setup>
 import type { LoadingMaskProps } from './types'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import { onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { useLockScroll } from '../../composables/_internal/use-lock-scroll.js'
-import PSpinner from '../spinner/index.vue'
 
 defineOptions({
   name: 'PLoadingMask',
@@ -31,7 +31,7 @@ onBeforeUnmount(unlockScroll)
       v-bind="$attrs"
     >
       <slot>
-        <PSpinner class="text-base" />
+        <IconLoader aria-hidden="true" class="motion-safe:animate-spin size-em" />
         <span>{{ text }}</span>
       </slot>
     </div>

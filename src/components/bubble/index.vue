@@ -1,9 +1,9 @@
 <script lang="ts" setup>
 import type { BubbleProps } from './types'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import { computed } from 'vue'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import PAvatar from '../avatar/index.vue'
-import PSpinner from '../spinner/index.vue'
 
 defineOptions({
   name: 'PBubble',
@@ -109,7 +109,7 @@ const { classes: contentClasses } = useTailwindVariant(
       </header>
 
       <div :class="contentClasses">
-        <PSpinner v-if="loading" class="translate-y-0.5" />
+        <IconLoader v-if="loading" aria-hidden="true" class="motion-safe:animate-spin h-lh w-em" />
         <template v-else>
           <slot>
             <span>{{ text }}</span>

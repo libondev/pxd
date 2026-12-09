@@ -9,6 +9,7 @@ import type {
 import IconChevronLeft from '@tabler/icons-vue/icons/IconChevronLeft'
 import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import IconDownload from '@tabler/icons-vue/icons/IconDownload'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import IconRefresh from '@tabler/icons-vue/icons/IconRefresh'
 import IconRotateClockwise from '@tabler/icons-vue/icons/IconRotateClockwise'
 import IconX from '@tabler/icons-vue/icons/IconX'
@@ -20,7 +21,6 @@ import { useDialogLayer } from '../../composables/_internal/use-dialog-layer.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { isServer } from '../../utils/is.js'
 import PClientTeleport from '../_internal/client-teleport.vue'
-import PSpinner from '../spinner/index.vue'
 
 interface SourceState {
   status: ImagePreviewStatus
@@ -475,12 +475,17 @@ defineExpose({
                 :item="currentItem.image"
               >
                 <span class="flex size-full items-center justify-center">
-                  <PSpinner class="text-2xl text-white/70" />
+                  <IconLoader
+                    aria-hidden="true"
+                    class="motion-safe:animate-spin size-em text-foreground-secondary"
+                  />
                 </span>
               </slot>
 
               <slot v-else name="error" :index="currentIndex" :item="currentItem.image">
-                <span class="text-sm text-white/70 flex size-full items-center justify-center">
+                <span
+                  class="text-sm flex size-full items-center justify-center text-foreground-secondary"
+                >
                   Failed to load image
                 </span>
               </slot>

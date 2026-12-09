@@ -13,6 +13,7 @@ import type {
 } from './types'
 import IconArrowsLeftRight from '@tabler/icons-vue/icons/IconArrowsLeftRight'
 import IconArrowsUpDown from '@tabler/icons-vue/icons/IconArrowsUpDown'
+import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import IconRotateClockwise from '@tabler/icons-vue/icons/IconRotateClockwise'
 import IconZoomIn from '@tabler/icons-vue/icons/IconZoomIn'
 import IconZoomOut from '@tabler/icons-vue/icons/IconZoomOut'
@@ -54,7 +55,6 @@ import {
 import { caf, raf } from '../../utils/event.js'
 import PButton from '../button/index.vue'
 import PCheckerboard from '../checkerboard/index.vue'
-import PSpinner from '../spinner/index.vue'
 
 interface ImageCropperChangeAt {
   reason: ImageCropperCropChangeReason
@@ -1399,7 +1399,10 @@ defineExpose({
         class="pxd-image-cropper--loading inset-0 absolute z-2 flex items-center justify-center bg-background-100/70"
       >
         <slot name="loading">
-          <PSpinner class="text-xl text-foreground-secondary" />
+          <IconLoader
+            aria-hidden="true"
+            class="motion-safe:animate-spin size-em text-foreground-secondary"
+          />
         </slot>
       </div>
 

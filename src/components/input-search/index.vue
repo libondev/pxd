@@ -81,9 +81,9 @@ defineExpose(useForwardRefExpose(inputRef))
   >
     <template #prefix>
       <div class="pxd-input-search--prefix-icon ps-3">
-        <IconLoader aria-hidden="true" v-if="loading" class="motion-safe:animate-spin size-sm" />
+        <IconLoader v-if="loading" aria-hidden="true" class="motion-safe:animate-spin size-em" />
         <slot v-else name="prefix">
-          <IconSearch aria-hidden="true" class="size-sm" />
+          <IconSearch aria-hidden="true" class="size-em" />
         </slot>
       </div>
     </template>
