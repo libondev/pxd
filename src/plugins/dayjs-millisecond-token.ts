@@ -1,106 +1,104 @@
 import type { PluginFunc } from 'dayjs/esm/index.js'
 
-/**
- * Millisecond token plugin configuration options
- */
 export interface MillisecondTokenOptions {
-  /**
-   * Maximum millisecond digits (1-3)
-   * @default 3
-   */
   maxDigits?: number
 }
 
-/**
- * Normalize millisecond value to 0-999 range
- * @param value - Original millisecond value
- * @returns Normalized three-digit string
- */
+type FormatMethod = (formatStr?: string, ...args: unknown[]) => string
+
+interface DayjsLike {
+  millisecond?: () => number
+}
+
+interface DurationLike {
+  milliseconds?: () => number
+}
+
+const MIN_DIGITS = 1
+const MAX_DIGITS = 3
+const MAX_MILLISECONDS = 999
+const MILLISECOND_TOKEN_RE = /S+/g
+
+function clampMaxDigits(maxDigits?: number): number {
+  const value = maxDigits ?? MAX_DIGITS
+  if (Number.isNaN(value)) {
+    return MAX_DIGITS
+  }
+
+  return Math.max(MIN_DIGITS, Math.min(MAX_DIGITS, value))
+}
+
 function normalizeMilliseconds(value: number): string {
-  // Handle special cases like NaN, Infinity
   if (!Number.isFinite(value)) {
     return '000'
   }
 
-  // Normalize to 0-999 range, handle negative numbers
-  const normalized = Math.max(0, Math.min(999, Math.floor(Math.abs(value))))
-  return String(normalized).padStart(3, '0')
+  return String(Math.min(MAX_MILLISECONDS, Math.floor(Math.abs(value)))).padStart(MAX_DIGITS, '0')
 }
 
-/**
- * Replace millisecond tokens in format string
- * @param formatStr - Format string
- * @param msValue - Normalized millisecond value string
- * @param maxDigits - Maximum digit limit
- * @returns Processed format string
- */
-function replaceToken(formatStr: string, msValue: string, maxDigits: number): string {
-  return formatStr.replace(/S+/g, (match) => {
-    const tokenLength = match.length
-    const effectiveLength = Math.min(tokenLength, maxDigits)
-    return msValue.slice(0, effectiveLength)
+function replaceMillisecondTokens(formatStr: string, ms: number, maxDigits: number): string {
+  const padded = normalizeMilliseconds(ms)
+  return formatStr.replace(MILLISECOND_TOKEN_RE, (token) =>
+    padded.slice(0, Math.min(token.length, maxDigits)),
+  )
+}
+
+function patchFormat<T extends object>(
+  proto: T,
+  getMs: (instance: T) => number,
+  maxDigits: number,
+): void {
+  const original = Reflect.get(proto, 'format') as FormatMethod | undefined
+  if (typeof original !== 'function') {
+    return
+  }
+
+  Reflect.set(proto, 'format', function (this: T, formatStr?: string, ...args: unknown[]): string {
+    if (typeof formatStr !== 'string' || !formatStr.includes('S')) {
+      return original.call(this, formatStr, ...args)
+    }
+
+    const processed = replaceMillisecondTokens(formatStr, getMs(this), maxDigits)
+    return original.call(this, processed, ...args)
   })
 }
 
-/**
- * Main format processing function
- * @param ms - Millisecond value
- * @param formatStr - Format string
- * @param maxDigits - Maximum digits
- * @returns Processed format string
- */
-function processFormat(ms: number, formatStr: string, maxDigits: number): string {
-  const msValue = normalizeMilliseconds(ms)
-  return replaceToken(formatStr, msValue, maxDigits)
+function getDurationPrototype(dayjsFactory: Parameters<PluginFunc>[2]): DurationLike | null {
+  if (typeof dayjsFactory.duration !== 'function') {
+    return null
+  }
+
+  try {
+    const sample = dayjsFactory.duration(0)
+    if (!sample || typeof sample !== 'object') {
+      return null
+    }
+
+    return Object.getPrototypeOf(sample) as DurationLike | null
+  } catch {
+    return null
+  }
 }
 
-/**
- * Day.js millisecond token plugin
- * Supports S, SS, SSS tokens for millisecond formatting
- */
 export const dayjsMillisecondTokenPlugin: PluginFunc<MillisecondTokenOptions> = (
   options,
   DayjsClass,
   dayjsFactory,
 ) => {
-  const maxDigits = Math.max(1, Math.min(3, options?.maxDigits ?? 3))
+  const maxDigits = clampMaxDigits(options?.maxDigits)
 
-  // eslint-disable-next-line typescript-eslint/unbound-method -- called with .call(this) later
-  const originalFormat = DayjsClass.prototype.format
-  // eslint-disable-next-line typescript-eslint/unbound-method -- called with .call(this) later
-  const originalDurationFormat = dayjsFactory.duration?.(0)?.format
-
-  // Wrap format function
-  function wrapFormat<T extends { millisecond?: () => number; milliseconds?: () => number }>(
-    original: (...args: any[]) => string,
-    getMs: (instance: T) => number,
-  ) {
-    return function (this: T, formatStr?: string, ...args: any[]): string {
-      if (!formatStr || typeof formatStr !== 'string') {
-        return original.call(this, formatStr, ...args)
-      }
-      const ms = getMs(this)
-      const processedFormat = processFormat(ms, formatStr, maxDigits)
-      return original.call(this, processedFormat, ...args)
-    }
-  }
-
-  // Extend Dayjs instance format
-  DayjsClass.prototype.format = wrapFormat(
-    originalFormat,
+  patchFormat<DayjsLike>(
+    DayjsClass.prototype,
     (instance) => instance.millisecond?.() ?? 0,
+    maxDigits,
   )
 
-  // Extend Duration format (if available)
-  try {
-    if (typeof dayjsFactory.duration === 'function' && originalDurationFormat) {
-      const durationProto = Object.getPrototypeOf(dayjsFactory.duration(0))
-      if (durationProto?.format) {
-        durationProto.format = wrapFormat(
-          originalDurationFormat,
-          (instance) => instance.milliseconds?.() ?? 0,
-        )
-      }
-    }
-  } catch {}
+  const durationProto = getDurationPrototype(dayjsFactory)
+  if (durationProto) {
+    patchFormat<DurationLike>(
+      durationProto,
+      (instance) => instance.milliseconds?.() ?? 0,
+      maxDigits,
+    )
+  }
 }
