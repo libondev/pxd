@@ -26,6 +26,12 @@ a comment beside the fix.
 
 <!-- Add new entries below this line -->
 
+### Programmatic `behavior: 'smooth'` breaks JS scroll-position tracking
+
+- **Symptom**: Auto-follow, active-row sync, or jump-to-index inside managed scroll containers (`useStickToBottom`, `PBubbleGroup`, virtualized lists) misread the scroll state: `isAtBottom` flips off mid-animation, a jump gets fought or cancelled by subsequent content growth, or state sync called right after `scrollTo` reads the pre-scroll offset.
+- **Cause**: `behavior: 'smooth'` (and `'auto'` when CSS sets `scroll-behavior: smooth`) advances `scrollTop` asynchronously across frames, firing intermediate `scroll` events while layout and virtual measurements keep moving. JS code inspecting `scrollTop` synchronously after `scrollTo`, or classifying intermediate frames as user vs programmatic movement, reads stale or mid-flight positions.
+- **Fix**: Always use `behavior: 'instant'` (never `smooth`, and do not forward or branch on a caller's `behavior` option) for programmatic scrolling in scroll-managed components (`useStickToBottom`, `PBubbleGroup`, `PList`, `PTree`, `PTrace`). Every `scrollTo` then settles `scrollTop` synchronously in the same tick, keeping position checks and follow-state updates deterministic.
+
 ### An interaction window that parks auto-follow has to end when the view comes back
 
 - **Symptom**: `PBubbleGroup` in a chat sat with its scrollbar at the bottom while the last lines of the transcript stayed out of view. The jump-to-bottom action revealed them, and scrolling up and back down reproduced it. `scrollTop` was always short of `scrollHeight - clientHeight` by exactly the latest growth, and no later update corrected it.
