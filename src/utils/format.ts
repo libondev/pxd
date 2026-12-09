@@ -35,20 +35,6 @@ export function clampValue(n: number, min: number, max: number) {
   return Math.min(Math.max(n, min), max)
 }
 
-export function isExternalLink(href: string) {
-  if (href.startsWith('//')) {
-    return true
-  }
-
-  const firstChar = href.slice(0, 1)
-
-  if (['#', '/'].includes(firstChar)) {
-    return false
-  }
-
-  return true
-}
-
 export function toArray(value: unknown) {
   if (isNil(value)) {
     return []

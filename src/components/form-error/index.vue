@@ -6,7 +6,7 @@ import { computed } from 'vue'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
-import { isExternalLink } from '../../utils/format.js'
+import { isExternalLink } from '../../utils/is.js'
 
 defineOptions({
   name: 'PFormError',

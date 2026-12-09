@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import { isExternalLink } from 'pxd/utils/format'
+import { isExternalLink } from 'pxd/utils/is'
 
 interface Props {
   menus: any

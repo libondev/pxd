@@ -2,7 +2,7 @@
 import type { LinkButtonEmits, LinkButtonProps } from './types'
 import IconExternalLink from '@tabler/icons-vue/icons/IconExternalLink'
 import { computed, getCurrentInstance, useAttrs } from 'vue'
-import { isExternalLink } from '../../utils/format.js'
+import { isExternalLink } from '../../utils/is.js'
 import PButton from '../button/index.vue'
 
 defineOptions({

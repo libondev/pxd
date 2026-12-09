@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { useHead } from '@unhead/vue'
-import { humanize, isExternalLink } from 'pxd/utils/format'
+import { humanize } from 'pxd/utils/format'
+import { isExternalLink } from 'pxd/utils/is'
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { githubLink, siteUrl } from '@/consts/link'
