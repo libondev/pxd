@@ -515,7 +515,7 @@ defineExpose({
           </button>
 
           <div
-            class="bottom-4 p-1 gap-0.5 backdrop-blur-sm absolute left-1/2 flex -translate-x-1/2 items-center rounded-lg bg-gray-alpha-700"
+            class="bottom-4 p-1 gap-0.5 backdrop-blur-sm shadow-sm bg-black/50 absolute left-1/2 flex -translate-x-1/2 items-center rounded-lg"
           >
             <button type="button" aria-label="Zoom out" :class="CONTROL_CLASS" @click="zoomOut">
               <IconZoomOut class="size-em" aria-hidden="true" />

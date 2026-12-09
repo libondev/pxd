@@ -66,7 +66,7 @@ const trailing = scene('#bae6fd', '#fef3c7', '#34d399', '#1e293b')
     <template #leading>
       <img :src="leading" alt="" class="size-full object-cover" draggable="false" />
       <span
-        class="px-3 py-1 text-xs absolute left-3 top-3 rounded-full text-white bg-black/40 backdrop-blur-sm pointer-events-none"
+        class="px-3 py-1 text-xs absolute left-3 top-3 rounded-full text-white bg-black/50 backdrop-blur-sm pointer-events-none"
       >
         Before
       </span>
@@ -75,7 +75,7 @@ const trailing = scene('#bae6fd', '#fef3c7', '#34d399', '#1e293b')
     <template #trailing>
       <img :src="trailing" alt="" class="size-full object-cover" draggable="false" />
       <span
-        class="px-3 py-1 text-xs absolute right-3 top-3 rounded-full text-white bg-black/40 backdrop-blur-sm pointer-events-none"
+        class="px-3 py-1 text-xs absolute right-3 top-3 rounded-full text-white bg-black/50 backdrop-blur-sm pointer-events-none"
       >
         After
       </span>
