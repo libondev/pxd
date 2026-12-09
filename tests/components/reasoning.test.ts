@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { nextTick } from 'vue'
 import Reasoning from '../../src/components/reasoning/index.vue'
 
@@ -49,6 +49,37 @@ describe('reasoning', () => {
     await nextTick()
 
     expect((wrapper.find('details').element as HTMLDetailsElement).open).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('keeps the slot mounted while open', () => {
+    const wrapper = mount(Reasoning, {
+      props: { expand: true },
+      slots: { default: '<p>Trace</p>' },
+    })
+
+    expect(wrapper.find('.pxd-reasoning--content').exists()).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('drops the slot content after the hold expires', async () => {
+    vi.useFakeTimers()
+
+    const wrapper = mount(Reasoning, {
+      props: { expand: true },
+      slots: { default: '<p>Trace</p>' },
+    })
+
+    await wrapper.setProps({ expand: false })
+    await nextTick()
+
+    expect(wrapper.find('.pxd-reasoning--content').exists()).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(1500)
+
+    expect(wrapper.find('.pxd-reasoning--content').exists()).toBe(false)
 
     wrapper.unmount()
   })

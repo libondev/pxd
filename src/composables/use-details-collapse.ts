@@ -1,12 +1,11 @@
 import type { MaybeElementRef } from '../types/shared/utils'
 import type { MaybeRefOrGetter, ShallowRef } from 'vue'
 import { nextTick, onScopeDispose, shallowRef, toValue, watch } from 'vue'
-import { getStyle } from '../utils/dom.js'
+import { getTransitionDuration } from '../utils/dom.js'
 
 export interface UseDetailsCollapseReturn {
   isOpen: ShallowRef<boolean>
   detailsOpen: ShallowRef<boolean>
-  everOpened: ShallowRef<boolean>
   onToggleClick: () => void
   onDetailsToggle: (ev: Event) => void
 }
@@ -17,7 +16,6 @@ export function useDetailsCollapse(
 ): UseDetailsCollapseReturn {
   const isOpen = shallowRef(toValue(open))
   const detailsOpen = shallowRef(isOpen.value)
-  const everOpened = shallowRef(isOpen.value)
 
   let pendingEnter = false
   let stopWait: (() => void) | undefined
@@ -32,7 +30,7 @@ export function useDetailsCollapse(
     clearWait()
 
     const el = toValue(content)
-    const ms = el ? (Number.parseFloat(getStyle(el).transitionDuration) || 0) * 1000 : 0
+    const ms = el ? getTransitionDuration(el) : 0
 
     if (!el || !ms) {
       detailsOpen.value = false
@@ -65,7 +63,6 @@ export function useDetailsCollapse(
     clearWait()
 
     if (detailsOpen.value) {
-      everOpened.value = true
       isOpen.value = true
       return
     }
@@ -82,7 +79,6 @@ export function useDetailsCollapse(
       pendingEnter = false
       toValue(content)?.getBoundingClientRect()
 
-      everOpened.value = true
       isOpen.value = true
     })
   }
@@ -111,7 +107,6 @@ export function useDetailsCollapse(
     }
 
     clearWait()
-    everOpened.value = true
     detailsOpen.value = true
     isOpen.value = true
   }
@@ -132,5 +127,5 @@ export function useDetailsCollapse(
 
   onScopeDispose(clearWait)
 
-  return { isOpen, detailsOpen, everOpened, onToggleClick, onDetailsToggle }
+  return { isOpen, detailsOpen, onToggleClick, onDetailsToggle }
 }

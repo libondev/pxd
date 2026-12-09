@@ -1,4 +1,5 @@
 import type { ComponentPublicInstance, MaybeRefOrGetter } from 'vue'
+import type { Nullable } from '../types/shared/utils'
 import { toValue } from 'vue'
 import { isServer } from './is.js'
 
@@ -14,6 +15,10 @@ export function getStyle(el: HTMLElement): CSSStyleDeclaration {
   }
 
   return document.defaultView?.getComputedStyle(el, null) || el.style
+}
+
+export function getTransitionDuration(el: Nullable<HTMLElement>): number {
+  return el ? (Number.parseFloat(getStyle(el).transitionDuration) || 0) * 1000 : 0
 }
 
 export function getElement(

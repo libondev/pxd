@@ -2,8 +2,10 @@
 import type { ReasoningProps } from './types'
 import IconBrain from '@tabler/icons-vue/icons/IconBrain'
 import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
-import { shallowRef } from 'vue'
+import { shallowRef, watch } from 'vue'
+import { useDelayDestroy } from '../../composables/use-delay-destroy.js'
 import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
+import { getTransitionDuration } from '../../utils/dom.js'
 import PShimmerText from '../shimmer-text/index.vue'
 
 defineOptions({
@@ -19,10 +21,18 @@ const props = withDefaults(defineProps<ReasoningProps>(), {
 
 const contentRef = shallowRef<HTMLElement>()
 
-const { isOpen, detailsOpen, everOpened, onToggleClick, onDetailsToggle } = useDetailsCollapse(
+const { isOpen, detailsOpen, onToggleClick, onDetailsToggle } = useDetailsCollapse(
   contentRef,
   () => props.expand,
 )
+
+const { render, show, hide } = useDelayDestroy(isOpen, {
+  delay: () => getTransitionDuration(contentRef.value) + 3000,
+})
+
+watch(isOpen, (value) => {
+  void (value ? show() : hide())
+})
 </script>
 
 <template>
@@ -66,7 +76,7 @@ const { isOpen, detailsOpen, everOpened, onToggleClick, onDetailsToggle } = useD
       :class="isOpen ? 'grid-rows-[minmax(0,1fr)]' : 'grid-rows-[minmax(0,0fr)]'"
     >
       <div
-        v-if="everOpened"
+        v-if="render"
         class="pxd-reasoning--content whitespace-normal"
         :class="{
           'px-3 py-2 text-sm border-t text-foreground-secondary': variant === 'default',
