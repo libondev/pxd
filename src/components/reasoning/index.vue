@@ -4,8 +4,6 @@ import IconBrain from '@tabler/icons-vue/icons/IconBrain'
 import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import { shallowRef } from 'vue'
 import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
-import { useConfigProvider } from '../../contexts/config-provider.js'
-import PButton from '../button/index.vue'
 import PShimmerText from '../shimmer-text/index.vue'
 
 defineOptions({
@@ -21,17 +19,10 @@ const props = withDefaults(defineProps<ReasoningProps>(), {
 
 const contentRef = shallowRef<HTMLElement>()
 
-const configProvider = useConfigProvider()
 const { isOpen, detailsOpen, everOpened, onToggleClick, onDetailsToggle } = useDetailsCollapse(
   contentRef,
   () => props.expand,
 )
-
-function getToggleLabel() {
-  return isOpen.value
-    ? configProvider.locale.interaction.collapse
-    : configProvider.locale.interaction.expand
-}
 </script>
 
 <template>
@@ -46,7 +37,7 @@ function getToggleLabel() {
     <summary
       class="pxd-reasoning--trigger group gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none focus-visible:-outline-offset-2"
       :class="{
-        'ps-3 p-2 font-medium rounded-xl text-foreground': variant === 'default',
+        'ps-3 p-2.5 font-medium rounded-xl text-foreground': variant === 'default',
         'w-max text-foreground-secondary hover:text-foreground motion-safe:transition-colors':
           variant === 'simple',
       }"
@@ -58,25 +49,15 @@ function getToggleLabel() {
         {{ heading }}
       </PShimmerText>
 
-      <PButton
-        icon-only
-        size="xxs"
-        variant="ghost"
-        class="pxd-todo-list--toggle shrink-0"
+      <IconChevronRight
+        aria-hidden="true"
+        class="size-3.5 motion-safe:transition-transform-opacity"
         :class="{
-          'ml-auto': variant === 'default',
-          'opacity-0 group-hover:opacity-100 focus-visible:opacity-100': variant === 'simple',
+          'rotate-90': isOpen,
+          'me-1 ml-auto': variant === 'default',
+          'opacity-0 group-hover:opacity-100': variant === 'simple',
         }"
-        :title="getToggleLabel()"
-        :aria-label="getToggleLabel()"
-        :aria-expanded="isOpen"
-      >
-        <IconChevronRight
-          aria-hidden="true"
-          class="size-3.5 motion-safe:transition-transform"
-          :class="{ 'rotate-90': isOpen }"
-        />
-      </PButton>
+      />
     </summary>
 
     <div

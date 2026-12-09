@@ -8,7 +8,6 @@ import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import { computed, shallowRef } from 'vue'
 import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
-import PButton from '../button/index.vue'
 import PCodeBlock from '../code-block/index.vue'
 
 interface PayloadView {
@@ -45,12 +44,6 @@ const { isOpen, detailsOpen, everOpened, onToggleClick, onDetailsToggle } = useD
   contentRef,
   () => props.expand,
 )
-
-function getToggleLabel() {
-  return isOpen.value
-    ? configProvider.locale.questionnaire.collapse
-    : configProvider.locale.questionnaire.expand
-}
 
 function formatPayload(value: unknown): PayloadView {
   if (!value) {
@@ -129,7 +122,7 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
     <summary
       class="pxd-tool-call--trigger group gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none focus-visible:-outline-offset-2"
       :class="{
-        'font-medium p-2 ps-3 rounded-xl text-foreground': variant === 'default',
+        'font-medium ps-3 p-2.5 rounded-xl text-foreground': variant === 'default',
         'w-max text-foreground-secondary hover:text-foreground motion-safe:transition-colors':
           variant === 'simple',
       }"
@@ -149,25 +142,15 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
         {{ heading }}
       </span>
 
-      <PButton
-        icon-only
-        size="xxs"
-        variant="ghost"
-        class="pxd-tool-call--toggle shrink-0"
+      <IconChevronRight
+        aria-hidden="true"
+        class="size-3.5 motion-safe:transition-transform-opacity"
         :class="{
-          'ml-auto': variant === 'default',
+          'rotate-90': isOpen,
+          'me-1 ml-auto': variant === 'default',
           'opacity-0 group-hover:opacity-100': variant === 'simple',
         }"
-        :title="getToggleLabel()"
-        :aria-label="getToggleLabel()"
-        :aria-expanded="isOpen"
-      >
-        <IconChevronRight
-          aria-hidden="true"
-          class="size-3.5 motion-safe:transition-transform"
-          :class="{ 'rotate-90': isOpen }"
-        />
-      </PButton>
+      />
     </summary>
 
     <div
