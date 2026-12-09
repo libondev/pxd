@@ -9,9 +9,9 @@ import type {
   QuestionnaireStatus,
   QuestionnaireQuestion,
 } from './types'
+import IconArrowElbowRight from '@tabler/icons-vue/icons/IconArrowElbowRight'
 import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import IconHelpCircle from '@tabler/icons-vue/icons/IconHelpCircle'
-import IconX from '@tabler/icons-vue/icons/IconX'
 import { computed, shallowReactive, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
@@ -45,7 +45,6 @@ const emits = defineEmits<QuestionnaireEmits>()
 const SIZE_CLASSES: Record<
   ComponentSize,
   {
-    header: string
     item: string
     footer: string
     answers: string
@@ -53,21 +52,18 @@ const SIZE_CLASSES: Record<
   }
 > = {
   sm: {
-    header: 'px-2.5 py-2',
     item: 'min-h-7',
     footer: 'px-2.5 py-2',
     answers: 'px-3! py-2!',
     skipped: 'h-10 px-2.5',
   },
   md: {
-    header: 'px-2.5 py-2',
     item: 'min-h-8',
     footer: 'px-2.5 py-2',
     answers: 'px-3.5! py-2.5!',
     skipped: 'h-11 px-3',
   },
   lg: {
-    header: 'px-3 py-2.5',
     item: 'min-h-9',
     footer: 'px-3 py-2.5',
     answers: 'px-4! py-3!',
@@ -112,7 +108,7 @@ const configProvider = useConfigProvider()
 
 const { attrs, classes } = useTailwindVariant(
   {
-    base: 'pxd-questionnaire w-full max-w-full rounded-xl border bg-background-100 empty:hidden',
+    base: 'pxd-questionnaire w-full max-w-full overflow-hidden rounded-xl border bg-background-100',
     variants: {
       size: {
         sm: 'text-sm',
@@ -451,8 +447,7 @@ watch(
     <template v-if="currentState === 'choosing' && currentQuestion && currentAnswer">
       <details class="pxd-questionnaire--details" :open="detailsOpen" @toggle="onDetailsToggle">
         <summary
-          class="pxd-questionnaire--title gap-2 flex w-full cursor-pointer touch-manipulation list-none appearance-none items-center border-none bg-transparent font-inherit text-inherit self-focus-ring outline-none select-none"
-          :class="[SIZE_CLASSES[computedSize].header, { 'border-b': detailsOpen }]"
+          class="pxd-questionnaire--title ps-3 p-2 gap-2 flex w-full cursor-pointer touch-manipulation list-none appearance-none items-center rounded-xl border-none bg-transparent font-inherit text-inherit self-focus-ring outline-none select-none focus-visible:-outline-offset-2"
           @click.prevent="onToggleClick"
         >
           <IconHelpCircle aria-hidden="true" class="font-medium -mbs-0.5 size-em shrink-0" />
@@ -466,27 +461,26 @@ watch(
 
           <PButton
             icon-only
-            size="xs"
+            size="xxs"
             variant="ghost"
             :title="configProvider.locale.questionnaire.skipAll"
             :aria-label="configProvider.locale.questionnaire.skipAll"
             @click.prevent.stop="skipAllQuestions"
           >
-            <IconX class="size-em" aria-hidden="true" />
+            <IconArrowElbowRight class="size-em" aria-hidden="true" />
           </PButton>
 
           <PButton
             icon-only
-            size="xs"
+            size="xxs"
             variant="ghost"
             :title="getToggleLabel()"
             :aria-label="getToggleLabel()"
             :aria-expanded="isOpen"
-            @click.prevent.stop="onToggleClick"
           >
             <IconChevronRight
               aria-hidden="true"
-              class="size-em motion-safe:transition-transform"
+              class="size-3.5 motion-safe:transition-transform"
               :class="{ 'rotate-90': isOpen }"
             />
           </PButton>
@@ -494,7 +488,7 @@ watch(
 
         <div
           ref="contentRef"
-          class="grid grid-cols-[minmax(0,1fr)] overflow-hidden rounded-b-xl motion-safe:transition-[grid-template-rows]"
+          class="grid grid-cols-[minmax(0,1fr)] overflow-hidden motion-safe:transition-[grid-template-rows]"
           :class="isOpen ? 'grid-rows-[minmax(0,1fr)]' : 'grid-rows-[minmax(0,0fr)]'"
         >
           <div class="pxd-questionnaire--content border-t">
@@ -520,7 +514,7 @@ watch(
                   size="sm"
                   :model-value="currentAnswer.freeText"
                   :placeholder="item.description"
-                  class="-me-8 my-0.5 w-[calc(100%+2rem)] max-w-none"
+                  class="-me-8 w-[calc(100%+2rem)] max-w-none"
                   @update:model-value="onFreeformInput"
                   @change="onFreeformInputChange"
                   @click.stop

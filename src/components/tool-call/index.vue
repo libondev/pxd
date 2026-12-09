@@ -8,6 +8,7 @@ import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import { computed, shallowRef } from 'vue'
 import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
+import PButton from '../button/index.vue'
 import PCodeBlock from '../code-block/index.vue'
 
 interface PayloadView {
@@ -44,6 +45,12 @@ const { isOpen, detailsOpen, everOpened, onToggleClick, onDetailsToggle } = useD
   contentRef,
   () => props.expand,
 )
+
+function getToggleLabel() {
+  return isOpen.value
+    ? configProvider.locale.questionnaire.collapse
+    : configProvider.locale.questionnaire.expand
+}
 
 function formatPayload(value: unknown): PayloadView {
   if (!value) {
@@ -114,15 +121,15 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
   <details
     data-tool-call
     class="pxd-tool-call w-full max-w-full"
-    :class="{ 'rounded-xl border bg-background-100': variant === 'default' }"
+    :class="{ 'overflow-hidden rounded-xl border bg-background-100': variant === 'default' }"
     v-bind="$attrs"
     :open="detailsOpen"
     @toggle="onDetailsToggle"
   >
     <summary
-      class="pxd-tool-call--trigger group gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none"
+      class="pxd-tool-call--trigger group gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none focus-visible:-outline-offset-2"
       :class="{
-        'p-3 font-medium text-foreground': variant === 'default',
+        'font-medium p-2 ps-3 rounded-xl text-foreground': variant === 'default',
         'w-max text-foreground-secondary hover:text-foreground motion-safe:transition-colors':
           variant === 'simple',
       }"
@@ -142,15 +149,25 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
         {{ heading }}
       </span>
 
-      <IconChevronRight
-        aria-hidden="true"
-        class="size-em shrink-0 text-foreground-secondary motion-safe:transition-transform-opacity"
+      <PButton
+        icon-only
+        size="xxs"
+        variant="ghost"
+        class="pxd-tool-call--toggle shrink-0"
         :class="{
-          'rotate-90 opacity-100': isOpen,
           'ml-auto': variant === 'default',
           'opacity-0 group-hover:opacity-100': variant === 'simple',
         }"
-      />
+        :title="getToggleLabel()"
+        :aria-label="getToggleLabel()"
+        :aria-expanded="isOpen"
+      >
+        <IconChevronRight
+          aria-hidden="true"
+          class="size-3.5 motion-safe:transition-transform"
+          :class="{ 'rotate-90': isOpen }"
+        />
+      </PButton>
     </summary>
 
     <div

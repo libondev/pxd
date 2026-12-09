@@ -47,23 +47,19 @@ const MARKER_CLASSES: Record<TodoListStatus, string> = {
 const SIZE_CLASSES: Record<
   ComponentSize,
   {
-    header: string
     marker: string
     meta: string
   }
 > = {
   sm: {
-    header: 'px-2.5 py-2',
     marker: 'p-0.75',
     meta: 'text-xs',
   },
   md: {
-    header: 'px-2.5 py-2',
     marker: 'p-1',
     meta: 'text-xs',
   },
   lg: {
-    header: 'px-3 py-2.5',
     marker: 'p-1.5',
     meta: 'text-sm',
   },
@@ -139,7 +135,7 @@ const { attrs, classes } = useTailwindVariant(
         lg: 'text-base',
       },
       variant: {
-        default: 'rounded-xl border bg-background-100',
+        default: 'overflow-hidden rounded-xl border bg-background-100',
         simple: '',
       },
     },
@@ -342,10 +338,10 @@ defineExpose({
     @toggle="onDetailsToggle"
   >
     <summary
-      class="pxd-todo-list--header group/todo gap-2 flex cursor-pointer touch-manipulation list-none appearance-none items-center border-none bg-transparent font-inherit self-focus-ring outline-none select-none"
+      class="pxd-todo-list--header group gap-2 flex cursor-pointer touch-manipulation list-none appearance-none items-center border-none bg-transparent font-inherit self-focus-ring outline-none select-none focus-visible:-outline-offset-2"
       :class="
         variant === 'default'
-          ? ['font-medium text-foreground', SIZE_CLASSES[computedSize].header]
+          ? 'font-medium p-2 ps-3 rounded-xl text-foreground'
           : 'w-max text-foreground-secondary hover:text-foreground motion-safe:transition-colors'
       "
       @click.prevent="onToggleClick"
@@ -368,7 +364,7 @@ defineExpose({
       <PButton
         v-if="canClear"
         icon-only
-        size="xs"
+        size="xxs"
         variant="ghost"
         class="pxd-todo-list--clear ml-auto shrink-0"
         :title="configProvider.locale.interaction.clear"
@@ -380,21 +376,20 @@ defineExpose({
 
       <PButton
         icon-only
-        size="xs"
+        size="xxs"
         variant="ghost"
         class="pxd-todo-list--toggle shrink-0"
         :class="{
           'ml-auto': variant === 'default' && !canClear,
-          'opacity-0 group-hover:opacity-100': variant === 'simple',
+          'opacity-0 group-hover:opacity-100 focus-visible:opacity-100': variant === 'simple',
         }"
         :title="getToggleLabel()"
         :aria-label="getToggleLabel()"
         :aria-expanded="isOpen"
-        @click.prevent.stop="onToggleClick"
       >
         <IconChevronRight
           aria-hidden="true"
-          class="size-em motion-safe:transition-transform"
+          class="size-3.5 motion-safe:transition-transform"
           :class="{ 'rotate-90': isOpen }"
         />
       </PButton>
