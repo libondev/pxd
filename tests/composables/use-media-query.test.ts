@@ -80,8 +80,8 @@ describe('useMediaQuery', () => {
     const second = runWithScope(() => useMediaQuery(condition))
 
     // Read so both subscriptions actually attach.
-    void first.result.value
-    void second.result.value
+    expect(typeof first.result.value).toBe('boolean')
+    expect(typeof second.result.value).toBe('boolean')
 
     // One physical listener shared by both subscribers.
     expect(addCount).toBe(1)

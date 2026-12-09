@@ -58,15 +58,9 @@ function fakeSource(starts: number[], maxScroll: number) {
   const scroll = ref(0)
   const scrollToIndex = vi.fn()
   const source: VirtualListScrollSource = {
-    getOffsetForIndex: (index) => {
-      void scroll.value
-      return starts[index]
-    },
+    getOffsetForIndex: (index) => starts[index],
     getScrollOffset: () => scroll.value,
-    getMaxScrollOffset: () => {
-      void scroll.value
-      return maxScroll
-    },
+    getMaxScrollOffset: () => maxScroll,
     scrollToIndex,
   }
 

@@ -274,7 +274,6 @@ function typeTrigger(h: Harness, keyword: string = DEFAULT_TRIGGER) {
   text.textContent = text.data.slice(0, offset) + keyword + text.data.slice(offset)
   caretIn(text, offset + keyword.length)
   h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
-  void sel
 }
 
 const typeMentionTrigger = (h: Harness) => typeTrigger(h)
