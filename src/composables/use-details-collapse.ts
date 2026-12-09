@@ -1,15 +1,11 @@
 import type { MaybeElementRef } from '../types/shared/utils'
 import type { MaybeRefOrGetter, ShallowRef } from 'vue'
-import { nextTick, onScopeDispose, shallowRef, watch, toValue } from 'vue'
+import { nextTick, onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { getStyle } from '../utils/dom.js'
 
 export interface UseDetailsCollapseReturn {
   isOpen: ShallowRef<boolean>
   detailsOpen: ShallowRef<boolean>
-  /**
-   * Latched true the first time the fold opens. A component can mount its content behind this so a
-   * fold nobody has opened renders nothing, and the content keeps its state once it has been seen.
-   */
   everOpened: ShallowRef<boolean>
   onToggleClick: () => void
   onDetailsToggle: (ev: Event) => void
@@ -20,17 +16,14 @@ export function useDetailsCollapse(
   open: MaybeRefOrGetter<boolean>,
 ): UseDetailsCollapseReturn {
   const isOpen = shallowRef(toValue(open))
-
-  // Stays true during leave so the grid row can animate before `open` is removed.
   const detailsOpen = shallowRef(isOpen.value)
-
-  // Set beside `isOpen`, so content mounted behind it lands in the same render as the row flipping
   const everOpened = shallowRef(isOpen.value)
 
   let pendingEnter = false
   let stopWait: (() => void) | undefined
 
   function clearWait() {
+    pendingEnter = false
     stopWait?.()
     stopWait = undefined
   }
@@ -65,40 +58,47 @@ export function useDetailsCollapse(
   }
 
   function enter() {
-    if (isOpen.value) {
+    if (isOpen.value || pendingEnter) {
       return
     }
 
-    // Entering drops a leave in flight: its listener would close the reopened details.
     clearWait()
+
+    if (detailsOpen.value) {
+      everOpened.value = true
+      isOpen.value = true
+      return
+    }
+
     pendingEnter = true
     detailsOpen.value = true
 
-    // A closed details renders no content, so `open` must be laid out at 0fr before the row flips.
+    // Closed <details> renders no content; commit `open` at 0fr before flipping the row.
     void nextTick(() => {
       if (!pendingEnter) {
         return
       }
 
       pendingEnter = false
-      void toValue(content)?.offsetHeight
+      toValue(content)?.getBoundingClientRect()
 
       everOpened.value = true
       isOpen.value = true
     })
   }
 
-  function leave() {
-    pendingEnter = false
-    isOpen.value = false
-  }
-
   function setOpen(value: boolean) {
     if (value) {
       enter()
-    } else {
-      leave()
+      return
     }
+
+    if (pendingEnter) {
+      pendingEnter = false
+      detailsOpen.value = false
+    }
+
+    isOpen.value = false
   }
 
   function onToggleClick() {
@@ -110,20 +110,16 @@ export function useDetailsCollapse(
       return
     }
 
-    // The browser already laid the open content out, so this path has no first-frame gap to bridge.
     clearWait()
     everOpened.value = true
     detailsOpen.value = true
     isOpen.value = true
   }
 
-  watch(
-    () => toValue(open),
-    (value) => setOpen(value),
-  )
+  watch(() => toValue(open), setOpen)
 
   watch(
-    () => isOpen.value,
+    isOpen,
     (value) => {
       if (value) {
         detailsOpen.value = true
