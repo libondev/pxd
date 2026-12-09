@@ -1,4 +1,6 @@
 <script setup>
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
+import IconStarFilled from '@tabler/icons-vue/icons/IconStarFilled'
 import { useHead } from '@unhead/vue'
 import { computed } from 'vue'
 import componentList from '@/consts/components.json'
@@ -141,7 +143,7 @@ const inventory = computed(
           Get Started
 
           <template #suffix>
-            <IconArrowRight class="size-em" />
+            <IconChevronRight class="size-em" />
           </template>
         </PLinkButton>
       </div>
@@ -151,7 +153,7 @@ const inventory = computed(
       >
         <PLinkButton shape="rounded" :href="githubLink" class="px-3" target="_blank" external-icon>
           <template #prefix>
-            <IconStarFill class="size-em" />
+            <IconStarFilled class="size-em" />
           </template>
 
           Star on GitHub

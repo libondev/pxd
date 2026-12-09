@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import IconArrowRight from '@tabler/icons-vue/icons/IconArrowRight'
 import IconBrandGithub from '@tabler/icons-vue/icons/IconBrandGithub'
+import IconExternalLink from '@tabler/icons-vue/icons/IconExternalLink'
 import IconSearch from '@tabler/icons-vue/icons/IconSearch'
 import IconSparkles from '@tabler/icons-vue/icons/IconSparkles'
 import { version } from 'pxd'
@@ -20,8 +21,10 @@ const commandOptions = computed(() => {
     options: menu.children.map((item) => ({
       label: item.label,
       value: item.path,
-      as: 'RouterLink',
-      to: item.path,
+      ...(item.externalIcon
+        ? { as: 'a', href: item.path, target: '_blank', rel: 'noopener noreferrer' }
+        : { as: 'RouterLink', to: item.path }),
+      externalIcon: item.externalIcon,
     })),
   }))
 })
@@ -96,6 +99,7 @@ onBeforeUnmount(() => {
           <template #item="{ item }">
             <IconArrowRight class="size-em text-gray-600" />
             <span>{{ item.label }}</span>
+            <IconExternalLink v-if="item.externalIcon" class="size-em" />
           </template>
 
           <template #footer>

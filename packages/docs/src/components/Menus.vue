@@ -30,6 +30,7 @@ function onLinkClick(event: MouseEvent) {
               variant="ghost"
               :href="child.path"
               :target="isExternalLink(child.path) ? '_blank' : '_self'"
+              :external-icon="isExternalLink(child.path)"
               full-width
               @click="onLinkClick"
             >
