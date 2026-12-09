@@ -272,7 +272,7 @@ describe('bubble-group', () => {
     expect(source.getOffsetForIndex(1)).toBe(300)
 
     source.scrollToIndex(2)
-    expect(scrollTo).toHaveBeenCalledWith({ top: 400, behavior: 'auto' })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 400, behavior: 'instant' })
 
     wrapper.unmount()
   })
@@ -318,5 +318,89 @@ describe('bubble-group', () => {
       rectSpy.mockRestore()
       wrapper.unmount()
     }
+  })
+
+  it('resumes auto-follow through late growth when clicking BackTop', async () => {
+    const wrapper = mount(BubbleGroup, {
+      props: {
+        data: [{ id: 'a' }, { id: 'b' }],
+        dataKey: 'id',
+      },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(container, {
+      scrollHeight: 1000,
+      clientHeight: 200,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    expect(container.scrollTop).toBe(800)
+
+    container.scrollTop = 100
+    container.dispatchEvent(new Event('scroll'))
+    await flushRaf()
+
+    await wrapper.find('[data-back-top]').trigger('click')
+    expect(container.scrollTop).toBe(800)
+
+    // Late layout growth right after clicking BackTop must keep sticking to the bottom
+    metrics.scrollHeight = 1300
+    await flushRaf()
+    expect(container.scrollTop).toBe(1100)
+
+    wrapper.unmount()
+  })
+
+  it('stops following after scrollSource.scrollToIndex jumps away from bottom', async () => {
+    const wrapper = mount(BubbleGroup, {
+      props: {
+        data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+        dataKey: 'id',
+      },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(container, {
+      scrollHeight: 1000,
+      clientHeight: 200,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    expect(container.scrollTop).toBe(800)
+
+    const rows = wrapper.findAll('.pxd-bubble-group--item')
+    rows.forEach((row, index) => {
+      Object.defineProperty(row.element, 'offsetTop', {
+        configurable: true,
+        value: index * 100,
+      })
+    })
+    Object.defineProperty(container, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        top: 0,
+        bottom: 200,
+        height: 200,
+        left: 0,
+        right: 0,
+        width: 0,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    })
+
+    const source = (wrapper.vm as unknown as { scrollSource: VirtualListScrollSource }).scrollSource
+    source.scrollToIndex(0)
+    expect(container.scrollTop).toBe(0)
+
+    // Subsequent growth must not yank back to bottom
+    metrics.scrollHeight = 1400
+    await wrapper.setProps({ data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }] })
+    await nextTick()
+    expect(container.scrollTop).toBe(0)
+
+    wrapper.unmount()
   })
 })

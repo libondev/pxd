@@ -80,9 +80,10 @@ const scrollSource: VirtualListScrollSource = {
 
     return container ? Math.max(0, container.scrollHeight - container.clientHeight) : 0
   },
-  scrollToIndex(index, options) {
+  scrollToIndex(index) {
     if (isVirtual.value) {
-      virtualScrollSource.scrollToIndex(index, options)
+      virtualScrollSource.scrollToIndex(index, { behavior: 'instant' })
+      stickRef.value?.update()
 
       return
     }
@@ -94,7 +95,8 @@ const scrollSource: VirtualListScrollSource = {
       return
     }
 
-    container.scrollTo({ top: Math.max(0, offset), behavior: options?.behavior ?? 'auto' })
+    container.scrollTo({ top: Math.max(0, offset), behavior: 'instant' })
+    stickRef.value?.update()
   },
 }
 
@@ -246,13 +248,14 @@ defineExpose({
 
     <slot v-else />
 
-    <template #action="{ container }">
+    <template #action="{ container, forceStickToBottom }">
       <PBackTop
         :scroll-container="container"
         class="bottom-4 shadow-sm left-1/2 z-1 w-max -translate-x-1/2 rounded-full"
         scroll-target="bottom"
         :append-to-body="false"
         scroll-behavior="instant"
+        @click="forceStickToBottom"
       />
     </template>
   </PStickToBottom>
