@@ -9,6 +9,7 @@ import {
   agentPressable,
   agentPressRoots,
   agentRow,
+  agentSecret,
   agentVisibleEntries,
 } from './registry.js'
 
@@ -225,6 +226,10 @@ export function resolveAgentEntry(ref: string): AgentEntry | undefined {
 
 /** The choices inside one component that match `text`, read past the snapshot's cut. */
 export function itemsMatching(entry: AgentEntry, text?: string) {
+  if (agentSecret(entry)) {
+    return []
+  }
+
   const needle = text ? fold(text) : undefined
   const items = safeItems(entry)
 

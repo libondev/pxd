@@ -7,6 +7,9 @@ export interface AgentEntry {
   /** Registration order. A component mounts before its wrapper, so the larger one is the outer. */
   order: number
   node: AgentNode
+  /** Latched when secret/hidden was ever observed so DOM detachment on unmount cannot drop it. */
+  wasSecret?: boolean
+  wasHidden?: boolean
 }
 
 /** What a component showed when it left the page, so an agent can still check it. */
@@ -79,7 +82,12 @@ function warnMarks(el: Element) {
 function rememberOffPage(entry: AgentEntry) {
   const el = safeElement(entry.node)
 
-  if (isSecret(el) || isHidden(el)) {
+  if (
+    entry.wasSecret ||
+    entry.wasHidden ||
+    agentSecret(entry) ||
+    isHidden(agentMarkElement(entry))
+  ) {
     return
   }
 
@@ -140,6 +148,9 @@ export function registerAgentNode(node: AgentNode, owner?: object): () => void {
 
   const ref = reused ?? `c${++count}`
   const entry: AgentEntry = { ref, order: ++order, node }
+
+  entry.wasSecret = agentSecret(entry)
+  entry.wasHidden = isHidden(agentMarkElement(entry))
 
   if (reused) {
     offPage.delete(ref)
@@ -284,16 +295,18 @@ export function agentRow(entry: AgentEntry): string | undefined {
 export function agentSecret(entry: AgentEntry): boolean {
   try {
     const declared = entry.node.secret?.()
+    const secret =
+      declared !== undefined
+        ? declared
+        : isSecret(agentElement(entry)) || !!agentMarkElement(entry)?.closest('[data-agent-secret]')
 
-    if (declared !== undefined) {
-      return declared
+    if (secret) {
+      entry.wasSecret = true
     }
 
-    return (
-      isSecret(agentElement(entry)) || !!agentMarkElement(entry)?.closest('[data-agent-secret]')
-    )
+    return secret
   } catch {
-    return false
+    return entry.wasSecret === true
   }
 }
 

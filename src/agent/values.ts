@@ -3,6 +3,7 @@ import type { AgentItem } from './types'
 import { fold, valueText } from './describe.js'
 import { itemKey } from './items.js'
 import { REDACTED } from './marks.js'
+import { agentSecret } from './registry.js'
 
 // The actions whose argument names a value or a choice. Others, like `setQuery`, take text.
 export const CHOOSING = new Set(['setValue', 'setChecked', 'select'])
@@ -137,15 +138,19 @@ function resolveLabel(
 
   if (found.length > 1) {
     return {
-      error: `"${label}" names ${found.length} items in ${nameOfEntry(entry)}: ${found
-        .map((item) => itemKey(item.value))
-        .join(', ')}. Use a value.`,
+      error: agentSecret(entry)
+        ? `"${label}" names ${found.length} items in ${nameOfEntry(entry)}. Use a value.`
+        : `"${label}" names ${found.length} items in ${nameOfEntry(entry)}: ${found
+            .map((item) => itemKey(item.value))
+            .join(', ')}. Use a value.`,
     }
   }
 
   if (entry.node.closed && !held(current, label)) {
     return {
-      error: `No item "${label}" in ${nameOfEntry(entry)}. Its items: ${labelsOf(items) || 'none'}.`,
+      error: agentSecret(entry)
+        ? `No item "${label}" in ${nameOfEntry(entry)}.`
+        : `No item "${label}" in ${nameOfEntry(entry)}. Its items: ${labelsOf(items) || 'none'}.`,
     }
   }
 
@@ -228,7 +233,9 @@ export function stepArgs(
     // a number, an object or a value the list dropped is refused with the ones it has.
     if (!item && items.length && entry.node.closed && !held(current, value)) {
       return {
-        error: `No item ${JSON.stringify(value)} in ${nameOfEntry(entry)}. Its items: ${labelsOf(items) || 'none'}.`,
+        error: agentSecret(entry)
+          ? `No item ${JSON.stringify(value)} in ${nameOfEntry(entry)}.`
+          : `No item ${JSON.stringify(value)} in ${nameOfEntry(entry)}. Its items: ${labelsOf(items) || 'none'}.`,
       }
     }
 

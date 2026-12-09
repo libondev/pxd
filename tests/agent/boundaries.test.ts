@@ -141,12 +141,79 @@ describe('agent boundaries', () => {
         attrs: { 'aria-label': 'Accounts', 'data-agent-secret': '' },
       }),
     )
-    const entry = find(createAgent().snapshot(), 'select')
+    const agent = createAgent()
+    const entry = find(agent.snapshot(), 'select')
 
     expect(entry.value).toBe('[redacted]')
     expect(entry.label).toBeUndefined()
     expect(entry.items).toBeUndefined()
     expect(entry.buttons).toBeUndefined()
+    expect(agent.query({ within: entry.ref })).toEqual([entry])
+    expect(agent.query({ text: 'Atlas' })).toEqual([])
+  })
+
+  it('should never remember a secret component off-page after unmount', async () => {
+    const shown = ref(true)
+    const token = ref('sk-live-secret-token')
+    track(
+      mount(
+        defineComponent({
+          setup: () => () =>
+            shown.value
+              ? h('div', { 'data-agent-secret': '' }, [
+                  h(Input, {
+                    modelValue: token.value,
+                    'aria-label': 'API key',
+                    'onUpdate:model-value': (next: unknown) => {
+                      token.value = next == null ? '' : String(next as string | number)
+                    },
+                  }),
+                ])
+              : null,
+        }),
+      ),
+    )
+
+    let detachedEl: Element | null = document.createElement('div')
+    const offDeclared = register({
+      name: 'custom-secret',
+      el: () => detachedEl,
+      secret: () => true,
+      state: () => ({ value: 'super-secret-value' }),
+      actions: {},
+    })
+
+    const agent = createAgent()
+
+    shown.value = false
+    await nextTick()
+    detachedEl = null
+    offDeclared()
+
+    const snapshot = agent.snapshot()
+    const serialized = JSON.stringify(snapshot)
+
+    expect(serialized).not.toContain('sk-live-secret-token')
+    expect(serialized).not.toContain('super-secret-value')
+    expect(snapshot.some((item) => item.offPage === true)).toBe(false)
+  })
+
+  it('should not leak secret items in closed-list validation errors', async () => {
+    track(
+      mount(Select, {
+        props: { options: [{ label: 'Top Secret Token', value: 'tok_123' }] },
+        attrs: { 'aria-label': 'Tokens', 'data-agent-secret': '' },
+      }),
+    )
+    const agent = createAgent()
+    const entry = find(agent.snapshot(), 'select')
+    const result = await agent.act({
+      steps: [{ ref: entry.ref, action: 'setValue', args: ['__probe__'] }],
+    })
+
+    expect(result.ok).toBe(false)
+    expect(result.error?.message).not.toContain('Top Secret Token')
+    expect(result.error?.message).not.toContain('tok_123')
   })
 
   it('should keep a snapshot when a component getter throws', () => {
