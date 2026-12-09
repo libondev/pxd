@@ -1036,4 +1036,39 @@ describe('PStickToBottom', () => {
 
     wrapper.unmount()
   })
+
+  it('does not trap multi-frame smooth upward scrolling at the bottom', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics, scrollTo } = patchScrollMetrics(container, {
+      scrollHeight: 2000,
+      clientHeight: 800,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    expect(container.scrollTop).toBe(1200)
+    scrollTo.mockClear()
+
+    const vm = wrapper.vm as unknown as { isAtBottom: boolean; stickIfNeeded: () => void }
+
+    container.dispatchEvent(new WheelEvent('wheel', { deltaY: -100 }))
+    for (const nextTop of [1194, 1186, 1176]) {
+      container.scrollTop = nextTop
+      container.dispatchEvent(new Event('scroll'))
+      await flushRaf()
+    }
+
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(container.scrollTop).toBe(1176)
+    expect(vm.isAtBottom).toBe(false)
+
+    metrics.scrollHeight = 2500
+    vm.stickIfNeeded()
+    expect(container.scrollTop).toBe(1176)
+
+    wrapper.unmount()
+  })
 })

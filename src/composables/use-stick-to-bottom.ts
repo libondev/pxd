@@ -2,39 +2,19 @@ import type { Nullable } from '../types/shared/utils'
 import type { MaybeRefOrGetter, ShallowRef } from 'vue'
 import { onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { getElement } from '../utils/dom.js'
-import { caf, cachedOff, cachedOn, raf, throttleByRaf } from '../utils/event.js'
+import { caf, cachedOn, raf, throttleByRaf } from '../utils/event.js'
 import { isServer } from '../utils/is.js'
 import { useMutationObserver } from './use-mutation-observer.js'
 import { useResizeObserver } from './use-resize-observer.js'
 
 const INTERACTION_QUIET_MS = 350
-
-// On fractional DPR (e.g. 1.25), max scrollTop can sit within 1px of the rounded integer
-// `scrollHeight - clientHeight`; treat that rounding slack as already at the bottom.
+const UPWARD_GESTURE_MS = 250
+const USER_INTENT_MS = 300
 const SUBPIXEL_SLACK = 1
-
-// Keep checking across frames until layout has been completely quiet for this many consecutive
-// frames (covers async Suspense resolves, content-visibility re-measurements, virtual row resizes,
-// and image/font reflows that settle after a write without triggering another observer callback).
 const SETTLE_QUIET_FRAMES = 3
 const MAX_SETTLE_FRAMES = 30
 
-// A browser wheel / touch / scrollbar / keyboard input marks a real user scroll intent.
-// Programmatic/browser layout shifts (scroll-anchoring, content-visibility: auto, virtualizer
-// corrections) do not fire user scroll inputs, so gating follow-release when geometry is also
-// changing prevents false follow drops during long async/content-visibility renders.
-const USER_INTENT_MS = 250
-
-const SCROLL_KEYS = new Set([
-  'ArrowUp',
-  'ArrowDown',
-  'PageUp',
-  'PageDown',
-  'Home',
-  'End',
-  ' ',
-  'Spacebar',
-])
+const UPWARD_SCROLL_KEYS = new Set(['ArrowUp', 'PageUp', 'Home'])
 
 export interface UseStickToBottomOptions {
   threshold?: MaybeRefOrGetter<number>
@@ -51,6 +31,44 @@ export interface UseStickToBottomReturn {
   update: () => void
 }
 
+function isUpwardScrollKey(event: KeyboardEvent): boolean {
+  return (
+    UPWARD_SCROLL_KEYS.has(event.key) ||
+    (event.shiftKey && (event.key === ' ' || event.key === 'Spacebar'))
+  )
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      target.tagName === 'INPUT' ||
+      target.tagName === 'TEXTAREA' ||
+      target.tagName === 'SELECT')
+  )
+}
+
+function hasInnerUpwardScroller(target: EventTarget | null, container: HTMLElement): boolean {
+  let node = target instanceof Element ? target : null
+
+  while (node && node !== container) {
+    if (node.scrollHeight > node.clientHeight + SUBPIXEL_SLACK) {
+      const { overflowY, overscrollBehaviorY } = getComputedStyle(node)
+
+      if (
+        (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') &&
+        (node.scrollTop > 0 || overscrollBehaviorY === 'contain' || overscrollBehaviorY === 'none')
+      ) {
+        return true
+      }
+    }
+
+    node = node.parentElement
+  }
+
+  return false
+}
+
 /**
  * Keeps a scroll container pinned to its bottom while content grows, releasing follow on an
  * unexplained upward move and resuming once the viewport returns to the bottom.
@@ -64,55 +82,89 @@ export function useStickToBottom(
 
   const isAtBottom = shallowRef(true)
 
+  let cleanups: Array<() => void> = []
   let following = true
-  let lastScrollTop = 0
-  let lastScrollHeight = 0
-  let upwardDelta = 0
-  let quietUntil = 0
-  let userIntentUntil = 0
-  let pointerScrollActive = false
+  let writingBottom = false
+
+  let lastTop = 0
+  let lastHeight = 0
+  let lastClientHeight = 0
+
+  let upwardTravel = 0
+  let upwardStartBottom = 0
+
   let judgeFrame = 0
-  let judgeHeight = 0
+  let judgeBottom = 0
+
   let settleFrame = 0
   let settleQuietRuns = 0
   let settleTotalRuns = 0
   let settleHeight = -1
 
-  function getContainerEl() {
-    return getElement(toValue(container))
+  let quietUntil = 0
+  let userIntentUntil = 0
+  let upwardGestureUntil = 0
+  let deferTimer = 0
+  let lastTouchY: number | null = null
+
+  const getContainerEl = () => getElement(toValue(container))
+  const getContentEl = () => getElement(toValue(content)) ?? getContainerEl()
+  const getActionEl = () => getElement(toValue(action))
+  const getBottomTop = (el: HTMLElement) => Math.max(0, el.scrollHeight - el.clientHeight)
+  const isAtPhysicalBottom = (el: HTMLElement, top: number) =>
+    getBottomTop(el) - top <= SUBPIXEL_SLACK
+  const measureAtBottom = (el: HTMLElement, top = el.scrollTop) =>
+    el.scrollHeight - top - el.clientHeight <= toValue(threshold)
+  const isUpwardGestureActive = () =>
+    upwardGestureUntil > 0 && performance.now() < upwardGestureUntil
+  const hasUserIntent = () => {
+    const now = performance.now()
+    return (
+      (userIntentUntil > 0 && now < userIntentUntil) ||
+      (upwardGestureUntil > 0 && now < upwardGestureUntil)
+    )
   }
 
-  function getContentEl() {
-    return getElement(toValue(content)) ?? getContainerEl()
+  function syncSnapshot(
+    el: HTMLElement,
+    top = el.scrollTop,
+    height = el.scrollHeight,
+    clientHeight = el.clientHeight,
+  ) {
+    lastTop = top
+    lastHeight = height
+    lastClientHeight = clientHeight
   }
 
-  function getActionEl() {
-    return getElement(toValue(action))
+  function clearUpwardGesture() {
+    upwardGestureUntil = 0
+    if (deferTimer) {
+      window.clearTimeout(deferTimer)
+      deferTimer = 0
+    }
   }
 
-  function getBottomTop(el: HTMLElement) {
-    return Math.max(0, el.scrollHeight - el.clientHeight)
+  function deferStick() {
+    if (isServer()) {
+      return
+    }
+    if (deferTimer) {
+      window.clearTimeout(deferTimer)
+    }
+    deferTimer = window.setTimeout(() => {
+      deferTimer = 0
+      upwardGestureUntil = 0
+      stickIfNeeded()
+    }, UPWARD_GESTURE_MS)
   }
 
-  function isAtPhysicalBottom(el: HTMLElement, top: number) {
-    return getBottomTop(el) - top <= SUBPIXEL_SLACK
-  }
-
-  function measureAtBottom(el: HTMLElement, top = el.scrollTop) {
-    return el.scrollHeight - top - el.clientHeight <= toValue(threshold)
-  }
-
-  function hasRecentUserIntent() {
-    return pointerScrollActive || (userIntentUntil > 0 && performance.now() < userIntentUntil)
-  }
-
-  function markUserIntent() {
-    userIntentUntil = performance.now() + USER_INTENT_MS
-  }
-
-  function syncSnapshot(el: HTMLElement, top = el.scrollTop, height = el.scrollHeight) {
-    lastScrollTop = top
-    lastScrollHeight = height
+  function markUpwardGesture() {
+    const now = performance.now()
+    userIntentUntil = now + USER_INTENT_MS
+    upwardGestureUntil = now + UPWARD_GESTURE_MS
+    if (deferTimer) {
+      deferStick()
+    }
   }
 
   function cancelJudge() {
@@ -120,8 +172,8 @@ export function useStickToBottom(
       caf(judgeFrame)
       judgeFrame = 0
     }
-
-    upwardDelta = 0
+    upwardTravel = 0
+    upwardStartBottom = 0
   }
 
   function cancelSettle() {
@@ -129,10 +181,17 @@ export function useStickToBottom(
       caf(settleFrame)
       settleFrame = 0
     }
-
     settleQuietRuns = 0
     settleTotalRuns = 0
     settleHeight = -1
+  }
+
+  function releaseFollow() {
+    cancelJudge()
+    cancelSettle()
+    clearUpwardGesture()
+    following = false
+    isAtBottom.value = false
   }
 
   function scheduleSettle(height: number, resetBudget = false) {
@@ -140,12 +199,201 @@ export function useStickToBottom(
       settleTotalRuns = 0
       settleQuietRuns = 0
     }
-
     settleHeight = height
-
     if (!settleFrame && settleTotalRuns < MAX_SETTLE_FRAMES) {
       settleFrame = raf(settleTick)
     }
+  }
+
+  function writeBottom(el: HTMLElement, bottom: number, settle = true, resetBudget = true) {
+    cancelJudge()
+    clearUpwardGesture()
+    quietUntil = 0
+
+    writingBottom = true
+    try {
+      el.scrollTo({ top: bottom, behavior: 'instant' })
+    } finally {
+      writingBottom = false
+    }
+
+    const height = el.scrollHeight
+    syncSnapshot(el, el.scrollTop, height, el.clientHeight)
+    isAtBottom.value = true
+
+    if (settle) {
+      scheduleSettle(height, resetBudget)
+    }
+  }
+
+  function absorbUpward(el: HTMLElement, top: number): 'none' | 'down' | 'user' | 'layout' {
+    const prevHeight = lastHeight
+    const prevClientHeight = lastClientHeight
+    const prevBottom = Math.max(0, prevHeight - prevClientHeight)
+    const prevTop = lastTop > prevBottom + SUBPIXEL_SLACK ? prevBottom : lastTop
+    const delta = prevTop - top
+
+    if (delta < 0) {
+      return 'down'
+    }
+
+    if (delta === 0) {
+      return 'none'
+    }
+
+    const height = el.scrollHeight
+    const clientHeight = el.clientHeight
+    const bottom = Math.max(0, height - clientHeight)
+
+    syncSnapshot(el, top, height, clientHeight)
+
+    if (bottom - top <= SUBPIXEL_SLACK) {
+      cancelJudge()
+      return 'none'
+    }
+
+    if (hasUserIntent()) {
+      if (upwardTravel === 0) {
+        upwardStartBottom = prevBottom
+      }
+      upwardTravel += delta
+      return 'user'
+    }
+
+    const unexplained = delta - Math.max(prevBottom - bottom, 0)
+
+    if (
+      unexplained <= 0 ||
+      ((height !== prevHeight || clientHeight !== prevClientHeight) && upwardTravel === 0)
+    ) {
+      return 'none'
+    }
+
+    if (upwardTravel === 0) {
+      upwardStartBottom = prevBottom
+    }
+    upwardTravel += unexplained
+    return 'layout'
+  }
+
+  function reconcileUpward(el: HTMLElement, top = el.scrollTop): boolean {
+    if (!following) {
+      return false
+    }
+
+    const kind = absorbUpward(el, top)
+
+    if (kind === 'none' || kind === 'down') {
+      return false
+    }
+
+    cancelSettle()
+
+    if (kind === 'user') {
+      markUpwardGesture()
+      const limit = toValue(threshold)
+      if (upwardTravel > limit && getBottomTop(el) - top > limit) {
+        releaseFollow()
+      }
+      return true
+    }
+
+    if (!judgeFrame) {
+      judgeBottom = getBottomTop(el)
+      judgeFrame = raf(decide)
+    }
+
+    return true
+  }
+
+  function decide() {
+    judgeFrame = 0
+
+    const el = getContainerEl()
+
+    if (!el || !following) {
+      upwardTravel = 0
+      upwardStartBottom = 0
+      return
+    }
+
+    const top = el.scrollTop
+    const kind = absorbUpward(el, top)
+
+    if (kind === 'down') {
+      upwardTravel = 0
+      upwardStartBottom = 0
+      syncSnapshot(el, top)
+      return
+    }
+
+    const bottom = getBottomTop(el)
+    syncSnapshot(el, top)
+
+    const travel = upwardTravel - Math.max(judgeBottom - bottom, 0)
+
+    if (travel <= 0) {
+      upwardTravel = 0
+      upwardStartBottom = 0
+      stickIfNeeded()
+      return
+    }
+
+    const limit = toValue(threshold)
+
+    if (travel > limit && bottom - top > limit) {
+      releaseFollow()
+      return
+    }
+
+    upwardTravel = travel
+
+    if (bottom > judgeBottom && !isUpwardGestureActive()) {
+      stickIfNeeded()
+    }
+  }
+
+  function tryStick(el: HTMLElement, fromSettle: boolean): boolean {
+    const top = el.scrollTop
+
+    if (reconcileUpward(el, top) || judgeFrame) {
+      return false
+    }
+
+    if (quietUntil > 0 && performance.now() < quietUntil) {
+      if (!measureAtBottom(el, top)) {
+        releaseFollow()
+      }
+      return false
+    }
+
+    const height = el.scrollHeight
+    const clientHeight = el.clientHeight
+    const bottom = Math.max(0, height - clientHeight)
+
+    if (isUpwardGestureActive()) {
+      if (bottom - top > SUBPIXEL_SLACK) {
+        deferStick()
+      }
+      return false
+    }
+
+    if (upwardTravel > 0 && bottom <= upwardStartBottom) {
+      return false
+    }
+
+    if (bottom - top > SUBPIXEL_SLACK) {
+      if (fromSettle) {
+        settleQuietRuns = 0
+      }
+      writeBottom(el, bottom, true, !fromSettle)
+      return false
+    }
+
+    upwardTravel = 0
+    upwardStartBottom = 0
+    syncSnapshot(el, top, height, clientHeight)
+    return true
   }
 
   function settleTick() {
@@ -158,33 +406,16 @@ export function useStickToBottom(
       return
     }
 
-    const top = el.scrollTop
-
-    if (trackUpward(el, top)) {
-      return
-    }
-
-    if (quietUntil && performance.now() < quietUntil) {
-      if (!measureAtBottom(el, top)) {
-        following = false
-        isAtBottom.value = false
-      }
-      cancelSettle()
-      return
-    }
-
     settleTotalRuns++
 
-    const height = el.scrollHeight
-    const bottom = Math.max(0, height - el.clientHeight)
-
-    if (bottom - top > SUBPIXEL_SLACK) {
-      settleQuietRuns = 0
-      writeBottom(el, bottom, true, false)
+    if (!tryStick(el, true)) {
+      if (!settleFrame) {
+        cancelSettle()
+      }
       return
     }
 
-    syncSnapshot(el, top, height)
+    const height = el.scrollHeight
 
     if (height !== settleHeight) {
       settleHeight = height
@@ -200,124 +431,6 @@ export function useStickToBottom(
     }
   }
 
-  function writeBottom(el: HTMLElement, bottom: number, settle = true, resetBudget = true) {
-    cancelJudge()
-    quietUntil = 0
-
-    el.scrollTo({ top: bottom, behavior: 'instant' })
-    const height = el.scrollHeight
-    syncSnapshot(el, el.scrollTop, height)
-    isAtBottom.value = true
-
-    if (settle) {
-      scheduleSettle(height, resetBudget)
-    }
-  }
-
-  /**
-   * Reconciles live `scrollTop` against `lastScrollTop`. Any caller (scroll listener, observer, or
-   * external geometry notification) runs this first so an upward move that landed ahead of our
-   * `scroll` event is queued for judgement instead of being overwritten by a stick.
-   */
-  function trackUpward(el: HTMLElement, top = el.scrollTop): boolean {
-    const delta = lastScrollTop - top
-
-    if (delta <= 0 || !following) {
-      return false
-    }
-
-    const height = el.scrollHeight
-    const prevHeight = lastScrollHeight
-    const shrink = Math.max(prevHeight - height, 0)
-    syncSnapshot(el, top, height)
-
-    // Clamped to the new bottom after content shrank — not a user scroll up
-    if (isAtPhysicalBottom(el, top)) {
-      upwardDelta = 0
-      return false
-    }
-
-    // Already explained by content shrinking above/around the viewport (e.g. scroll-anchoring +
-    // content-visibility: auto) — not a user scroll up
-    const unexplained = delta - shrink
-
-    if (unexplained <= 0) {
-      return false
-    }
-
-    // If geometry itself shifted (e.g. content-visibility / anchor / async markdown reflow) while
-    // the user did not initiate a scroll gesture, do not treat the browser's compensation as a
-    // user scroll-away. Pure scrollTop moves with unchanged height still enter judgement.
-    if (height !== prevHeight && !hasRecentUserIntent()) {
-      upwardDelta = 0
-      return false
-    }
-
-    cancelSettle()
-    upwardDelta += unexplained
-
-    if (!judgeFrame) {
-      judgeHeight = height
-      judgeFrame = raf(decide)
-    }
-
-    return true
-  }
-
-  function decide() {
-    judgeFrame = 0
-
-    const el = getContainerEl()
-
-    if (!el || !following) {
-      upwardDelta = 0
-      return
-    }
-
-    const top = el.scrollTop
-    const height = el.scrollHeight
-    const prevHeight = lastScrollHeight
-    const liveDelta = lastScrollTop - top
-
-    if (liveDelta > 0) {
-      const shrink = Math.max(prevHeight - height, 0)
-      syncSnapshot(el, top, height)
-
-      if (isAtPhysicalBottom(el, top)) {
-        upwardDelta = 0
-      } else {
-        const unexplained = liveDelta - shrink
-
-        if (unexplained > 0 && (height === prevHeight || hasRecentUserIntent())) {
-          upwardDelta += unexplained
-        }
-      }
-    } else {
-      syncSnapshot(el, top, height)
-    }
-
-    const travel = upwardDelta - Math.max(judgeHeight - height, 0)
-
-    if (travel <= 0) {
-      upwardDelta = 0
-      stickIfNeeded()
-      return
-    }
-
-    const limit = toValue(threshold)
-
-    if (travel <= limit || height - top - el.clientHeight <= limit) {
-      if (judgeHeight < height || Math.max(0, height - el.clientHeight) - top > SUBPIXEL_SLACK) {
-        stickIfNeeded()
-      }
-      return
-    }
-
-    upwardDelta = 0
-    following = false
-    isAtBottom.value = false
-  }
-
   function update() {
     const el = getContainerEl()
 
@@ -325,7 +438,18 @@ export function useStickToBottom(
       return
     }
 
-    isAtBottom.value = measureAtBottom(el)
+    const top = el.scrollTop
+    const atBottom = measureAtBottom(el, top)
+
+    following = atBottom
+    isAtBottom.value = atBottom
+    syncSnapshot(el, top)
+
+    if (!atBottom) {
+      cancelJudge()
+      cancelSettle()
+      clearUpwardGesture()
+    }
   }
 
   function scrollToBottom() {
@@ -347,73 +471,125 @@ export function useStickToBottom(
   function stickIfNeeded() {
     const el = getContainerEl()
 
-    if (!el || !following || !toValue(enabled)) {
+    if (!el) {
       return
     }
 
-    const top = el.scrollTop
-
-    if (trackUpward(el, top) || judgeFrame) {
+    if (!toValue(enabled)) {
+      const atBottom = measureAtBottom(el)
+      following = atBottom
+      isAtBottom.value = atBottom
+      syncSnapshot(el)
       return
     }
 
-    if (quietUntil && performance.now() < quietUntil) {
-      if (!measureAtBottom(el, top)) {
-        following = false
-        isAtBottom.value = false
-      }
-      return
-    }
-
-    const height = el.scrollHeight
-    const bottom = Math.max(0, height - el.clientHeight)
-
-    if (bottom - top > SUBPIXEL_SLACK) {
-      writeBottom(el, bottom)
-    } else {
-      syncSnapshot(el, top, height)
-      scheduleSettle(height, true)
+    if (following && tryStick(el, false)) {
+      scheduleSettle(el.scrollHeight, true)
     }
   }
 
   function handlePointerdown(event: Event) {
-    const target = event.target
-
-    if (target === getContainerEl()) {
-      // Pressing the container itself targets the native scrollbar or empty gutter: mark scroll
-      // intent without opening the content-interaction quiet window.
-      pointerScrollActive = true
-      markUserIntent()
+    if (!following) {
       return
     }
 
+    const target = event.target
+
     if (target instanceof Element && getActionEl()?.contains(target)) {
+      return
+    }
+
+    if (target === getContainerEl()) {
+      userIntentUntil = performance.now() + USER_INTENT_MS
       return
     }
 
     quietUntil = performance.now() + INTERACTION_QUIET_MS
   }
 
-  function handlePointerEnd() {
-    if (pointerScrollActive) {
-      pointerScrollActive = false
-      markUserIntent()
-    }
-  }
-
   function handleWheel(event: WheelEvent) {
+    if (!following || event.ctrlKey || event.defaultPrevented) {
+      return
+    }
+
+    const el = getContainerEl()
+
+    if (!el) {
+      return
+    }
+
     if (event.deltaY < 0) {
-      markUserIntent()
+      if (el.scrollTop > 0 && !hasInnerUpwardScroller(event.target, el)) {
+        cancelSettle()
+        markUpwardGesture()
+      }
+      return
+    }
+
+    if (event.deltaY > 0 && isAtPhysicalBottom(el, el.scrollTop)) {
+      clearUpwardGesture()
     }
   }
 
-  function handleTouchMove() {
-    markUserIntent()
+  function handleTouchStart(event: TouchEvent) {
+    lastTouchY = event.touches?.[0]?.clientY ?? null
+  }
+
+  function handleTouchMove(event: TouchEvent) {
+    if (event.touches && event.touches.length > 1) {
+      lastTouchY = null
+      return
+    }
+
+    const touchY = event.touches?.[0]?.clientY ?? null
+    const prevY = lastTouchY
+    lastTouchY = touchY
+
+    if (!following) {
+      return
+    }
+
+    const el = getContainerEl()
+
+    if (
+      el &&
+      el.scrollTop > 0 &&
+      (touchY === null || prevY === null || touchY > prevY) &&
+      !hasInnerUpwardScroller(event.target, el)
+    ) {
+      cancelSettle()
+      markUpwardGesture()
+    }
+  }
+
+  function handleTouchEnd() {
+    lastTouchY = null
   }
 
   function handleKeydown(event: KeyboardEvent) {
-    if (SCROLL_KEYS.has(event.key)) {
-      markUserIntent()
+    if (
+      !following ||
+      event.defaultPrevented ||
+      isEditableTarget(event.target) ||
+      !isUpwardScrollKey(event)
+    ) {
+      return
+    }
+
+    if (
+      event.currentTarget === window &&
+      event.target !== document.body &&
+      event.target !== document.documentElement &&
+      event.target !== window
+    ) {
+      return
+    }
+
+    const el = getContainerEl()
+
+    if (el && el.scrollTop > 0) {
+      cancelSettle()
+      markUpwardGesture()
     }
   }
 
@@ -425,39 +601,60 @@ export function useStickToBottom(
     }
 
     const top = el.scrollTop
+    const height = el.scrollHeight
+    const clientHeight = el.clientHeight
 
-    if (quietUntil && measureAtBottom(el, top)) {
-      quietUntil = 0
-    }
-
-    if (trackUpward(el, top)) {
+    if (writingBottom) {
+      syncSnapshot(el, top, height, clientHeight)
+      if (!following && measureAtBottom(el, top)) {
+        following = true
+        isAtBottom.value = true
+      }
       return
     }
 
-    const delta = lastScrollTop - top
-    const height = el.scrollHeight
-    syncSnapshot(el, top, height)
+    const prevTop = lastTop
+    const prevHeight = lastHeight
+    const prevClientHeight = lastClientHeight
+
+    if (reconcileUpward(el, top)) {
+      return
+    }
+
+    const delta = prevTop - top
+    const geometryChanged = height !== prevHeight || clientHeight !== prevClientHeight
+    syncSnapshot(el, top, height, clientHeight)
 
     if (delta < 0) {
-      upwardDelta = 0
+      cancelJudge()
+      if (measureAtBottom(el, top)) {
+        quietUntil = 0
+        clearUpwardGesture()
+      }
     }
 
     if (following) {
-      const bottom = Math.max(0, height - el.clientHeight)
-
-      if (
+      if (isAtPhysicalBottom(el, top)) {
+        upwardTravel = 0
+        upwardStartBottom = 0
+      } else if (
+        geometryChanged &&
         toValue(enabled) &&
         !judgeFrame &&
-        !(quietUntil && performance.now() < quietUntil) &&
-        bottom - top > SUBPIXEL_SLACK
+        upwardTravel === 0 &&
+        !(quietUntil > 0 && performance.now() < quietUntil) &&
+        !isUpwardGestureActive()
       ) {
         scheduleSettle(height, false)
       }
-
       return
     }
 
-    if (measureAtBottom(el, top)) {
+    if (measureAtBottom(el, top) || isAtPhysicalBottom(el, top)) {
+      quietUntil = 0
+      clearUpwardGesture()
+      upwardTravel = 0
+      upwardStartBottom = 0
       following = true
       isAtBottom.value = true
     }
@@ -474,54 +671,64 @@ export function useStickToBottom(
       characterData: true,
     })
 
-    useMutationObserver(() => getActionEl(), stickIfNeeded, {
-      attributes: true,
-      subtree: true,
-      attributeFilter: ['style', 'class', 'hidden'],
-    })
-
-    const bindContainer = (el: HTMLElement) => {
-      cachedOn(el, 'scroll', handleScroll, { passive: true })
-      cachedOn(el, 'pointerdown', handlePointerdown)
-      cachedOn(el, 'wheel', handleWheel, { passive: true })
-      cachedOn(el, 'touchmove', handleTouchMove, { passive: true })
-      cachedOn(el, 'keydown', handleKeydown, { passive: true })
-      cachedOn(window, 'pointerup', handlePointerEnd, { passive: true })
-      cachedOn(window, 'pointercancel', handlePointerEnd, { passive: true })
-    }
-
-    const unbindContainer = (el: HTMLElement) => {
-      cachedOff(el, 'scroll', handleScroll, { passive: true })
-      cachedOff(el, 'pointerdown', handlePointerdown)
-      cachedOff(el, 'wheel', handleWheel, { passive: true })
-      cachedOff(el, 'touchmove', handleTouchMove, { passive: true })
-      cachedOff(el, 'keydown', handleKeydown, { passive: true })
-      cachedOff(window, 'pointerup', handlePointerEnd, { passive: true })
-      cachedOff(window, 'pointercancel', handlePointerEnd, { passive: true })
-    }
-
-    const stopWatch = watch(
-      getContainerEl,
-      (el, oldEl) => {
-        if (oldEl) {
-          unbindContainer(oldEl)
+    useMutationObserver(
+      () => getActionEl(),
+      () => {
+        const el = getContainerEl()
+        const actionEl = getActionEl()
+        if (el && actionEl && el.contains(actionEl)) {
+          stickIfNeeded()
         }
+      },
+      {
+        attributes: true,
+        subtree: true,
+        attributeFilter: ['style', 'class', 'hidden'],
+      },
+    )
 
+    const unbindAll = () => {
+      cleanups.forEach((fn) => fn())
+      cleanups = []
+    }
+
+    const stopContainerWatch = watch(
+      getContainerEl,
+      (el) => {
+        unbindAll()
         cancelJudge()
         cancelSettle()
+        clearUpwardGesture()
         scheduleStick.cancel()
         quietUntil = 0
         userIntentUntil = 0
-        pointerScrollActive = false
+        lastTouchY = null
 
         if (!el) {
           return
         }
 
         syncSnapshot(el)
-        bindContainer(el)
-        update()
-        stickIfNeeded()
+        cleanups = [
+          cachedOn(el, 'scroll', handleScroll, { passive: true }),
+          cachedOn(el, 'pointerdown', handlePointerdown),
+          cachedOn(el, 'wheel', handleWheel, { passive: true }),
+          cachedOn(el, 'touchstart', handleTouchStart, { passive: true }),
+          cachedOn(el, 'touchmove', handleTouchMove, { passive: true }),
+          cachedOn(el, 'touchend', handleTouchEnd, { passive: true }),
+          cachedOn(el, 'touchcancel', handleTouchEnd, { passive: true }),
+          cachedOn(el, 'keydown', handleKeydown),
+          cachedOn(window, 'keydown', handleKeydown),
+        ]
+
+        if (toValue(enabled)) {
+          isAtBottom.value = measureAtBottom(el)
+          stickIfNeeded()
+        } else {
+          const atBottom = measureAtBottom(el)
+          following = atBottom
+          isAtBottom.value = atBottom
+        }
       },
       {
         immediate: true,
@@ -529,19 +736,36 @@ export function useStickToBottom(
       },
     )
 
+    const stopEnabledWatch = watch(
+      () => toValue(enabled),
+      (isEnabled) => {
+        const el = getContainerEl()
+
+        if (!el) {
+          return
+        }
+
+        if (!isEnabled) {
+          cancelSettle()
+          clearUpwardGesture()
+        }
+
+        const atBottom = measureAtBottom(el)
+        following = atBottom
+        isAtBottom.value = atBottom
+        syncSnapshot(el)
+      },
+    )
+
     onScopeDispose(() => {
       cancelJudge()
       cancelSettle()
+      clearUpwardGesture()
       scheduleStick.cancel()
-      pointerScrollActive = false
-
-      const el = getContainerEl()
-
-      if (el) {
-        unbindContainer(el)
-      }
-
-      stopWatch()
+      lastTouchY = null
+      unbindAll()
+      stopContainerWatch()
+      stopEnabledWatch()
     })
   }
 
