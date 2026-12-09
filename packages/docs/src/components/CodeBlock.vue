@@ -1,4 +1,6 @@
 <script lang="ts" setup>
+import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
+
 function getCopyText(ev: PointerEvent) {
   const code = (ev.target as HTMLElement).parentNode?.textContent
 

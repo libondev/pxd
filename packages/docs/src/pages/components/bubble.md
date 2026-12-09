@@ -101,8 +101,8 @@ import IconThumbUp from '@tabler/icons-vue/icons/IconThumbUp'
 
   <PBubble role="user" text="The Evil Rabbit Jumped over the Fence">
     <template #reactions>
-      <span class="rounded-full bg-gray-900 pl-1.5 pr-2 py-0.5">👍12</span>
-      <span class="rounded-full bg-gray-900 pl-1.5 pr-2 py-0.5">👎3</span>
+      <span class="rounded-full bg-gray-alpha-200 pl-1.5 pr-2 py-0.5">👍12</span>
+      <span class="rounded-full bg-gray-alpha-200 pl-1.5 pr-2 py-0.5">👎3</span>
     </template>
   </PBubble>
 </template>

@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import IconBrandFigma from '@tabler/icons-vue/icons/IconBrandFigma'
 import IconBrandGithub from '@tabler/icons-vue/icons/IconBrandGithub'
+import IconWorld from '@tabler/icons-vue/icons/IconWorld'
 
 const LINKS = [
   {
@@ -9,7 +10,7 @@ const LINKS = [
       {
         label: 'Geist Design System',
         href: 'https://vercel.com/geist/introduction',
-        icon: IconBrandGithub,
+        icon: IconWorld,
       },
       {
         label: 'Geist Design System',
@@ -37,7 +38,7 @@ const LINKS = [
         <li v-for="link in group.children" :key="link.href" class="sm:w-auto w-full">
           <PLinkButton variant="ghost" :href="link.href" external-icon target="_blank" full-width>
             <template #prefix>
-              <Component :is="link.icon" />
+              <Component :is="link.icon" class="size-em" />
             </template>
 
             {{ link.label }}
