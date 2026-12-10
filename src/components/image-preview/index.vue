@@ -464,7 +464,7 @@ defineExpose({
                 :src="currentItem.src"
                 :alt="currentItem.image.alt || `Image ${currentIndex + 1}`"
                 draggable="false"
-                class="size-full object-contain"
+                class="inset-0 absolute m-auto max-h-full max-w-full object-contain"
                 :style="imageStyle"
               />
 

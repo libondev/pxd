@@ -119,6 +119,20 @@ describe('image-preview', () => {
     wrapper.unmount()
   })
 
+  it('keeps the image at its natural size, capped by the stage', async () => {
+    const wrapper = mountImagePreview()
+
+    await openPreview(wrapper)
+
+    const image = getPreviewImage()
+
+    expect(image.classList.contains('max-h-full')).toBe(true)
+    expect(image.classList.contains('max-w-full')).toBe(true)
+    expect(image.classList.contains('size-full')).toBe(false)
+
+    wrapper.unmount()
+  })
+
   it('opens at the index prop when opened imperatively', async () => {
     const wrapper = mountImagePreview({ index: 2 })
 
