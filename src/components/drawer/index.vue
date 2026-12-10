@@ -172,7 +172,7 @@ watch(
               <div
                 v-if="subtitle || $slots.subtitle"
                 :id="subtitleId"
-                class="text-sm text-gray-900"
+                class="text-sm -mbs-1 mbe-1 text-gray-900"
               >
                 <slot name="subtitle">
                   {{ subtitle }}
