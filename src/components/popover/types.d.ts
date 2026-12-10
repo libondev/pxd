@@ -13,6 +13,7 @@ export interface PopoverProps {
   layout?: PopoverLayout
   matchWidth?: boolean
   keepHeight?: boolean
+  keepWidth?: boolean
   maxWidth?: number | string
   maxHeight?: number | string
   position?: ComponentPosition

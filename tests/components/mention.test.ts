@@ -79,12 +79,13 @@ describe('mention', () => {
     wrapper.unmount()
   })
 
-  it('should keep the panel height stable while filtering', () => {
+  it('should keep the panel size stable while filtering', () => {
     const wrapper = mount(Mention, {
       props: { options },
     })
 
     expect(wrapper.findComponent(Popover).props('keepHeight')).toBe(true)
+    expect(wrapper.findComponent(Popover).props('keepWidth')).toBe(true)
 
     wrapper.unmount()
   })

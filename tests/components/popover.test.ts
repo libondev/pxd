@@ -339,6 +339,68 @@ describe('popover', () => {
     wrapper.unmount()
   })
 
+  it('should keep the content width from shrinking when the width is stable', async () => {
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: { trigger: 'click', keepWidth: true },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    await wrapper.find('button').trigger('click')
+    await flush()
+
+    const floating = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
+    const container = floating.firstElementChild as HTMLElement
+    let contentWidth = 320
+
+    Object.defineProperty(container, 'scrollWidth', {
+      configurable: true,
+      get: () => Math.min(contentWidth, Number.parseFloat(floating.style.width) || contentWidth),
+    })
+
+    ;(wrapper.vm as unknown as { update: () => void }).update()
+    await flush()
+
+    expect(floating.style.width).toBe('320px')
+
+    contentWidth = 200
+    ;(wrapper.vm as unknown as { update: () => void }).update()
+    await flush()
+
+    expect(floating.style.width).toBe('320px')
+
+    wrapper.unmount()
+  })
+
+  it('should size the panel to its content when the width is not stable', async () => {
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: { trigger: 'click' },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    await wrapper.find('button').trigger('click')
+    await flush()
+
+    const floating = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
+    const container = floating.firstElementChild as HTMLElement
+
+    Object.defineProperty(container, 'scrollWidth', { configurable: true, value: 320 })
+
+    ;(wrapper.vm as unknown as { update: () => void }).update()
+    await flush()
+
+    expect(floating.style.width).toBe('')
+
+    wrapper.unmount()
+  })
+
   it('should default position to bottom', () => {
     const wrapper = mount(Popover, {
       slots: {

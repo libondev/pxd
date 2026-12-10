@@ -218,6 +218,31 @@ describe('select', () => {
     wrapper.unmount()
   })
 
+  it('should keep the panel width stable while filtering', () => {
+    const wrapper = mount(Select, {
+      props: {
+        options,
+        filterable: true,
+      },
+    })
+
+    expect(wrapper.findComponent(Popover).props('keepWidth')).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('should keep the panel width natural when the list never filters', () => {
+    const wrapper = mount(Select, {
+      props: {
+        options,
+      },
+    })
+
+    expect(wrapper.findComponent(Popover).props('keepWidth')).toBe(false)
+
+    wrapper.unmount()
+  })
+
   it('should emit change once when a multiple popover closes', async () => {
     const Host = defineComponent({
       components: { Select },

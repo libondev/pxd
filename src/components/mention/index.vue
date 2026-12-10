@@ -251,6 +251,7 @@ defineExpose({
     position="bottom"
     :trigger="[]"
     keep-height
+    keep-width
     match-width
     :initial-focus="!inlineQuery"
     :return-focus="false"

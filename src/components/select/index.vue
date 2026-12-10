@@ -363,6 +363,7 @@ defineExpose({
       trigger="click"
       :match-width="matchWidth"
       :keep-height="filterable"
+      :keep-width="filterable"
       :initial-focus="filterable"
       :disabled="isDisabled"
       :content-class="POPOVER_PANEL_CLASS"

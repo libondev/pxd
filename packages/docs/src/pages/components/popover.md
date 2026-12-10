@@ -532,6 +532,7 @@ const content = 'The button is the trigger, without a wrapper element.'
 | layout | `'auto' \| 'anchored' \| 'sheet'` | `'auto'` | Panel layout: `auto` anchors it beside the trigger on wide screens and turns it into a bottom sheet with a dimmed backdrop and slide motion on narrow ones. Only the sheet form is announced as a modal dialog |
 | match-width | `boolean` | `false` | Keep the panel at least as wide as its trigger; without it the panel sizes to its content |
 | keep-height | `boolean` | `false` | Keep the largest content height seen while open, so filtering cannot move the anchored edge |
+| keep-width | `boolean` | `false` | Keep the largest content width seen while open, so filtering cannot resize the panel |
 | max-width | `number \| string` | - | Max width of the panel; a number is treated as `px` |
 | max-height | `number \| string` | `'min(50rem, 80svh)'` | Max height of the panel; a number is treated as `px` |
 | position | `'top' \| 'right' \| 'bottom' \| 'left' \| ...` | `bottom` | Preferred placement: `top`, `right`, `bottom` or `left`, each with optional `-start` / `-end` |

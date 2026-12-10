@@ -35,6 +35,7 @@ export interface PopoverOptions {
   hideDelay?: MaybeRefOrGetter<number | undefined>
   interactive?: MaybeRefOrGetter<boolean | undefined>
   keepHeight?: MaybeRefOrGetter<boolean | undefined>
+  keepWidth?: MaybeRefOrGetter<boolean | undefined>
   matchWidth?: MaybeRefOrGetter<boolean | undefined>
   maxHeight?: MaybeRefOrGetter<number | string | undefined>
   maxWidth?: MaybeRefOrGetter<number | string | undefined>
@@ -197,6 +198,7 @@ export function usePopover(options: UsePopoverOptions): {
   const pointerPosition = shallowRef<PopoverPoint | null>(null)
   const pinnedPoint = shallowRef(false)
   const lockedHeight = shallowRef(0)
+  const lockedWidth = shallowRef(0)
   const localPosition = shallowRef(toValue(options.position))
   const wrapperTransform = shallowRef(HIDDEN_TRANSFORM)
 
@@ -452,12 +454,43 @@ export function usePopover(options: UsePopoverOptions): {
     }
   }
 
-  function resetStableHeight() {
+  function syncStableWidth(availableWidth?: number) {
+    const wrapper = wrapperRef.value
+    const container = containerRef.value
+
+    if (!wrapper || !container || !toValue(options.keepWidth) || toValue(options.sheet)) {
+      return
+    }
+
+    // Read fresh: the offset padding sits on one side and moves with the placement.
+    const style = getComputedStyle(wrapper)
+    const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
+
+    wrapper.style.width = ''
+
+    const contentWidth = container.scrollWidth + padding
+
+    if (isRevealed.value && contentWidth > lockedWidth.value) {
+      lockedWidth.value = contentWidth
+    }
+
+    const capped =
+      availableWidth == null ? lockedWidth.value : Math.min(lockedWidth.value, availableWidth)
+    const value = capped > 0 ? `${capped}px` : ''
+
+    if (wrapper.style.width !== value) {
+      wrapper.style.width = value
+    }
+  }
+
+  function resetStableSize() {
     lockedHeight.value = 0
+    lockedWidth.value = 0
     stablePadding = null
 
     if (wrapperRef.value) {
       wrapperRef.value.style.height = ''
+      wrapperRef.value.style.width = ''
     }
   }
 
@@ -525,6 +558,7 @@ export function usePopover(options: UsePopoverOptions): {
     }
 
     syncStableHeight(middlewareData.size?.availableHeight)
+    syncStableWidth(middlewareData.size?.availableWidth)
 
     const transform = toValue(options.sheet)
       ? ''
@@ -611,7 +645,7 @@ export function usePopover(options: UsePopoverOptions): {
     if (needReveal) {
       positionReady.value = false
       wrapperTransform.value = HIDDEN_TRANSFORM
-      resetStableHeight()
+      resetStableSize()
     }
 
     if (needReveal) {
