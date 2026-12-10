@@ -7,6 +7,11 @@ const TestIcon = markRaw({
   render: () => h('svg', { class: 'test-icon' }),
 })
 
+const TestRoot = markRaw({
+  props: { variant: { type: String, default: undefined } },
+  render: () => h('div', { class: 'test-root' }),
+})
+
 describe('list-item', () => {
   it('should render default label content', () => {
     const wrapper = mount(List, {
@@ -75,6 +80,28 @@ describe('list-item', () => {
     })
 
     expect(wrapper.find('.pxd-list-item--icon').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('should pass as-props to the component the option renders as', () => {
+    const wrapper = mount(List, {
+      props: {
+        options: [
+          {
+            label: 'Item',
+            value: 'item',
+            as: TestRoot,
+            variant: 'error',
+            asProps: { variant: 'primary', 'data-x': 'as-props' },
+          },
+        ],
+      },
+    })
+
+    expect(wrapper.findComponent(TestRoot).props('variant')).toBe('primary')
+    expect(wrapper.find('.test-root').attributes('data-x')).toBe('as-props')
+    expect(wrapper.find('.test-root').attributes('data-variant')).toBe('error')
 
     wrapper.unmount()
   })

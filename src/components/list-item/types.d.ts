@@ -2,6 +2,7 @@ import type { ListOption } from '../list/types'
 
 export interface ListItemProps {
   as?: ListOption['as']
+  asProps?: Record<string, unknown>
   label?: ListOption['label']
   value?: ListOption['value']
   variant?: ListOption['variant']

@@ -284,6 +284,7 @@ as expected.
 | disabled | `boolean` | Ignore clicks and skip the option while navigating |
 | confirm | `string` | What choosing it does, in the words a person reads; an agent asks before it picks this option, even while the list is closed |
 | as | `string \| object` | Element or component rendered as the option root |
+| asProps | `Record<string, unknown>` | Props for the element or component `as` renders, for names the option already declares |
 
 ### ListOptionGroup
 
@@ -315,6 +316,7 @@ render-only `as` and `icon`.
 | variant | `'default' \| 'error' \| 'warning'` | `'default'` | Text and background colors of the item |
 | disabled | `boolean` | `false` | Ignore clicks and skip the item while navigating |
 | as | `string \| object` | `'div'` | Element or component rendered as the item root |
+| as-props | `Record<string, unknown>` | - | Props for the element or component `as` renders, for names the item already declares; attributes written on the tag win over the same key here |
 | index | `number` | - | Navigable index inside the parent list |
 | active | `boolean` | `false` | Whether the item is the keyboard or pointer active one |
 

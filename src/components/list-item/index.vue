@@ -78,6 +78,8 @@ const { attrs, classes } = useTailwindVariant(
   },
 )
 
+const rootAttrs = computed(() => ({ ...props.asProps, ...attrs.value }))
+
 function onItemClick(ev: MouseEvent) {
   const value = props.value
 
@@ -105,7 +107,7 @@ function onItemClick(ev: MouseEvent) {
     :aria-disabled="disabled"
     :disabled="nativeDisabled"
     :class="classes"
-    v-bind="attrs"
+    v-bind="rootAttrs"
     @click.stop="onItemClick"
   >
     <Component
