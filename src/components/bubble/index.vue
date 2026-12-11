@@ -35,7 +35,7 @@ const { attrs, classes } = useTailwindVariant(
 
 const { classes: contentClasses } = useTailwindVariant(
   {
-    base: 'pxd-bubble--content px-2.5 py-2 relative w-max max-w-full overflow-hidden rounded-lg border break-all whitespace-pre-wrap motion-safe:transition-colors',
+    base: 'pxd-bubble--content px-2.5 py-2 relative w-max max-w-full overflow-clip rounded-lg border break-all whitespace-pre-wrap motion-safe:transition-colors',
     variants: {
       role: {
         user: 'ms-auto',
