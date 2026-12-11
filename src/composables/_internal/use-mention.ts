@@ -1,0 +1,1155 @@
+import type { ListFilterMethodFn, ListOptions } from '../../components/list/types'
+import type {
+  MentionClickPayload,
+  MentionRemoteFilterFn,
+  MentionRemovePayload,
+} from '../../components/mention/types'
+import type { ComputedRef, MaybeRefOrGetter, Ref, ShallowRef } from 'vue'
+import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue'
+import {
+  CARET_ANCHOR,
+  CHIP_SEPARATOR,
+  DEFAULT_TRIGGER,
+  MENTION_TAG_LOWER,
+  chipPrefixLength,
+  createCaretAnchor,
+  createMentionElement,
+  escapePlainTextAsHtml,
+  getMentionLabel,
+  isMentionElement,
+  sanitizeMentionClipboardHtml,
+  serializeMentionHtml,
+  setMentionEditorContent,
+  trimMentionEdgeBreaks,
+} from '../../utils/mention-html.js'
+import { debounce } from '../../utils/timing.js'
+import { filterListOptions } from './use-list-search.js'
+import { isListOptionGroup } from './use-selected-list-item.js'
+
+export interface UseMentionOptions {
+  editorRef: Ref<HTMLElement | undefined>
+  modelValue: MaybeRefOrGetter<string>
+  triggers?: MaybeRefOrGetter<string[]>
+  disabled?: MaybeRefOrGetter<boolean>
+  submitOnEnter?: MaybeRefOrGetter<boolean>
+  inlineQuery?: MaybeRefOrGetter<boolean>
+  filterDebounce?: MaybeRefOrGetter<boolean>
+  filterMethod?: MaybeRefOrGetter<ListFilterMethodFn | undefined>
+  remoteFilter?: MaybeRefOrGetter<MentionRemoteFilterFn | undefined>
+  resolveOptions?: (trigger: string) => ListOptions | Promise<ListOptions>
+  onUpdate?: (html: string) => void
+  onSubmit?: (html: string) => void
+  onMentionClick?: (payload: MentionClickPayload) => void
+  onMentionRemove?: (payload: MentionRemovePayload) => void
+}
+
+export interface UseMentionReturn {
+  isEmpty: ShallowRef<boolean>
+  isComposing: ShallowRef<boolean>
+  suggestVisible: ShallowRef<boolean>
+  activeTrigger: ShallowRef<string>
+  filterKeyword: ShallowRef<string>
+  listOptions: ShallowRef<ListOptions>
+  isPending: ShallowRef<boolean>
+  isEmptyResult: ComputedRef<boolean>
+  openSuggest: (trigger?: string) => void
+  closeSuggest: () => void
+  setKeyword: (query: string) => void
+  insertMention: (key: string, label: string, trigger?: string) => boolean
+  focus: () => void
+  blur: () => void
+  clear: () => void
+  setText: (text: string) => void
+  insertText: (text: string) => boolean
+  replaceQuery: (text: string) => boolean
+  restoreCaret: () => void
+  onBeforeInput: (ev: InputEvent) => void
+  onInput: () => void
+  onKeydown: (ev: KeyboardEvent) => void
+  onPaste: (ev: ClipboardEvent) => void
+  onClick: (ev: MouseEvent) => void
+  onCopyOrCut: (ev: ClipboardEvent) => void
+  onCompositionStart: () => void
+  onCompositionEnd: () => void
+}
+
+const ASYNC_FILTER_DEBOUNCE = 200
+const DEFAULT_TRIGGERS = [DEFAULT_TRIGGER]
+
+function isOptionsEmpty(options: ListOptions): boolean {
+  if (!options.length) {
+    return true
+  }
+
+  return options.every((entry) => (isListOptionGroup(entry) ? entry.options.length === 0 : false))
+}
+
+function setSelection(range: Range) {
+  const selection = window.getSelection()
+  selection?.removeAllRanges()
+  selection?.addRange(range)
+}
+
+function collapseCaret(node: Node, offset: number) {
+  const range = document.createRange()
+  range.setStart(node, offset)
+  range.collapse(true)
+  setSelection(range)
+}
+
+function boundaryBefore(container: Node, offset: number): string {
+  if (container.nodeType === Node.TEXT_NODE) {
+    if (offset > 0) {
+      return (container.textContent ?? '').charAt(offset - 1)
+    }
+
+    container = container.previousSibling as Node
+  } else if (container.nodeType === Node.ELEMENT_NODE) {
+    container = (offset > 0 ? container.childNodes[offset - 1] : container.previousSibling) as Node
+  }
+
+  while (container?.nodeType === Node.TEXT_NODE) {
+    const text = container.textContent ?? ''
+
+    if (text.length) {
+      return text.charAt(text.length - 1)
+    }
+
+    container = container.previousSibling as Node
+  }
+
+  if (!container) {
+    return 'start'
+  }
+
+  if (isMentionElement(container)) {
+    return 'mention'
+  }
+
+  return container.nodeName === 'BR' ? '\n' : 'start'
+}
+
+function isTriggerBoundary(container: Node, offset: number): boolean {
+  const before = boundaryBefore(container, offset)
+  return before === 'start' || before === 'mention' || /\s/.test(before) || before === CARET_ANCHOR
+}
+
+function needsSeparator(node: Node | null): boolean {
+  if (!node) {
+    return true
+  }
+
+  if (node.nodeType === Node.TEXT_NODE) {
+    return !/^\s/.test((node as Text).data)
+  }
+
+  return (node as Element).nodeName !== 'BR'
+}
+
+function fragmentToPlainText(fragment: DocumentFragment): string {
+  let text = ''
+
+  for (let node = fragment.firstChild; node; node = node.nextSibling) {
+    if (node.nodeType === Node.TEXT_NODE) {
+      text += (node as Text).data
+    } else if (node.nodeName === 'BR') {
+      text += '\n'
+    }
+  }
+
+  return text
+}
+
+/** Combined mention editor (DOM sync, triggers, chips, undo-safe paste/cut) and suggest state. */
+export function useMention({
+  editorRef,
+  modelValue,
+  triggers = DEFAULT_TRIGGERS,
+  disabled = false,
+  submitOnEnter = true,
+  inlineQuery = false,
+  filterDebounce = true,
+  filterMethod,
+  remoteFilter,
+  resolveOptions,
+  onUpdate,
+  onSubmit,
+  onMentionClick,
+  onMentionRemove,
+}: UseMentionOptions): UseMentionReturn {
+  const isComposing = shallowRef(false)
+  const isEmpty = shallowRef(!toValue(modelValue))
+  const suggestVisible = shallowRef(false)
+  const activeTrigger = shallowRef('')
+  const filterKeyword = shallowRef('')
+  const listOptions = shallowRef<ListOptions>([])
+  const isPending = shallowRef(false)
+
+  const sortedTriggers = computed(() =>
+    (toValue(triggers) || DEFAULT_TRIGGERS).filter(Boolean).sort((a, b) => b.length - a.length),
+  )
+  const isEmptyResult = computed(
+    () => !!filterKeyword.value.trim() && !isPending.value && isOptionsEmpty(listOptions.value),
+  )
+
+  let triggerRange: Range | null = null
+  let triggerKeyword = DEFAULT_TRIGGER
+  let restoreRange: Range | null = null
+  let restoreTimer: ReturnType<typeof setTimeout> | null = null
+  let lastEmittedHtml = ''
+  let pendingAtInsert = false
+  let inlineQueryActive = false
+  let lastInlineQuery = ''
+  let suppressNativeInput = false
+  let filterRequestId = 0
+
+  // --- Suggest options & filtering ---
+
+  const runFilterDebounced = debounce((query: string, trigger: string) => {
+    void runFilter(query, trigger)
+  }, ASYNC_FILTER_DEBOUNCE)
+
+  function cancelPendingFilter() {
+    isPending.value = false
+    filterRequestId += 1
+    runFilterDebounced.cancel()
+  }
+
+  async function settlePending(requestId: number, load: () => Promise<ListOptions>) {
+    isPending.value = true
+
+    try {
+      const result = await load()
+
+      if (requestId === filterRequestId) {
+        listOptions.value = result
+      }
+    } catch {
+      if (requestId === filterRequestId) {
+        listOptions.value = []
+      }
+    } finally {
+      if (requestId === filterRequestId) {
+        isPending.value = false
+      }
+    }
+  }
+
+  function applyLocalFilter(options: ListOptions, query: string): ListOptions {
+    return query ? filterListOptions(options, query, toValue(filterMethod)) : options
+  }
+
+  async function runFilter(query: string, trigger: string) {
+    const requestId = ++filterRequestId
+    const trimmed = query.trim()
+    const remote = toValue(remoteFilter)
+
+    if (trimmed && remote) {
+      await settlePending(requestId, async () => {
+        const result = await remote(trimmed, trigger)
+        return Array.isArray(result) ? result : []
+      })
+      return
+    }
+
+    const result = resolveOptions ? resolveOptions(trigger) : []
+
+    if (!(result instanceof Promise)) {
+      isPending.value = false
+      listOptions.value = applyLocalFilter(result, trimmed)
+      return
+    }
+
+    await settlePending(requestId, async () => applyLocalFilter(await result, trimmed))
+  }
+
+  function openSuggest(trigger?: string) {
+    if (toValue(disabled) || suggestVisible.value) {
+      return
+    }
+
+    const keyword = trigger ?? toValue(triggers)?.[0] ?? DEFAULT_TRIGGER
+    activeTrigger.value = keyword
+    filterKeyword.value = ''
+    void runFilter('', keyword)
+    suggestVisible.value = true
+  }
+
+  function closeSuggest() {
+    if (suggestVisible.value) {
+      suggestVisible.value = false
+    } else {
+      cancelPendingFilter()
+    }
+  }
+
+  function setKeyword(query: string) {
+    const trigger = activeTrigger.value
+    filterKeyword.value = query
+
+    if (!query.trim() || !toValue(remoteFilter)) {
+      runFilterDebounced.cancel()
+      void runFilter(query, trigger)
+      return
+    }
+
+    if (!toValue(filterDebounce)) {
+      void runFilter(query, trigger)
+      return
+    }
+
+    isPending.value = true
+    runFilterDebounced(query, trigger)
+  }
+
+  // --- DOM sync, caret & undo-preserving mutations ---
+
+  function clearTriggerRange() {
+    triggerRange = null
+    triggerKeyword = DEFAULT_TRIGGER
+    restoreRange = null
+    inlineQueryActive = false
+    lastInlineQuery = ''
+  }
+
+  function cancelScheduledRestore() {
+    if (restoreTimer != null) {
+      clearTimeout(restoreTimer)
+      restoreTimer = null
+    }
+  }
+
+  function ensureCaretAnchors() {
+    const editor = editorRef.value
+
+    if (!editor) {
+      return
+    }
+
+    const mentions = editor.getElementsByTagName(MENTION_TAG_LOWER)
+
+    for (let i = 0; i < mentions.length; i++) {
+      const node = mentions[i]!
+      const next = node.nextSibling
+
+      if (next?.nodeType === Node.TEXT_NODE) {
+        const text = next as Text
+
+        if (!text.data.includes(CARET_ANCHOR)) {
+          text.data = CARET_ANCHOR + text.data
+        }
+      } else {
+        node.parentNode?.insertBefore(createCaretAnchor(), next ?? null)
+      }
+    }
+  }
+
+  function emitHTML() {
+    const editor = editorRef.value
+
+    if (!editor) {
+      return
+    }
+
+    const html = serializeMentionHtml(editor)
+    isEmpty.value = html === ''
+    lastEmittedHtml = html
+    onUpdate?.(html)
+  }
+
+  function applyHTML(html: string): string {
+    const editor = editorRef.value
+
+    if (!editor) {
+      return ''
+    }
+
+    clearTriggerRange()
+    cancelScheduledRestore()
+
+    setMentionEditorContent(editor, html)
+    const serialized = serializeMentionHtml(editor)
+    isEmpty.value = serialized === ''
+    lastEmittedHtml = serialized
+    return serialized
+  }
+
+  function restoreCaret() {
+    cancelScheduledRestore()
+
+    restoreTimer = setTimeout(() => {
+      restoreTimer = null
+      const editor = editorRef.value
+      const range = restoreRange
+      clearTriggerRange()
+      editor?.focus({ preventScroll: true })
+
+      try {
+        if (editor && range && editor.contains(range.startContainer)) {
+          setSelection(range)
+        }
+      } catch {
+        // Stale range after DOM changes; focus alone is enough.
+      }
+    }, 0)
+  }
+
+  function isEditorFocused(): boolean {
+    const editor = editorRef.value
+    const active = document.activeElement
+    return !!editor && (editor === active || editor.contains(active))
+  }
+
+  function execCommand(command: string, value?: string): boolean {
+    if (!isEditorFocused() || typeof document.execCommand !== 'function') {
+      return false
+    }
+
+    suppressNativeInput = true
+
+    try {
+      return document.execCommand(command, false, value)
+    } catch {
+      return false
+    } finally {
+      suppressNativeInput = false
+    }
+  }
+
+  // Routes edits through native execCommand when possible so browser undo/redo stays intact.
+  function insertFragment(range: Range, fragment: DocumentFragment) {
+    let executed = false
+
+    if (isEditorFocused() && typeof document.execCommand === 'function') {
+      setSelection(range)
+
+      if (!fragment.childNodes.length) {
+        executed = range.collapsed ? true : execCommand('delete')
+      } else if (fragment.querySelector(MENTION_TAG_LOWER)) {
+        const host = document.createElement('div')
+        host.appendChild(fragment.cloneNode(true))
+        executed = execCommand('insertHTML', host.innerHTML)
+      } else {
+        executed = execCommand('insertText', fragmentToPlainText(fragment))
+      }
+    }
+
+    if (!executed) {
+      range.deleteContents()
+
+      if (fragment.childNodes.length) {
+        range.insertNode(fragment)
+      }
+
+      range.collapse(false)
+      setSelection(range)
+    }
+  }
+
+  function resolveInsertRange(): Range | null {
+    const editor = editorRef.value
+
+    if (!editor) {
+      return null
+    }
+
+    if (isEmpty.value) {
+      const range = document.createRange()
+      range.selectNodeContents(editor)
+      return range
+    }
+
+    const selection = window.getSelection()
+
+    if (selection && selection.rangeCount > 0) {
+      const range = selection.getRangeAt(0)
+
+      if (editor.contains(range.startContainer) && editor.contains(range.endContainer)) {
+        return range.cloneRange()
+      }
+    }
+
+    const range = document.createRange()
+    range.selectNodeContents(editor)
+    range.collapse(false)
+    return range
+  }
+
+  // --- Trigger & inline query detection ---
+
+  function findTriggerBeforeCaret(caret: Range): { keyword: string; range: Range } | null {
+    let node = caret.startContainer
+    let end = caret.startOffset
+
+    if (node.nodeType === Node.ELEMENT_NODE && end > 0) {
+      const prev = node.childNodes[end - 1]
+
+      if (prev?.nodeType === Node.TEXT_NODE) {
+        node = prev
+        end = (prev as Text).data.length
+      }
+    }
+
+    if (node.nodeType !== Node.TEXT_NODE) {
+      return null
+    }
+
+    const text = node as Text
+
+    for (const keyword of sortedTriggers.value) {
+      const start = end - keyword.length
+
+      if (start >= 0 && text.data.startsWith(keyword, start) && isTriggerBoundary(text, start)) {
+        const range = document.createRange()
+        range.setStart(text, start)
+        range.setEnd(text, end)
+        return { keyword, range }
+      }
+    }
+
+    return null
+  }
+
+  function findInlineQuery(caret: Range): { keyword: string; query: string; range: Range } | null {
+    if (caret.startContainer.nodeType !== Node.TEXT_NODE) {
+      return null
+    }
+
+    const text = caret.startContainer as Text
+    const end = caret.startOffset
+    const content = text.data.slice(0, end)
+    let found: { index: number; keyword: string } | null = null
+
+    for (const keyword of sortedTriggers.value) {
+      if (content.length < keyword.length) {
+        continue
+      }
+
+      let index = content.lastIndexOf(keyword, content.length - keyword.length)
+
+      while (index >= 0) {
+        if (
+          !/\s/.test(content.slice(index + keyword.length)) &&
+          isTriggerBoundary(text, index) &&
+          (!found || index > found.index)
+        ) {
+          found = { index, keyword }
+          break
+        }
+
+        if (index === 0) {
+          break
+        }
+
+        index = content.lastIndexOf(keyword, index - 1)
+      }
+    }
+
+    if (!found) {
+      return null
+    }
+
+    const range = document.createRange()
+    range.setStart(text, found.index)
+    range.setEnd(text, end)
+
+    return {
+      keyword: found.keyword,
+      query: content.slice(found.index + found.keyword.length),
+      range,
+    }
+  }
+
+  function endInlineQuery() {
+    if (!inlineQueryActive) {
+      return
+    }
+
+    clearTriggerRange()
+    closeSuggest()
+  }
+
+  function syncInlineQuery() {
+    if (!toValue(inlineQuery) || !suggestVisible.value) {
+      return
+    }
+
+    const selection = window.getSelection()
+
+    if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) {
+      endInlineQuery()
+      return
+    }
+
+    const caret = selection.getRangeAt(0)
+    const span = findInlineQuery(caret)
+
+    if (!span) {
+      endInlineQuery()
+      return
+    }
+
+    inlineQueryActive = true
+    triggerRange = span.range
+    triggerKeyword = span.keyword
+    restoreRange = caret.cloneRange()
+
+    if (span.query !== lastInlineQuery) {
+      lastInlineQuery = span.query
+      setKeyword(span.query)
+    }
+  }
+
+  function detectTriggerAfterInput() {
+    if (isComposing.value || toValue(disabled) || !pendingAtInsert) {
+      return
+    }
+
+    pendingAtInsert = false
+
+    const selection = window.getSelection()
+
+    if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) {
+      return
+    }
+
+    const caret = selection.getRangeAt(0)
+    const found = findTriggerBeforeCaret(caret)
+
+    if (!found) {
+      return
+    }
+
+    restoreRange = caret.cloneRange()
+    triggerRange = found.range
+    triggerKeyword = found.keyword
+    lastInlineQuery = ''
+    openSuggest(found.keyword)
+
+    if (toValue(inlineQuery) && suggestVisible.value) {
+      inlineQueryActive = true
+    }
+  }
+
+  // --- Chip operations ---
+
+  function closestMention(node: Node | null | undefined): HTMLElement | null {
+    const editor = editorRef.value
+
+    if (!node || !editor) {
+      return null
+    }
+
+    if (isMentionElement(node)) {
+      return node as HTMLElement
+    }
+
+    const el = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement
+    const mention = el?.closest?.(MENTION_TAG_LOWER)
+
+    if (!mention || !editor.contains(mention) || !isMentionElement(mention)) {
+      return null
+    }
+
+    return mention as HTMLElement
+  }
+
+  function mentionOwningAnchorDelete(range: Range): HTMLElement | null {
+    const { startContainer, endContainer, startOffset } = range
+
+    if (startContainer.nodeType !== Node.TEXT_NODE) {
+      return null
+    }
+
+    const text = startContainer as Text
+    const prev = text.previousSibling
+
+    if (!isMentionElement(prev)) {
+      return null
+    }
+
+    const to = endContainer === startContainer ? range.endOffset : text.data.length
+    const prefix = chipPrefixLength(text)
+
+    if (startOffset <= prefix && to <= prefix) {
+      return prev as HTMLElement
+    }
+
+    const anchorIndex = text.data.indexOf(CARET_ANCHOR)
+
+    if (anchorIndex < 0 || anchorIndex < startOffset || anchorIndex >= to) {
+      return null
+    }
+
+    return prev as HTMLElement
+  }
+
+  function deleteMentionElement(mention: HTMLElement) {
+    const editor = editorRef.value
+
+    if (!editor || !mention.parentNode || !editor.contains(mention)) {
+      return
+    }
+
+    const next = mention.nextSibling
+    const before = mention.previousSibling
+    const trailing = next?.nodeType === Node.TEXT_NODE ? (next as Text) : null
+    const removed: MentionRemovePayload = {
+      key: mention.getAttribute('key') ?? '',
+      label: getMentionLabel(mention),
+      trigger: mention.getAttribute('trigger') || DEFAULT_TRIGGER,
+      html: serializeMentionHtml(editor),
+    }
+
+    cancelScheduledRestore()
+    clearTriggerRange()
+
+    mention.remove()
+    editor.focus({ preventScroll: true })
+
+    if (trailing) {
+      trailing.data = trailing.data.slice(chipPrefixLength(trailing))
+    }
+
+    if (before?.nodeType === Node.TEXT_NODE && editor.contains(before)) {
+      collapseCaret(before, before.textContent?.length ?? 0)
+    } else if (before && editor.contains(before)) {
+      const range = document.createRange()
+      range.setStartAfter(before)
+      range.collapse(true)
+      setSelection(range)
+    } else if (next && editor.contains(next)) {
+      collapseCaret(next, 0)
+    }
+
+    emitHTML()
+    onMentionRemove?.(removed)
+  }
+
+  function tryDeleteMention(direction: 'backward' | 'forward'): boolean {
+    const editor = editorRef.value
+    const selection = window.getSelection()
+
+    if (!editor || !selection || selection.rangeCount === 0) {
+      return false
+    }
+
+    const range = selection.getRangeAt(0)
+
+    if (!selection.isCollapsed) {
+      const mention =
+        closestMention(range.startContainer) ||
+        closestMention(range.endContainer) ||
+        (direction === 'backward' ? mentionOwningAnchorDelete(range) : null)
+
+      if (mention) {
+        deleteMentionElement(mention)
+        return true
+      }
+
+      return false
+    }
+
+    const { startContainer, startOffset } = range
+    const insideMention = closestMention(startContainer)
+
+    if (insideMention) {
+      deleteMentionElement(insideMention)
+      return true
+    }
+
+    if (startContainer.nodeType === Node.TEXT_NODE) {
+      const text = startContainer as Text
+
+      if (direction === 'backward') {
+        const prev = text.previousSibling
+
+        if (isMentionElement(prev) && startOffset <= chipPrefixLength(text)) {
+          deleteMentionElement(prev as HTMLElement)
+          return true
+        }
+      } else {
+        const next = text.nextSibling
+
+        if (isMentionElement(next) && startOffset === text.data.length) {
+          deleteMentionElement(next as HTMLElement)
+          return true
+        }
+      }
+    } else if (startContainer.nodeType === Node.ELEMENT_NODE) {
+      const sibling =
+        startContainer.childNodes[direction === 'backward' ? startOffset - 1 : startOffset]
+
+      if (isMentionElement(sibling)) {
+        deleteMentionElement(sibling as HTMLElement)
+        return true
+      }
+    }
+
+    return false
+  }
+
+  function insertMention(key: string, label: string, trigger?: string): boolean {
+    const editor = editorRef.value
+
+    if (!editor || toValue(disabled)) {
+      return false
+    }
+
+    let range = triggerRange
+    let keyword = triggerKeyword
+
+    if (range && editor.contains(range.startContainer)) {
+      if (trigger !== undefined) {
+        keyword = trigger
+      }
+    } else {
+      range = resolveInsertRange()
+      keyword = trigger ?? DEFAULT_TRIGGER
+    }
+
+    if (!range) {
+      return false
+    }
+
+    range.deleteContents()
+
+    const mention = createMentionElement(key, label, keyword)
+    range.insertNode(mention)
+
+    const sibling = mention.nextSibling
+    const anchorText = CARET_ANCHOR + (needsSeparator(sibling) ? CHIP_SEPARATOR : '')
+    let anchor: Text
+
+    if (sibling?.nodeType === Node.TEXT_NODE) {
+      const text = sibling as Text
+      text.textContent = anchorText + (text.textContent ?? '')
+      anchor = text
+    } else {
+      anchor = document.createTextNode(anchorText)
+      mention.parentNode?.insertBefore(anchor, sibling ?? null)
+    }
+
+    const caret = document.createRange()
+    caret.setStart(anchor, anchorText.length)
+    caret.collapse(true)
+
+    clearTriggerRange()
+    restoreRange = caret
+    emitHTML()
+    return true
+  }
+
+  // --- Imperative actions ---
+
+  function focus() {
+    editorRef.value?.focus({ preventScroll: true })
+  }
+
+  function blur() {
+    editorRef.value?.blur()
+  }
+
+  function clear() {
+    onUpdate?.(applyHTML(''))
+  }
+
+  function setText(text: string) {
+    onUpdate?.(applyHTML(escapePlainTextAsHtml(text)))
+
+    const editor = editorRef.value
+
+    if (editor) {
+      const range = document.createRange()
+      range.selectNodeContents(editor)
+      range.collapse(false)
+      setSelection(range)
+    }
+  }
+
+  function insertText(text: string): boolean {
+    const range = resolveInsertRange()
+
+    if (!range || toValue(disabled)) {
+      return false
+    }
+
+    insertFragment(range, sanitizeMentionClipboardHtml(escapePlainTextAsHtml(text)))
+    ensureCaretAnchors()
+    emitHTML()
+    return true
+  }
+
+  function replaceQuery(text: string): boolean {
+    const editor = editorRef.value
+    const range = triggerRange
+
+    if (!editor || toValue(disabled) || !range || !editor.contains(range.startContainer)) {
+      return false
+    }
+
+    const fragment = text
+      ? sanitizeMentionClipboardHtml(escapePlainTextAsHtml(text))
+      : document.createDocumentFragment()
+
+    insertFragment(range, fragment)
+    clearTriggerRange()
+
+    const selection = window.getSelection()
+    restoreRange =
+      selection && selection.rangeCount > 0
+        ? selection.getRangeAt(0).cloneRange()
+        : range.cloneRange()
+
+    ensureCaretAnchors()
+    emitHTML()
+    return true
+  }
+
+  // --- DOM event handlers ---
+
+  function onPaste(ev: ClipboardEvent) {
+    if (toValue(disabled)) {
+      return
+    }
+
+    ev.preventDefault()
+
+    const range = resolveInsertRange()
+
+    if (!range) {
+      return
+    }
+
+    const clipboard = ev.clipboardData
+    const fragment = trimMentionEdgeBreaks(
+      sanitizeMentionClipboardHtml(
+        clipboard?.getData('text/html') ||
+          escapePlainTextAsHtml(clipboard?.getData('text/plain') ?? ''),
+      ),
+    )
+
+    insertFragment(range, fragment)
+    ensureCaretAnchors()
+    emitHTML()
+    syncInlineQuery()
+  }
+
+  function onBeforeInput(ev: InputEvent) {
+    if (suppressNativeInput) {
+      return
+    }
+
+    if (toValue(disabled)) {
+      ev.preventDefault()
+      return
+    }
+
+    const isInsert =
+      ev.inputType === 'insertText' ||
+      ev.inputType === 'insertCompositionText' ||
+      ev.inputType === 'insertReplacementText'
+
+    pendingAtInsert =
+      isInsert && ev.data != null && sortedTriggers.value.some((k) => ev.data!.includes(k))
+
+    if (isComposing.value) {
+      return
+    }
+
+    if (
+      (ev.inputType === 'deleteEntireSoftLine' || ev.inputType.endsWith('Backward')) &&
+      tryDeleteMention('backward')
+    ) {
+      ev.preventDefault()
+    } else if (ev.inputType.endsWith('Forward') && tryDeleteMention('forward')) {
+      ev.preventDefault()
+    }
+  }
+
+  function onKeydown(ev: KeyboardEvent) {
+    if (toValue(disabled)) {
+      return
+    }
+
+    if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) {
+      if (!toValue(submitOnEnter)) {
+        return
+      }
+
+      ev.preventDefault()
+
+      if (editorRef.value && !suggestVisible.value) {
+        onSubmit?.(serializeMentionHtml(editorRef.value))
+      }
+
+      return
+    }
+
+    if (ev.key === 'Backspace' || ev.key === 'Delete') {
+      pendingAtInsert = false
+    } else if (!ev.isComposing && sortedTriggers.value.includes(ev.key)) {
+      pendingAtInsert = true
+    }
+
+    if (!ev.isComposing) {
+      if (ev.key === 'Backspace' && tryDeleteMention('backward')) {
+        ev.preventDefault()
+      } else if (ev.key === 'Delete' && tryDeleteMention('forward')) {
+        ev.preventDefault()
+      }
+    }
+  }
+
+  function onInput() {
+    if (suppressNativeInput || isComposing.value) {
+      return
+    }
+
+    ensureCaretAnchors()
+    emitHTML()
+    detectTriggerAfterInput()
+    syncInlineQuery()
+  }
+
+  function onCompositionStart() {
+    isComposing.value = true
+  }
+
+  function onCompositionEnd() {
+    isComposing.value = false
+    ensureCaretAnchors()
+    emitHTML()
+    detectTriggerAfterInput()
+    syncInlineQuery()
+  }
+
+  function onCopyOrCut(ev: ClipboardEvent) {
+    const editor = editorRef.value
+    const clipboard = ev.clipboardData
+    const selection = window.getSelection()
+
+    if (!editor || !clipboard || !selection || selection.rangeCount === 0) {
+      return
+    }
+
+    const range = selection.getRangeAt(0)
+    const source = document.createElement('div')
+
+    if (range.collapsed) {
+      for (let child = editor.firstChild; child; child = child.nextSibling) {
+        source.appendChild(child.cloneNode(true))
+      }
+    } else {
+      source.appendChild(range.cloneContents())
+    }
+
+    clipboard.setData('text/html', `<meta charset="utf-8">${serializeMentionHtml(source)}`)
+    clipboard.setData(
+      'text/plain',
+      (source.textContent ?? '').replace(/\u200B/g, '').replace(/\u00A0/g, ' '),
+    )
+    ev.preventDefault()
+
+    if (ev.type === 'cut' && !toValue(disabled) && !range.collapsed) {
+      if (!execCommand('delete')) {
+        range.deleteContents()
+      }
+
+      ensureCaretAnchors()
+      emitHTML()
+      syncInlineQuery()
+    }
+  }
+
+  function onClick(ev: MouseEvent) {
+    const mention = closestMention(ev.target as Node | null)
+
+    if (!mention) {
+      return
+    }
+
+    onMentionClick?.({
+      key: mention.getAttribute('key') ?? '',
+      label: getMentionLabel(mention),
+      trigger: mention.getAttribute('trigger') || DEFAULT_TRIGGER,
+      event: ev,
+    })
+  }
+
+  // --- Watchers & cleanup ---
+
+  watch(
+    editorRef,
+    (el) => {
+      if (el) {
+        applyHTML(toValue(modelValue))
+      }
+    },
+    { immediate: true, flush: 'sync' },
+  )
+
+  watch(
+    () => toValue(modelValue),
+    (html) => {
+      const editor = editorRef.value
+
+      if (!editor || html === lastEmittedHtml) {
+        return
+      }
+
+      if (html === serializeMentionHtml(editor)) {
+        lastEmittedHtml = html
+        return
+      }
+
+      applyHTML(html)
+    },
+  )
+
+  watch(suggestVisible, (visible) => {
+    if (!visible) {
+      cancelPendingFilter()
+      triggerRange = null
+      triggerKeyword = DEFAULT_TRIGGER
+      inlineQueryActive = false
+      lastInlineQuery = ''
+    }
+  })
+
+  onScopeDispose(() => {
+    cancelScheduledRestore()
+    cancelPendingFilter()
+    clearTriggerRange()
+  })
+
+  return {
+    isEmpty,
+    isComposing,
+    suggestVisible,
+    activeTrigger,
+    filterKeyword,
+    listOptions,
+    isPending,
+    isEmptyResult,
+    openSuggest,
+    closeSuggest,
+    setKeyword,
+    insertMention,
+    focus,
+    blur,
+    clear,
+    setText,
+    insertText,
+    replaceQuery,
+    restoreCaret,
+    onBeforeInput,
+    onInput,
+    onKeydown,
+    onPaste,
+    onClick,
+    onCopyOrCut,
+    onCompositionStart,
+    onCompositionEnd,
+  }
+}

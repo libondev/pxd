@@ -1,38 +1,25 @@
+import type { ListOption } from '../../src/components/list/types'
 import type { MentionRemovePayload } from '../../src/components/mention/types'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { ref, shallowRef } from 'vue'
-import { useMentionEditor } from '../../src/composables/_internal/use-mention-editor'
+import { useMention } from '../../src/composables/_internal/use-mention'
 import {
   CARET_ANCHOR,
   CHIP_SEPARATOR,
   DEFAULT_TRIGGER,
   queryMentionElements,
 } from '../../src/utils/mention-html'
-import { useSetupWrapper } from '../helpers/setup'
-
-/**
- * happy-dom has no native editing and, more importantly, no Blink. It will never
- * reproduce the Android behaviour this component has to survive: Chrome on Android
- * resolves a collapsed selection sitting right after a `contenteditable="false"`
- * element *into* that element, and the IME then drops the soft keyboard while the
- * editor stays focused. Desktop Blink keeps the position, so the bug is invisible
- * everywhere except the device.
- *
- * These tests therefore pin the two things that ARE checkable and that make the
- * device behave: the DOM invariant (every chip is anchored to real text) and the
- * decisions the composable makes about which deletes it takes over.
- */
+import { runWithScope, useSetupWrapper } from '../helpers/setup'
 
 const ZWSP = CARET_ANCHOR
+const FILES = [{ label: 'App.vue', value: 'src/App.vue' }]
+const COMMANDS = [{ label: 'review', value: 'review' }]
 
 interface Harness {
   editor: HTMLElement
-  api: ReturnType<typeof useMentionEditor>
+  api: ReturnType<typeof useMention>
   model: ReturnType<typeof ref<string>>
   updates: string[]
-  queries: string[]
-  queryEnds: number
-  triggers: { n: number; keywords: string[] }
   clicks: { key: string; label: string; trigger: string }[]
   removes: MentionRemovePayload[]
   submits: string[]
@@ -40,8 +27,10 @@ interface Harness {
 }
 
 interface HarnessOptions {
-  isSubmitOnEnter?: () => boolean
+  submitOnEnter?: boolean
   inlineQuery?: boolean
+  remoteFilter?: (query: string, trigger: string) => ListOption[] | Promise<ListOption[]>
+  resolveOptions?: (trigger: string) => ListOption[] | Promise<ListOption[]>
 }
 
 const open: Harness[] = []
@@ -62,37 +51,22 @@ function createHarness(
   const clicks: { key: string; label: string; trigger: string }[] = []
   const removes: MentionRemovePayload[] = []
   const submits: string[] = []
-  const queries: string[] = []
-  const triggers = { n: 0, keywords: [] as string[] }
-  let queryEnds = 0
-  let suggestOpen = false
 
   const wrapper = useSetupWrapper(() => {
     const editorRef = shallowRef<HTMLElement | undefined>(editor)
 
-    return useMentionEditor({
+    return useMention({
       editorRef,
-      getModelValue: () => model.value,
-      getTriggers: () => keywords,
-      isDisabled: () => false,
-      isSubmitOnEnter: options.isSubmitOnEnter ?? (() => true),
-      isInlineQuery: () => options.inlineQuery ?? false,
-      isSuggestOpen: () => suggestOpen,
+      modelValue: () => model.value,
+      triggers: () => keywords,
+      disabled: () => false,
+      submitOnEnter: () => options.submitOnEnter ?? true,
+      inlineQuery: () => options.inlineQuery ?? false,
+      remoteFilter: () => options.remoteFilter,
+      resolveOptions: options.resolveOptions,
       onUpdate: (html) => {
         model.value = html
         updates.push(html)
-      },
-      onTrigger: (trigger) => {
-        triggers.n += 1
-        triggers.keywords.push(trigger)
-        suggestOpen = true
-      },
-      onQuery: (query) => {
-        queries.push(query)
-      },
-      onQueryEnd: () => {
-        queryEnds += 1
-        suggestOpen = false
       },
       onSubmit: (html) => {
         submits.push(html)
@@ -111,20 +85,12 @@ function createHarness(
     api: wrapper,
     model,
     updates,
-    queries,
-    get queryEnds() {
-      return queryEnds
-    },
-    triggers,
     clicks,
     removes,
     submits,
     destroy: wrapper.unmount,
   }
 
-  harness.api.mount()
-
-  // The component binds these on its template; mirror that here.
   const api = harness.api
   editor.addEventListener('beforeinput', (e) => api.onBeforeInput(e as InputEvent))
   editor.addEventListener('input', () => api.onInput())
@@ -141,6 +107,9 @@ function createHarness(
 }
 
 afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+
   while (open.length) {
     const h = open.pop()!
     h.destroy()
@@ -156,7 +125,6 @@ function chips(editor: HTMLElement): HTMLElement[] {
   return queryMentionElements(editor)
 }
 
-/** Chips with no editable text node on their right 鈥?the failure list is the message. */
 function unanchoredChips(editor: HTMLElement): string[] {
   return chips(editor)
     .filter((chip) => {
@@ -190,7 +158,6 @@ function lastText(editor: HTMLElement): Text {
     .pop() as Text
 }
 
-/** Simulates a plain character landing at the caret, the way a browser would. */
 function typeAtCaret(text: string) {
   const sel = getSelection()!
   const range = sel.getRangeAt(0)
@@ -212,11 +179,6 @@ function typeAtCaret(text: string) {
   sel.addRange(after)
 }
 
-/**
- * Mirrors Chrome on Android for a backspace: the character to delete is
- * pre-selected and `beforeinput` fires; the DOM only changes if the handler does
- * not cancel it. happy-dom has no editing engine, so the deletion is applied here.
- */
 function androidBackspace(h: Harness): boolean {
   const sel = getSelection()!
   const range = sel.getRangeAt(0)
@@ -255,7 +217,6 @@ function androidBackspace(h: Harness): boolean {
   return false
 }
 
-/** Types a trigger the way a browser reports it, so the trigger detection runs. */
 function typeTrigger(h: Harness, keyword: string = DEFAULT_TRIGGER) {
   const sel = getSelection()!
   const range = sel.getRangeAt(0)
@@ -278,7 +239,46 @@ function typeTrigger(h: Harness, keyword: string = DEFAULT_TRIGGER) {
 
 const typeMentionTrigger = (h: Harness) => typeTrigger(h)
 
-describe('useMentionEditor', () => {
+function withExecCommand(impl: typeof document.execCommand, run: () => void) {
+  const own = Object.getOwnPropertyDescriptor(document, 'execCommand')
+  Object.defineProperty(document, 'execCommand', {
+    value: impl,
+    configurable: true,
+    writable: true,
+  })
+
+  try {
+    run()
+  } finally {
+    if (own) {
+      Object.defineProperty(document, 'execCommand', own)
+    } else {
+      Reflect.deleteProperty(document, 'execCommand')
+    }
+  }
+}
+
+describe('useMention — editor', () => {
+  it('works inside runWithScope without mounting a component', () => {
+    const editor = document.createElement('div')
+    editor.setAttribute('contenteditable', 'true')
+    document.body.appendChild(editor)
+
+    const { result, stop } = runWithScope(() =>
+      useMention({
+        editorRef: shallowRef<HTMLElement | undefined>(editor),
+        modelValue: 'Hi <mention key="1">Alice</mention>',
+      }),
+    )
+
+    expect(result.isEmpty.value).toBe(false)
+    expect(editor.querySelector('mention')?.getAttribute('key')).toBe('1')
+    expectAnchorInvariant(editor)
+
+    stop()
+    editor.remove()
+  })
+
   it('renders the model into the DOM and keeps the anchor invariant', () => {
     const h = createHarness('Hello <mention key="1">Alice</mention>tail')
     expect(h.editor.querySelector('mention')?.getAttribute('key')).toBe('1')
@@ -303,7 +303,6 @@ describe('useMentionEditor', () => {
     h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
     expect(h.api.isEmpty.value).toBe(false)
 
-    // Deleting it returns to the empty state.
     h.editor.replaceChildren()
     caretIn(h.editor, 0)
     h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
@@ -311,25 +310,18 @@ describe('useMentionEditor', () => {
   })
 
   it('inserts a chip with an anchor and restores the caret into that anchor', async () => {
-    vi.useRealTimers()
-
     const h = createHarness('Hello ')
     caretIn(lastText(h.editor), 6)
     typeMentionTrigger(h)
-    expect(h.triggers.n).toBe(1)
+    expect(h.api.suggestVisible.value).toBe(true)
 
     expect(h.api.insertMention('u1', 'Alice')).toBe(true)
     expectAnchorInvariant(h.editor)
 
     const anchor = h.editor.querySelector('mention')!.nextSibling as Text
-    // The chip owns its separator: anchor first, then the space that keeps two chips
-    // from running together. It is a no-break space because Chrome drops a trailing
-    // plain space the moment typing continues in that text node.
     expect(anchor.textContent).toBe(ZWSP + CHIP_SEPARATOR)
-    // The public value never carries the anchor, and the separator serializes as a space.
     expect(h.model.value).toBe('Hello <mention key="u1">Alice</mention> ')
 
-    // The caret moves only once the suggest popover has released its focus trap.
     h.api.restoreCaret()
     await new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -354,7 +346,6 @@ describe('useMentionEditor', () => {
 
     expect(ev.defaultPrevented).toBe(true)
     expect(h.editor.querySelector('mention')).toBeNull()
-    // The separator leaves with the chip instead of lingering as a stray space.
     expect(h.model.value).toBe('')
   })
 
@@ -376,27 +367,29 @@ describe('useMentionEditor', () => {
     const midWord = createHarness('mail')
     caretIn(lastText(midWord.editor), 4)
     typeMentionTrigger(midWord)
-    expect(midWord.triggers.n).toBe(0)
+    expect(midWord.api.suggestVisible.value).toBe(false)
 
     const afterSpace = createHarness('mail ')
     caretIn(lastText(afterSpace.editor), 5)
     typeMentionTrigger(afterSpace)
-    expect(afterSpace.triggers.n).toBe(1)
+    expect(afterSpace.api.suggestVisible.value).toBe(true)
 
     const afterChip = createHarness('<mention key="1">Alice</mention>')
     caretIn(afterChip.editor.querySelector('mention')!.nextSibling as Text, 1)
     typeMentionTrigger(afterChip)
-    expect(afterChip.triggers.n).toBe(1)
+    expect(afterChip.api.suggestVisible.value).toBe(true)
   })
 
   it('keeps several triggers live at the same time', () => {
     const h = createHarness('Hi ', ['@', '/'])
     caretIn(lastText(h.editor), 3)
     typeTrigger(h, '@')
+    expect(h.api.activeTrigger.value).toBe('@')
+
+    h.api.closeSuggest()
     typeAtCaret(' ')
     typeTrigger(h, '/')
-
-    expect(h.triggers.keywords).toEqual(['@', '/'])
+    expect(h.api.activeTrigger.value).toBe('/')
   })
 
   it('records the trigger that opened the popover on the inserted chip', () => {
@@ -404,7 +397,7 @@ describe('useMentionEditor', () => {
     caretIn(lastText(h.editor), 3)
     typeTrigger(h, '/')
 
-    expect(h.triggers.keywords).toEqual(['/'])
+    expect(h.api.activeTrigger.value).toBe('/')
     expect(h.api.insertMention('review', 'review')).toBe(true)
     expect(h.model.value).toBe('Hi <mention key="review" trigger="/">review</mention> ')
     expectAnchorInvariant(h.editor)
@@ -415,7 +408,7 @@ describe('useMentionEditor', () => {
     caretIn(lastText(h.editor), 3)
     typeTrigger(h, '[[')
 
-    expect(h.triggers.keywords).toEqual(['[['])
+    expect(h.api.activeTrigger.value).toBe('[[')
   })
 
   it('leaves an ordinary character delete to the browser', () => {
@@ -430,7 +423,6 @@ describe('useMentionEditor', () => {
     const h = createHarness('<mention key="1">Alice</mention>tail')
     const anchor = h.editor.querySelector('mention')!.nextSibling as Text
 
-    // Delete the tail down to the anchor, then backspace once more.
     for (let i = 0; i < 4; i++) {
       caretIn(anchor, anchor.data.length)
       expect(androidBackspace(h)).toBe(false)
@@ -448,16 +440,11 @@ describe('useMentionEditor', () => {
     const h = createHarness('<mention key="1">Alice</mention>')
     const anchor = h.editor.querySelector('mention')!.nextSibling as Text
 
-    // Typing between the chip and the anchor pushes the anchor along: it is no
-    // longer the first character of that text node.
     caretIn(anchor, 0)
     typeAtCaret('c')
     expect(anchor.data).toBe('c' + ZWSP)
     expectAnchorInvariant(h.editor)
 
-    // Android pre-selects the character it wants deleted, which here is the
-    // anchor sitting at the end of that text node. Deleting it would empty the
-    // node, so the chip goes instead.
     caretIn(anchor, anchor.data.length)
     expect(androidBackspace(h)).toBe(true)
     expect(h.editor.querySelector('mention')).toBeNull()
@@ -467,8 +454,6 @@ describe('useMentionEditor', () => {
     const h = createHarness('<mention key="1">Alice</mention>tail')
     const anchor = h.editor.querySelector('mention')!.nextSibling as Text
 
-    // A wide select-and-delete can swallow the invisible anchor even though the
-    // backward-delete path refuses to; the invariant has to be restored anyway.
     anchor.data = 'tail'
     h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
 
@@ -482,10 +467,6 @@ describe('useMentionEditor', () => {
     const h = createHarness('<mention key="1">Alice</mention>tail')
     const anchor = h.editor.querySelector('mention')!.nextSibling as Text
 
-    // Chromium's undo stack stores a DOM snapshot, so the anchor normally comes
-    // back with the chip. Simulate the case where it does not, which is exactly
-    // what ensureCaretAnchors exists for: the state is "a chip with no editable
-    // node on its right", and it is the one Android turns into a lost keyboard.
     anchor.data = 'tail'
     h.editor.dispatchEvent(new InputEvent('input', { inputType: 'historyUndo', bubbles: true }))
 
@@ -574,8 +555,6 @@ describe('useMentionEditor', () => {
     const editorBefore = h.editor
     const chipBefore = h.editor.querySelector('mention')
 
-    // Re-assigning the same value is what a parent does when it writes back the
-    // value we just emitted; the editor must not tear its own DOM down for it.
     h.model.value = String(h.model.value)
     await Promise.resolve()
 
@@ -609,9 +588,126 @@ describe('useMentionEditor', () => {
     expect(h.editor.querySelector('b')).toBeNull()
     expect(h.editor.querySelector('mention')?.getAttribute('key')).toBe('7')
     expectAnchorInvariant(h.editor)
-    // The sanitizer unwraps <b> to its text, so the pasted "x" survives as text.
     expect(h.model.value).toBe('Hello x<mention key="7">Bob</mention>')
     expect(h.model.value).not.toContain(ZWSP)
+  })
+
+  it('routes plain-text paste through execCommand insertText so native undo survives', () => {
+    const h = createHarness('Hello ')
+    caretIn(lastText(h.editor), 6)
+
+    const calls: [string, boolean | undefined, string | undefined][] = []
+
+    withExecCommand(
+      ((cmd: string, ui?: boolean, val?: string) => {
+        calls.push([cmd, ui, val])
+        const range = getSelection()!.getRangeAt(0)
+        range.deleteContents()
+        range.insertNode(document.createTextNode(val ?? ''))
+        range.collapse(false)
+        // Real browsers dispatch beforeinput & input synchronously inside execCommand.
+        h.editor.dispatchEvent(
+          new InputEvent('beforeinput', { inputType: 'insertText', data: val, bubbles: true }),
+        )
+        h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+        return true
+      }) as typeof document.execCommand,
+      () => {
+        const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+        Object.defineProperty(ev, 'clipboardData', {
+          value: { getData: (type: string) => (type === 'text/plain' ? '@world' : '') },
+        })
+        h.editor.dispatchEvent(ev)
+
+        expect(calls).toEqual([['insertText', false, '@world']])
+        expect(h.model.value).toBe('Hello @world')
+        // Re-entrant input inside execCommand must not double-emit or trigger suggest.
+        expect(h.updates).toHaveLength(1)
+        expect(h.api.suggestVisible.value).toBe(false)
+      },
+    )
+  })
+
+  it('routes mention HTML paste through execCommand insertHTML so native undo survives', () => {
+    const h = createHarness('Hello ')
+    caretIn(lastText(h.editor), 6)
+
+    const calls: [string, boolean | undefined, string | undefined][] = []
+
+    withExecCommand(
+      ((cmd: string, ui?: boolean, val?: string) => {
+        calls.push([cmd, ui, val])
+        const range = getSelection()!.getRangeAt(0)
+        range.deleteContents()
+        const temp = document.createElement('div')
+        temp.innerHTML = val ?? ''
+        const frag = document.createDocumentFragment()
+        while (temp.firstChild) {
+          frag.appendChild(temp.firstChild)
+        }
+        range.insertNode(frag)
+        range.collapse(false)
+        h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+        return true
+      }) as typeof document.execCommand,
+      () => {
+        const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+        Object.defineProperty(ev, 'clipboardData', {
+          value: {
+            getData: (type: string) =>
+              type === 'text/html' ? '<b>x</b><mention key="7">Bob</mention>' : 'xBob',
+          },
+        })
+        h.editor.dispatchEvent(ev)
+
+        expect(calls).toHaveLength(1)
+        expect(calls[0]![0]).toBe('insertHTML')
+        expect(calls[0]![2]).toContain('<mention key="7"')
+        expect(calls[0]![2]).not.toContain('<b>')
+        expect(h.model.value).toBe('Hello x<mention key="7">Bob</mention>')
+        expect(h.updates).toHaveLength(1)
+        expectAnchorInvariant(h.editor)
+      },
+    )
+  })
+
+  it('routes cut through execCommand delete so native undo survives', () => {
+    const h = createHarness('Hello world')
+    const text = lastText(h.editor)
+    const range = document.createRange()
+    range.setStart(text, 6)
+    range.setEnd(text, 11)
+    const sel = getSelection()!
+    sel.removeAllRanges()
+    sel.addRange(range)
+
+    const calls: string[] = []
+
+    withExecCommand(
+      ((cmd: string) => {
+        calls.push(cmd)
+        getSelection()!.getRangeAt(0).deleteContents()
+        h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+        return true
+      }) as typeof document.execCommand,
+      () => {
+        const store: Record<string, string> = {}
+        const ev = new ClipboardEvent('cut', { bubbles: true, cancelable: true })
+        Object.defineProperty(ev, 'clipboardData', {
+          value: {
+            setData: (type: string, value: string) => {
+              store[type] = value
+            },
+          },
+        })
+        h.editor.dispatchEvent(ev)
+
+        expect(calls).toEqual(['delete'])
+        expect(store['text/plain']).toBe('world')
+        expect(h.model.value).toBe('Hello ')
+        expect(h.updates).toHaveLength(1)
+      },
+    )
   })
 
   it('pastes over the placeholder <br> instead of leaving it as a blank line', () => {
@@ -738,7 +834,6 @@ describe('useMentionEditor', () => {
     expect(ev.defaultPrevented).toBe(true)
     expect(store['text/plain']).toBe('@Bob')
     expect(store['text/html']).not.toContain(ZWSP)
-    // Only the selected chip goes; the text around it stays.
     expect(h.model.value).toBe('<mention key="1">Alice</mention>keep drop')
     expectAnchorInvariant(h.editor)
   })
@@ -807,7 +902,7 @@ describe('useMentionEditor', () => {
   })
 
   it('leaves Enter native when submitOnEnter is false', () => {
-    const h = createHarness('Hello', [DEFAULT_TRIGGER], { isSubmitOnEnter: () => false })
+    const h = createHarness('Hello', [DEFAULT_TRIGGER], { submitOnEnter: false })
 
     const ev = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })
     h.editor.dispatchEvent(ev)
@@ -821,7 +916,7 @@ describe('useMentionEditor', () => {
 
     caretIn(lastText(h.editor), 3)
     typeTrigger(h, '/')
-    expect(h.triggers.n).toBe(0)
+    expect(h.api.suggestVisible.value).toBe(false)
   })
 
   it('inserts a chip with an explicit trigger at the caret when no suggest is open', () => {
@@ -867,11 +962,10 @@ describe('useMentionEditor', () => {
     caretIn(lastText(h.editor), 3)
     typeTrigger(h)
 
-    expect(h.api.replaceQuery('姝ｆ枃 <b>')).toBe(true)
-    expect(h.model.value).toBe('Hi 姝ｆ枃 &lt;b&gt;')
+    expect(h.api.replaceQuery('hello <b>')).toBe(true)
+    expect(h.model.value).toBe('Hi hello &lt;b&gt;')
     expectAnchorInvariant(h.editor)
 
-    // The span is consumed; a second call has nothing left to replace.
     expect(h.api.replaceQuery('more')).toBe(false)
   })
 
@@ -890,37 +984,43 @@ describe('useMentionEditor', () => {
 
     caretIn(lastText(h.editor), 3)
     typeMentionTrigger(h)
-    expect(h.queries).toEqual([])
+    expect(h.api.filterKeyword.value).toBe('')
 
     typeAtCaret('a')
     h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    expect(h.api.filterKeyword.value).toBe('a')
+
     typeAtCaret('l')
     h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    expect(h.api.filterKeyword.value).toBe('al')
+
     typeAtCaret('i')
     h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
-
-    expect(h.queries).toEqual(['a', 'al', 'ali'])
+    expect(h.api.filterKeyword.value).toBe('ali')
 
     expect(h.api.insertMention('u1', 'Alice')).toBe(true)
     expect(h.model.value).toBe('Hi <mention key="u1">Alice</mention> ')
     expectAnchorInvariant(h.editor)
   })
 
-  it('ends the inline query on whitespace', () => {
-    const h = createHarness('Hi ', [DEFAULT_TRIGGER], { inlineQuery: true })
+  it('ends the inline query on whitespace, including at index 0', () => {
+    const h = createHarness('', [DEFAULT_TRIGGER], { inlineQuery: true })
 
-    caretIn(lastText(h.editor), 3)
+    const text = document.createTextNode('')
+    h.editor.replaceChildren(text)
+    caretIn(text, 0)
     typeMentionTrigger(h)
+    expect(h.api.suggestVisible.value).toBe(true)
 
     typeAtCaret('a')
     h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    expect(h.api.filterKeyword.value).toBe('a')
+
     typeAtCaret(' ')
     h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
 
-    expect(h.queries).toEqual(['a'])
-    expect(h.queryEnds).toBe(1)
-    // The typed trigger and query stay as plain text once the suggest closes.
-    expect(h.model.value).toBe('Hi @a ')
+    expect(h.api.suggestVisible.value).toBe(false)
+    expect(h.model.value).toBe('@a ')
   })
 
   it('does not treat a mid-word trigger as an inline query', () => {
@@ -930,8 +1030,8 @@ describe('useMentionEditor', () => {
     typeAtCaret('@')
     h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
 
-    expect(h.triggers.n).toBe(0)
-    expect(h.queries).toEqual([])
+    expect(h.api.suggestVisible.value).toBe(false)
+    expect(h.api.filterKeyword.value).toBe('')
   })
 
   it('uses the longest inline trigger when one starts with the other', () => {
@@ -942,7 +1042,100 @@ describe('useMentionEditor', () => {
     typeAtCaret('c')
     h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
 
-    expect(h.triggers.keywords).toEqual(['ab'])
-    expect(h.queries).toEqual(['c'])
+    expect(h.api.activeTrigger.value).toBe('ab')
+    expect(h.api.filterKeyword.value).toBe('c')
+  })
+})
+
+describe('useMention — suggest', () => {
+  function setupSuggest(options: {
+    remoteFilter?: (query: string, trigger: string) => ListOption[] | Promise<ListOption[]>
+    resolve?: (trigger: string) => ListOption[]
+  }) {
+    const requested: string[] = []
+    const h = createHarness('', ['@', '/'], {
+      remoteFilter: options.remoteFilter,
+      resolveOptions: (trigger) => {
+        requested.push(trigger)
+        return options.resolve ? options.resolve(trigger) : trigger === '/' ? COMMANDS : FILES
+      },
+    })
+
+    return { api: h.api, requested }
+  }
+
+  it('asks for options through the trigger that opened the popover', () => {
+    const { api, requested } = setupSuggest({})
+
+    api.openSuggest('@')
+    expect(api.listOptions.value).toBe(FILES)
+
+    api.closeSuggest()
+    api.openSuggest('/')
+    expect(api.listOptions.value).toBe(COMMANDS)
+    expect(requested).toEqual(['@', '/'])
+  })
+
+  it('keeps the opening trigger when a new query arrives', () => {
+    const { api, requested } = setupSuggest({})
+
+    api.openSuggest('/')
+    api.setKeyword('rev')
+
+    expect(api.filterKeyword.value).toBe('rev')
+    expect(api.listOptions.value).toEqual([{ label: 'review', value: 'review' }])
+    expect(requested).toEqual(['/', '/'])
+  })
+
+  it('passes the opening trigger to an async filter', async () => {
+    vi.useFakeTimers()
+
+    const remoteFilter = vi.fn((query: string) => [{ label: query, value: query }])
+    const { api } = setupSuggest({ remoteFilter })
+
+    api.openSuggest('/')
+    api.setKeyword('rev')
+    await vi.advanceTimersByTimeAsync(200)
+
+    expect(remoteFilter).toHaveBeenCalledWith('rev', '/')
+  })
+
+  it('calls an empty result only for a query that was actually typed', () => {
+    const { api } = setupSuggest({ resolve: () => [] })
+
+    api.openSuggest('@')
+    expect(api.listOptions.value).toEqual([])
+    expect(api.isEmptyResult.value).toBe(false)
+
+    api.setKeyword('zz')
+    expect(api.isEmptyResult.value).toBe(true)
+  })
+
+  it('does not call an empty result while an async search is in flight', async () => {
+    vi.useFakeTimers()
+
+    let resolveFilter!: (options: ListOption[]) => void
+
+    const { api } = setupSuggest({
+      remoteFilter: () =>
+        new Promise<ListOption[]>((resolve) => {
+          resolveFilter = resolve
+        }),
+    })
+
+    api.openSuggest('@')
+    api.setKeyword('zz')
+
+    expect(api.isPending.value).toBe(true)
+    expect(api.isEmptyResult.value).toBe(false)
+
+    await vi.advanceTimersByTimeAsync(200)
+    expect(api.isPending.value).toBe(true)
+    expect(api.isEmptyResult.value).toBe(false)
+
+    resolveFilter!(FILES)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(api.listOptions.value).toBe(FILES)
+    expect(api.isPending.value).toBe(false)
   })
 })

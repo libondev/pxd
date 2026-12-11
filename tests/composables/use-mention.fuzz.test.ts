@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { ref, shallowRef } from 'vue'
-import { useMentionEditor } from '../../src/composables/_internal/use-mention-editor'
+import { useMention } from '../../src/composables/_internal/use-mention'
 import {
   CARET_ANCHOR,
   DEFAULT_TRIGGER,
@@ -11,27 +11,12 @@ import {
 } from '../../src/utils/mention-html'
 import { useSetupWrapper } from '../helpers/setup'
 
-/**
- * Random operation sequences over the editor, with the invariants re-checked after
- * every single step.
- *
- * The reason this exists: the caret anchor is a load-bearing invariant with no
- * visible symptom until a real device misbehaves — Chrome on Android resolves a
- * selection sitting right after a `contenteditable="false"` element into that
- * element and the IME hides the keyboard. A one-shot test would not catch an
- * operation order that quietly drops an anchor; this does.
- *
- * happy-dom has no editing engine, so backspace is modelled the way Chrome on
- * Android does it: the character to delete is pre-selected, `beforeinput` fires,
- * and the DOM only changes if the handler does not cancel it.
- */
-
 const ZWSP = CARET_ANCHOR
 const TYPED = 'abcdefg hij'
 
 interface Harness {
   editor: HTMLElement
-  api: ReturnType<typeof useMentionEditor>
+  api: ReturnType<typeof useMention>
   model: ReturnType<typeof ref<string>>
   destroy: () => void
 }
@@ -52,24 +37,19 @@ function createHarness(initialHtml: string) {
 
   const model = ref(initialHtml)
   const wrapper = useSetupWrapper(() =>
-    useMentionEditor({
+    useMention({
       editorRef: shallowRef<HTMLElement | undefined>(editor),
-      getModelValue: () => model.value,
-      getTriggers: () => [DEFAULT_TRIGGER],
-      isDisabled: () => false,
-      isSubmitOnEnter: () => true,
+      modelValue: () => model.value,
+      triggers: () => [DEFAULT_TRIGGER],
+      disabled: () => false,
+      submitOnEnter: () => true,
       onUpdate: (html) => {
         model.value = html
       },
-      onTrigger: () => {},
-      onSubmit: () => {},
-      onMentionClick: () => {},
-      onMentionRemove: () => {},
     }),
   )
 
   const api = wrapper
-  api.mount()
   editor.addEventListener('beforeinput', (e) => api.onBeforeInput(e as InputEvent))
   editor.addEventListener('input', () => api.onInput())
   editor.addEventListener('keydown', (e) => api.onKeydown(e as KeyboardEvent))
@@ -78,11 +58,6 @@ function createHarness(initialHtml: string) {
   return { editor, api, model, destroy: wrapper.unmount } satisfies Harness
 }
 
-/**
- * happy-dom drops the selection when the node holding it leaves the tree, which a
- * real browser does not necessarily do. Re-seed the caret so an operation is
- * never skipped, rather than treating an absent selection as a contract failure.
- */
 function ensureCaret(editor: HTMLElement) {
   if (getSelection()!.rangeCount > 0) {
     return
@@ -239,7 +214,6 @@ function insertMentionLikeUser(h: Harness) {
   h.api.insertMention('u1', 'Alice')
 }
 
-/** Collects every violation with its context; the run asserts the list is empty. */
 function collectViolations(
   h: Harness,
   problems: string[],
@@ -302,7 +276,7 @@ afterEach(() => {
   }
 })
 
-describe('useMentionEditor invariants under random operation sequences', () => {
+describe('useMention invariants under random operation sequences', () => {
   const seeds = [1, 7, 42, 1337, 20260930, 987654321]
   const steps = 120
 

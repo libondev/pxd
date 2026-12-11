@@ -1,26 +1,18 @@
 <script lang="ts" setup>
 import type { ListOptionSelected, ListOptions } from '../list/types'
-import type {
-  MentionClickPayload,
-  MentionEmits,
-  MentionProps,
-  MentionRemovePayload,
-  MentionSelectPayload,
-} from './types'
+import type { MentionEmits, MentionProps, MentionSelectPayload } from './types'
 import { computed, nextTick, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { useListKeyboardController } from '../../composables/_internal/use-list-keyboard-controller.js'
-import { useMentionSuggest } from '../../composables/_internal/use-mention-suggest.js'
+import { useMention } from '../../composables/_internal/use-mention.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
-import { useToggleValue } from '../../composables/use-toggle-value.js'
 import { POPOVER_PANEL_CLASS } from '../../constants/popover-panel.js'
+import { BASIC_MIN_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
-import { getElement } from '../../utils/dom.js'
 import { isCompositionKeydown } from '../../utils/event.js'
 import { getUniqueId } from '../../utils/helper.js'
 import { DEFAULT_TRIGGER } from '../../utils/mention-html.js'
-import PMentionEditor from '../_internal/mention-editor.vue'
 import PList from '../list/index.vue'
 import PPopover from '../popover/index.vue'
 
@@ -46,12 +38,41 @@ const props = withDefaults(defineProps<MentionProps>(), {
 
 const emits = defineEmits<MentionEmits>()
 
+const SIZES = {
+  sm: {
+    blockPadding: '0.3125rem',
+    padding: '[--input-ip:0.5rem] [--input-bp:0.3125rem]',
+    height: BASIC_MIN_HEIGHTS.sm,
+  },
+  md: {
+    blockPadding: '0.46875rem',
+    padding: '[--input-ip:0.75rem] [--input-bp:0.46875rem]',
+    height: BASIC_MIN_HEIGHTS.md,
+  },
+  lg: {
+    blockPadding: '0.6875rem',
+    padding: '[--input-ip:0.75rem] [--input-bp:0.6875rem]',
+    height: BASIC_MIN_HEIGHTS.lg,
+  },
+} as const
+
+const EMPTY_TRIGGERS: [] = []
+const LIST_KEYMAP = {
+  ArrowDown: 'next',
+  ArrowUp: 'previous',
+  Enter: 'activate',
+  Tab: 'activate',
+  Home: 'first',
+  End: 'last',
+} as const
+
 const listId = getUniqueId('mention-list')
 const searchInputId = getUniqueId('mention-search')
 // A hide caused by a press outside must not pull focus back out of wherever the user went.
 let isHideFromOutsideClick = false
 
-const editorRef = shallowRef<InstanceType<typeof PMentionEditor>>()
+const editorWrapperRef = shallowRef<HTMLElement>()
+const editorRef = shallowRef<HTMLElement>()
 const listRef = shallowRef<InstanceType<typeof PList>>()
 const searchInputRef = shallowRef<HTMLInputElement>()
 
@@ -60,28 +81,74 @@ const configProvider = useConfigProvider()
 
 const computedSize = computed(() => props.size || configProvider.size)
 
+const editorSizeStyle = computed(() => {
+  const style: Record<string, string> = {}
+  const vertical = `calc(${SIZES[computedSize.value].blockPadding} * 2)`
+
+  if (props.rows > 1) {
+    style.minHeight = `calc(${props.rows}lh + ${vertical})`
+  }
+
+  if (props.maxRows != null) {
+    style.maxHeight = `calc(${props.maxRows}lh + ${vertical})`
+    style.overflowY = 'auto'
+  }
+
+  if (!props.autoGrow) {
+    style.height = `calc(${props.rows}lh + ${vertical})`
+    style.overflowY = 'auto'
+  }
+
+  return style
+})
+
 const { disabled: isDisabled } = useFormControl({
   disabled: () => props.disabled,
 })
-const { value: popoverVisible, toggle: togglePopoverVisible } = useToggleValue(false)
 
 const {
+  isEmpty,
+  isComposing,
+  suggestVisible,
   activeTrigger,
   filterKeyword,
   listOptions,
   isPending,
   isEmptyResult,
-  open: openSuggest,
-  close: closeSuggest,
+  openSuggest,
+  closeSuggest,
   setKeyword,
-} = useMentionSuggest({
-  getOptions: resolveOptions,
-  getFilter: () => props.filterMethod,
-  getRemoteFilter: () => props.remoteFilter,
-  isFilterDebounced: () => props.filterDebounce,
-  isDisabled: () => isDisabled.value,
-  visible: popoverVisible,
-  setVisible: (visible) => togglePopoverVisible(visible),
+  insertMention,
+  focus,
+  blur,
+  clear,
+  setText,
+  insertText,
+  replaceQuery,
+  restoreCaret,
+  onBeforeInput,
+  onInput,
+  onKeydown,
+  onPaste,
+  onClick,
+  onCopyOrCut,
+  onCompositionStart,
+  onCompositionEnd,
+} = useMention({
+  editorRef,
+  modelValue: () => modelValue.value ?? '',
+  triggers: () => props.triggers,
+  disabled: () => isDisabled.value,
+  submitOnEnter: () => props.submitOnEnter,
+  inlineQuery: () => props.inlineQuery,
+  filterDebounce: () => props.filterDebounce,
+  filterMethod: () => props.filterMethod,
+  remoteFilter: () => props.remoteFilter,
+  resolveOptions,
+  onUpdate: (html) => change(html, { reason: 'typed' }),
+  onSubmit: (html) => emits('submit', html),
+  onMentionClick: (payload) => emits('mention-click', payload),
+  onMentionRemove: (payload) => emits('mention-remove', payload),
 })
 
 const shouldRenderList = computed(
@@ -89,42 +156,33 @@ const shouldRenderList = computed(
 )
 
 const { onKeydown: onListKeydown } = useListKeyboardController({
-  enabled: () => popoverVisible.value && !isPending.value,
+  enabled: () => suggestVisible.value && !isPending.value,
   onCommand: (command) => listRef.value?.dispatch(command) ?? false,
-  keymap: {
-    ArrowDown: 'next',
-    ArrowUp: 'previous',
-    Enter: 'activate',
-    Tab: 'activate',
-    Home: 'first',
-    End: 'last',
-  },
+  keymap: LIST_KEYMAP,
 })
+
 useAgentNode({
   name: 'mention',
-  el: () => getElement(editorRef),
+  el: () => editorWrapperRef.value,
   state: () => ({ value: modelValue.value ?? '' }),
   actions: {
-    setValue: (value) => editorRef.value?.setText(value == null ? '' : String(value)),
-    insertText: (text) => editorRef.value?.insertText(String(text)),
+    setValue: (value) => setText(value == null ? '' : String(value)),
+    insertText: (text) => insertText(String(text)),
     insertMention: (key, label, trigger) =>
-      editorRef.value?.insertMention(String(key), String(label), trigger ?? undefined),
-    replaceQuery: (text) => editorRef.value?.replaceQuery(String(text)),
-    focus: () => editorRef.value?.focus(),
-    blur: () => editorRef.value?.blur(),
-    clear: () => editorRef.value?.clear(),
+      insertMention(String(key), String(label), trigger ?? undefined),
+    replaceQuery: (text) => replaceQuery(String(text)),
+    focus,
+    blur,
+    clear,
   },
 })
 
-function onModelUpdate(text: string) {
-  change(text, { reason: 'typed' })
-}
 function resolveOptions(trigger: string): ListOptions | Promise<ListOptions> {
   return typeof props.options === 'function' ? props.options(trigger) : props.options
 }
+
 async function focusSearchInput() {
   await nextTick()
-
   searchInputRef.value?.focus({ preventScroll: true })
 }
 
@@ -146,15 +204,14 @@ function onPopoverHide() {
     return
   }
 
-  // Restore focus after the popover closes without pulling it back from outside clicks.
-  editorRef.value?.restoreCaret()
+  restoreCaret()
 }
 
 function onSearchInput(ev: Event) {
   setKeyword((ev.target as HTMLInputElement).value)
 }
 
-function onSearchKeydownWithEscape(ev: KeyboardEvent) {
+function onSearchKeydown(ev: KeyboardEvent) {
   if (ev.key === 'Escape' && props.closeOnPressEscape && !isCompositionKeydown(ev)) {
     ev.preventDefault()
     ev.stopPropagation()
@@ -165,21 +222,16 @@ function onSearchKeydownWithEscape(ev: KeyboardEvent) {
   onListKeydown(ev)
 }
 
-// In inline mode the caret stays in the editor, so the list has to read keys from there.
 function onEditorKeydown(ev: KeyboardEvent) {
-  if (!props.inlineQuery || !popoverVisible.value) {
-    return
+  if (props.inlineQuery && suggestVisible.value) {
+    onSearchKeydown(ev)
+
+    if (ev.defaultPrevented) {
+      return
+    }
   }
 
-  onSearchKeydownWithEscape(ev)
-}
-
-function onEditorSubmit(html: string) {
-  if (popoverVisible.value) {
-    return
-  }
-
-  emits('submit', html)
+  onKeydown(ev)
 }
 
 function onOptionSelect(item: ListOptionSelected) {
@@ -208,36 +260,29 @@ function onOptionSelect(item: ListOptionSelected) {
     return
   }
 
-  const inserted = editorRef.value?.insertMention(key, label, payload.trigger)
-
-  if (inserted) {
+  if (insertMention(key, label, payload.trigger)) {
     closeSuggest()
   }
 }
 
-function onMentionClick(payload: MentionClickPayload) {
-  emits('mention-click', payload)
-}
-
-function onMentionRemove(payload: MentionRemovePayload) {
-  emits('mention-remove', payload)
-}
-
 watch(listOptions, async () => {
+  if (!suggestVisible.value) {
+    return
+  }
+
   await nextTick()
   listRef.value?.setFirstAsActive()
 })
 
 defineExpose({
-  focus: () => editorRef.value?.focus(),
-  blur: () => editorRef.value?.blur(),
-  clear: () => editorRef.value?.clear(),
-  setText: (text: string) => editorRef.value?.setText(text),
-  insertText: (text: string) => editorRef.value?.insertText(text),
-  insertMention: (key: string, label: string, trigger?: string) =>
-    editorRef.value?.insertMention(key, label, trigger),
-  replaceQuery: (text: string) => editorRef.value?.replaceQuery(text),
-  openSuggest: (trigger?: string) => openSuggest(trigger ?? props.triggers[0] ?? DEFAULT_TRIGGER),
+  focus,
+  blur,
+  clear,
+  setText,
+  insertText,
+  insertMention,
+  replaceQuery,
+  openSuggest,
   closeSuggest,
 })
 </script>
@@ -246,10 +291,10 @@ defineExpose({
   <PPopover
     data-mention
     as-child
-    v-model="popoverVisible"
+    v-model="suggestVisible"
     class="w-full"
     position="bottom"
-    :trigger="[]"
+    :trigger="EMPTY_TRIGGERS"
     keep-height
     keep-width
     match-width
@@ -264,32 +309,53 @@ defineExpose({
     @outside-click="onPopoverOutsideClick"
     @hide="onPopoverHide"
   >
-    <PMentionEditor
-      ref="editorRef"
-      :model-value="modelValue"
-      @update:model-value="onModelUpdate"
-      :size="computedSize"
+    <div
+      ref="editorWrapperRef"
+      data-mention-editor
+      class="pxd-mention relative w-full max-w-full rounded-md bg-background-100"
+      :class="[
+        SIZES[computedSize].padding,
+        SIZE_TEXT_CLASS[computedSize],
+        { 'is-disabled': isDisabled },
+      ]"
       :data-disabled="isDisabled"
-      :class="{ 'is-disabled': isDisabled }"
-      :placeholder="placeholder"
-      :disabled="isDisabled"
-      :triggers="triggers"
-      :submit-on-enter="submitOnEnter"
-      :rows="rows"
-      :auto-grow="autoGrow"
-      :max-rows="maxRows"
-      :editor-class="editorClass"
-      :editor-attrs="editorAttrs"
-      :inline-query="inlineQuery"
-      :suggest-open="popoverVisible"
-      @trigger="openSuggest"
-      @query="setKeyword"
-      @query-end="closeSuggest"
-      @keydown="onEditorKeydown"
-      @mention-click="onMentionClick"
-      @mention-remove="onMentionRemove"
-      @submit="onEditorSubmit"
-    />
+    >
+      <span
+        v-if="isEmpty && !isComposing && placeholder"
+        class="pxd-mention--editor-placeholder inset-0 pointer-events-none absolute overflow-hidden px-(--input-ip) py-(--input-bp) text-gray-600 select-none"
+        aria-hidden="true"
+      >
+        {{ placeholder }}
+      </span>
+
+      <div
+        ref="editorRef"
+        class="pxd-mention--editor pxd-input--border relative w-full max-w-full appearance-none rounded-inherit bg-transparent px-(--input-ip) py-(--input-bp) font-inherit break-all text-foreground outline-none motion-safe:transition-appearance"
+        :class="[SIZES[computedSize].height, editorClass]"
+        :style="editorSizeStyle"
+        role="textbox"
+        spellcheck="false"
+        autocorrect="off"
+        autocomplete="off"
+        autocapitalize="off"
+        aria-multiline="true"
+        :contenteditable="isDisabled ? 'false' : 'true'"
+        :data-empty="isEmpty"
+        :data-disabled="isDisabled"
+        :aria-placeholder="placeholder"
+        :aria-disabled="isDisabled"
+        v-bind="editorAttrs"
+        @beforeinput="onBeforeInput"
+        @input="onInput"
+        @keydown="onEditorKeydown"
+        @paste="onPaste"
+        @click="onClick"
+        @copy="onCopyOrCut"
+        @cut="onCopyOrCut"
+        @compositionstart="onCompositionStart"
+        @compositionend="onCompositionEnd"
+      />
+    </div>
 
     <template #content>
       <label
@@ -309,13 +375,13 @@ defineExpose({
           inputmode="search"
           aria-autocomplete="list"
           :aria-controls="listId"
-          :aria-expanded="popoverVisible"
+          :aria-expanded="suggestVisible"
           :aria-busy="isPending"
           :aria-disabled="isDisabled"
           :placeholder="searchPlaceholder"
           class="pxd-mention--search h-7 min-w-0 text-sm flex-1 appearance-none border-none bg-transparent font-inherit text-foreground outline-none"
           @input="onSearchInput"
-          @keydown="onSearchKeydownWithEscape"
+          @keydown="onSearchKeydown"
         />
 
         <button
@@ -357,3 +423,27 @@ defineExpose({
     </template>
   </PPopover>
 </template>
+
+<style lang="postcss">
+.pxd-mention--editor[data-disabled='true'] {
+  cursor: not-allowed;
+  color: var(--color-gray-700);
+}
+
+.pxd-mention--chip {
+  display: inline-block;
+  min-width: 0;
+  vertical-align: top;
+  padding-inline: 0.125rem;
+  color: var(--color-blue-900);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--color-blue-200);
+  }
+}
+</style>

@@ -129,7 +129,7 @@ function blockHoldsContent(el: Element): boolean {
 
 /** The first `<br>` of a content-less block is the line its boundary opened. */
 function blockOwnBreaks(el: Element): number {
-  return Math.max(0, el.querySelectorAll('br').length - 1)
+  return Math.max(0, el.getElementsByTagName('br').length - 1)
 }
 
 /**
@@ -183,7 +183,7 @@ function walkMentionTree(root: Node, handlers: MentionTreeHandlers): void {
       }
 
       if (blockHoldsContent(el)) {
-        for (const child of Array.from(el.childNodes)) {
+        for (let child = el.firstChild; child; child = child.nextSibling) {
           walk(child)
         }
       } else {
@@ -197,12 +197,12 @@ function walkMentionTree(root: Node, handlers: MentionTreeHandlers): void {
       return
     }
 
-    for (const child of Array.from(el.childNodes)) {
+    for (let child = el.firstChild; child; child = child.nextSibling) {
       walk(child)
     }
   }
 
-  for (const child of Array.from(root.childNodes)) {
+  for (let child = root.firstChild; child; child = child.nextSibling) {
     walk(child)
   }
 }

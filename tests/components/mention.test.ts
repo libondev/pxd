@@ -435,4 +435,24 @@ describe('mention', () => {
 
     wrapper.unmount()
   })
+
+  it('does not re-render the component while typing plain characters', async () => {
+    const wrapper = mount(Mention, {
+      attachTo: document.body,
+      props: { modelValue: 'Hello', options },
+    })
+    const el = editor()!
+    const internal = (wrapper.vm as unknown as { $: { subTree: unknown } }).$
+    const initialSubTree = internal.subTree
+
+    for (const ch of ' world!') {
+      typeText(el, ch)
+      await nextTick()
+    }
+
+    expect(internal.subTree).toBe(initialSubTree)
+    expect(wrapper.emitted('update:model-value')?.at(-1)?.[0]).toBe('Hello world!')
+
+    wrapper.unmount()
+  })
 })
