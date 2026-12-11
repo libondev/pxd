@@ -5,9 +5,9 @@ import { h, nextTick, ref } from 'vue'
 import TodoList from '../../src/components/todo-list/index.vue'
 
 const ITEMS: TodoListItem[] = [
-  { content: 'Rewrite types.d.ts', status: 'in_progress' },
-  { content: 'Delete legacy components', status: 'pending' },
-  { content: 'Sync docs', status: 'completed' },
+  { label: 'Rewrite types.d.ts', status: 'in_progress' },
+  { label: 'Delete legacy components', status: 'pending' },
+  { label: 'Sync docs', status: 'completed' },
 ]
 
 async function mountTodoList(props: Record<string, unknown> = {}, slots?: Record<string, any>) {
@@ -27,7 +27,7 @@ async function mountTodoList(props: Record<string, unknown> = {}, slots?: Record
 }
 
 describe('todo-list', () => {
-  it('renders every item with its content', async () => {
+  it('renders every item with its label', async () => {
     const wrapper = await mountTodoList({ expand: true })
 
     expect(wrapper.findAll('.pxd-todo-list--item')).toHaveLength(3)
@@ -40,7 +40,7 @@ describe('todo-list', () => {
   it('renders an item description', async () => {
     const wrapper = await mountTodoList({
       expand: true,
-      data: [{ content: 'Task', description: 'Extra detail' }],
+      data: [{ label: 'Task', description: 'Extra detail' }],
     })
 
     expect(wrapper.find('.pxd-todo-list--description').text()).toBe('Extra detail')
@@ -60,7 +60,7 @@ describe('todo-list', () => {
   })
 
   it('falls back to pending when an item has no status', async () => {
-    const wrapper = await mountTodoList({ expand: true, data: [{ content: 'Task' }] })
+    const wrapper = await mountTodoList({ expand: true, data: [{ label: 'Task' }] })
 
     expect(wrapper.find('.pxd-todo-list--item').attributes('data-status')).toBe('pending')
 
@@ -82,9 +82,9 @@ describe('todo-list', () => {
     const wrapper = await mountTodoList({
       expand: true,
       data: [
-        { content: 'A', status: 'pending' },
-        { content: 'B', status: 'completed' },
-        { content: 'C', status: 'canceled' },
+        { label: 'A', status: 'pending' },
+        { label: 'B', status: 'completed' },
+        { label: 'C', status: 'canceled' },
       ],
     })
     const markers = wrapper.findAll('.pxd-todo-list--marker')
@@ -111,9 +111,9 @@ describe('todo-list', () => {
   it('excludes canceled items from the progress summary', async () => {
     const wrapper = await mountTodoList({
       data: [
-        { content: 'A', status: 'pending' },
-        { content: 'B', status: 'completed' },
-        { content: 'C', status: 'canceled' },
+        { label: 'A', status: 'pending' },
+        { label: 'B', status: 'completed' },
+        { label: 'C', status: 'canceled' },
       ],
     })
 
@@ -160,7 +160,7 @@ describe('todo-list', () => {
     })
     expect(wrapper.emitted('update:model-value')?.[0]?.[0]).toEqual([
       ITEMS[0],
-      { content: 'Delete legacy components', status: 'in_progress' },
+      { label: 'Delete legacy components', status: 'in_progress' },
       ITEMS[2],
     ])
 
@@ -185,7 +185,7 @@ describe('todo-list', () => {
   it('reopens a canceled item', async () => {
     const wrapper = await mountTodoList({
       expand: true,
-      data: [{ content: 'A', status: 'canceled' }],
+      data: [{ label: 'A', status: 'canceled' }],
     })
 
     await wrapper.find('.pxd-todo-list--indicator').trigger('click')
@@ -259,7 +259,7 @@ describe('todo-list', () => {
   it('ignores clicks on a disabled item', async () => {
     const wrapper = await mountTodoList({
       expand: true,
-      data: [{ content: 'A', disabled: true }],
+      data: [{ label: 'A', disabled: true }],
     })
 
     await wrapper.find('.pxd-todo-list--item').trigger('click')
@@ -360,7 +360,7 @@ describe('todo-list', () => {
   it('drives the status through the exposed methods', async () => {
     const wrapper = await mountTodoList({
       expand: true,
-      data: [{ id: 'a', content: 'A' }],
+      data: [{ id: 'a', label: 'A' }],
     })
     const vm = wrapper.vm as any
 
@@ -444,7 +444,7 @@ describe('todo-list', () => {
     expect(wrapper.emitted('clear')?.[0]?.[0]).toEqual(ITEMS)
     expect(wrapper.emitted('update:model-value')?.[0]?.[0]).toEqual([])
     expect(wrapper.emitted('change')?.[0]?.[0]).toMatchObject({
-      item: { content: 'Rewrite types.d.ts', status: 'in_progress' },
+      item: { label: 'Rewrite types.d.ts', status: 'in_progress' },
       index: 0,
       status: 'in_progress',
       prevStatus: 'in_progress',
@@ -517,7 +517,7 @@ describe('todo-list', () => {
     const wrapper = mount(TodoList, { props: { data: ITEMS, expand: true } })
 
     await nextTick()
-    await wrapper.setProps({ data: [{ content: 'New task' }] })
+    await wrapper.setProps({ data: [{ label: 'New task' }] })
     await nextTick()
 
     expect(wrapper.findAll('.pxd-todo-list--item')).toHaveLength(1)
@@ -544,7 +544,7 @@ describe('todo-list', () => {
       { expand: true },
       {
         'item-content': (params: any) =>
-          h('p', { class: 'custom-text' }, `${params.item.content}!`),
+          h('p', { class: 'custom-text' }, `${params.item.label}!`),
       },
     )
 

@@ -9,14 +9,14 @@ Render a checklist that walks items through a workflow.
 import { ref } from 'vue'
 
 const items = ref([
-  { id: 'types', content: 'Rewrite types.d.ts / utils.ts / index.vue', status: 'in_progress' },
-  { id: 'remove', content: 'Delete the legacy components', status: 'pending' },
-  { id: 'tests', content: 'Rewrite tests/components/todo-list.test.ts', status: 'pending' },
-  { id: 'docs', content: 'Rewrite the docs page', status: 'completed' },
+  { id: 'types', label: 'Rewrite types.d.ts / utils.ts / index.vue', status: 'in_progress' },
+  { id: 'remove', label: 'Delete the legacy components', status: 'pending' },
+  { id: 'tests', label: 'Rewrite tests/components/todo-list.test.ts', status: 'pending' },
+  { id: 'docs', label: 'Rewrite the docs page', status: 'completed' },
 ])
 
 function onChange({ item, status }) {
-  console.log(item.content, status)
+  console.log(item.label, status)
 }
 </script>
 
@@ -34,9 +34,9 @@ function onChange({ item, status }) {
 import { ref } from 'vue'
 
 const items = ref([
-  { content: 'Read the failing snapshot diff', status: 'completed' },
-  { content: 'Rewrite the todo-list docs page', status: 'in_progress' },
-  { content: 'Re-run the component tests', status: 'pending' },
+  { label: 'Read the failing snapshot diff', status: 'completed' },
+  { label: 'Rewrite the todo-list docs page', status: 'in_progress' },
+  { label: 'Re-run the component tests', status: 'pending' },
 ])
 </script>
 
@@ -55,10 +55,10 @@ and rows no longer react to clicks, while the exposed methods stay inert.
 import { ref } from 'vue'
 
 const items = ref([
-  { content: 'Count TODO markers across packages', status: 'completed' },
-  { content: 'Read failing test and its fixture', status: 'completed' },
-  { content: 'Rename config key in every cordis.yml', status: 'in_progress' },
-  { content: 'Summarise the findings', status: 'pending' },
+  { label: 'Count TODO markers across packages', status: 'completed' },
+  { label: 'Read failing test and its fixture', status: 'completed' },
+  { label: 'Rename config key in every cordis.yml', status: 'in_progress' },
+  { label: 'Summarise the findings', status: 'pending' },
 ])
 </script>
 
@@ -77,9 +77,9 @@ the `data` array re-syncs it.
 import { ref } from 'vue'
 
 const items = ref([
-  { content: 'Review items in your cart', status: 'pending' },
-  { content: 'Choose a payment method', status: 'pending' },
-  { content: 'Order confirmed', status: 'pending' },
+  { label: 'Review items in your cart', status: 'pending' },
+  { label: 'Choose a payment method', status: 'pending' },
+  { label: 'Order confirmed', status: 'pending' },
 ])
 
 const last = ref('')
@@ -106,9 +106,9 @@ const last = ref('')
 import { ref } from 'vue'
 
 const items = ref([
-  { content: 'Find files, not directories, whose paths match a glob pattern', status: 'in_progress' },
-  { content: 'Search file contents with a ripgrep regular expression', status: 'pending' },
-  { content: 'Collect every still-relevant job before the final answer', status: 'pending' },
+  { label: 'Find files, not directories, whose paths match a glob pattern', status: 'in_progress' },
+  { label: 'Search file contents with a ripgrep regular expression', status: 'pending' },
+  { label: 'Collect every still-relevant job before the final answer', status: 'pending' },
 ])
 
 const expanded = ref(false)
@@ -129,13 +129,13 @@ import { ref } from 'vue'
 
 const items = ref([
   {
-    content: 'Rewrite the splitter types',
+    label: 'Rewrite the splitter types',
     description: 'Double insert plus number[] boundary cases',
     status: 'in_progress',
   },
-  { content: 'Run type-check / tests / lint', description: '', status: 'pending' },
-  { content: 'Delete three obsolete tests', status: 'completed' },
-  { content: 'Write the pitfalls entry', status: 'canceled' },
+  { label: 'Run type-check / tests / lint', description: '', status: 'pending' },
+  { label: 'Delete three obsolete tests', status: 'completed' },
+  { label: 'Write the pitfalls entry', status: 'canceled' },
 ])
 </script>
 
@@ -161,9 +161,9 @@ The default variant carries a clear button at the right of the header while the 
 import { ref } from 'vue'
 
 const items = ref([
-  { content: 'Count TODO markers across packages', status: 'completed' },
-  { content: 'Read failing test and its fixture', status: 'in_progress' },
-  { content: 'Summarise the findings', status: 'pending' },
+  { label: 'Count TODO markers across packages', status: 'completed' },
+  { label: 'Read failing test and its fixture', status: 'in_progress' },
+  { label: 'Summarise the findings', status: 'pending' },
 ])
 </script>
 
@@ -178,7 +178,7 @@ const items = ref([
 | --- | --- | --- | --- |
 | model-value | `TodoListItem[]` | - | Bound list state; takes precedence over `data`. |
 | default-value | `TodoListItem[]` | - | List state used before the consumer binds `v-model`. |
-| data | `TodoListItem[]` | `[]` | Items to render while uncontrolled; each entry is `{ id?, content?, description?, status?, disabled? }`. |
+| data | `TodoListItem[]` | `[]` | Items to render while uncontrolled; each entry is `{ id?, label?, description?, status?, disabled? }`. |
 | variant | `'default' \| 'simple'` | `default` | `simple` drops the card background, border and header padding. |
 | size | `'sm' \| 'md' \| 'lg'` | - | Padding, font size and marker size; falls back to the config provider size. |
 | readonly | `boolean` | `false` | Render as a static list: status buttons are disabled and rows ignore clicks. |

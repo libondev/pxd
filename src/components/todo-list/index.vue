@@ -282,7 +282,7 @@ function getToggleLabel() {
 function isSameItem(a: TodoListItem | undefined, b: TodoListItem | undefined): boolean {
   return (
     a?.id === b?.id &&
-    a?.content === b?.content &&
+    a?.label === b?.label &&
     a?.description === b?.description &&
     a?.disabled === b?.disabled
   )
@@ -442,7 +442,7 @@ defineExpose({
               class="pxd-todo-list--indicator p-0 block size-em shrink-0 border-none bg-transparent leading-none text-inherit self-focus-ring"
               type="button"
               :disabled="readonly || item.disabled"
-              :aria-label="item.content == null ? undefined : String(item.content)"
+              :aria-label="item.label == null ? undefined : String(item.label)"
               @click.stop="onItemClick(index, item)"
             >
               <IconLoader
@@ -486,7 +486,7 @@ defineExpose({
                     'text-foreground-secondary line-through': resolveStatus(item) === 'completed',
                   }"
                 >
-                  {{ item.content }}
+                  {{ item.label }}
                 </div>
 
                 <div

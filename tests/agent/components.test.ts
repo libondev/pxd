@@ -585,8 +585,8 @@ describe('agent components', () => {
       mount(TodoList, {
         props: {
           data: [
-            { id: 'a', content: 'Write' },
-            { id: 'b', content: 'Ship' },
+            { id: 'a', label: 'Write' },
+            { id: 'b', label: 'Ship' },
           ],
         },
         attrs: { 'aria-label': 'Plan' },
@@ -609,8 +609,8 @@ describe('agent components', () => {
       mount(TodoList, {
         props: {
           data: [
-            { id: 'a', content: 'Write' },
-            { id: 'b', content: 'Ship' },
+            { id: 'a', label: 'Write' },
+            { id: 'b', label: 'Ship' },
           ],
         },
         attrs: { 'aria-label': 'Plan' },

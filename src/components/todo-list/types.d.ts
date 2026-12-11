@@ -10,7 +10,7 @@ export type TodoListItemKey = string | number
 
 export interface TodoListItem {
   id?: TodoListItemKey
-  content?: ComponentText
+  label?: ComponentText
   description?: ComponentText
   status?: TodoListStatus
   disabled?: boolean
