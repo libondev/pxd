@@ -514,7 +514,7 @@ watch(
                   size="sm"
                   :model-value="currentAnswer.freeText"
                   :placeholder="item.description"
-                  class="-me-8 w-[calc(100%+2rem)] max-w-none"
+                  class="-me-8.5 -ms-0.5 w-[calc(100%+2.25rem)] max-w-none"
                   @update:model-value="onFreeformInput"
                   @change="onFreeformInputChange"
                   @click.stop
