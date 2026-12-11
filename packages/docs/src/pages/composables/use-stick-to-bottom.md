@@ -13,7 +13,7 @@ A resize that follows a pointerdown is never stuck for: a panel the user expands
 ```ts
 function useStickToBottom(
   container: MaybeRefOrGetter<Nullable<HTMLElement>>,
-  content?: MaybeRefOrGetter<Nullable<HTMLElement>>,
+  contentEl?: MaybeRefOrGetter<Nullable<HTMLElement>>,
   options?: UseStickToBottomOptions,
 ): UseStickToBottomReturn
 ```
@@ -42,12 +42,12 @@ interface UseStickToBottomReturn {
 | Name | Type | Description |
 | --- | --- | --- |
 | `container` | `MaybeRefOrGetter<Nullable<HTMLElement>>` | The scrollable container element |
-| `content` | `MaybeRefOrGetter<Nullable<HTMLElement>>` | Optional content root for ResizeObserver (falls back to `container`) |
+| `contentEl` | `MaybeRefOrGetter<Nullable<HTMLElement>>` | Optional content root for ResizeObserver (falls back to `container`) |
 | `options.threshold` | `MaybeRefOrGetter<number>` | Distance from bottom considered "at bottom" |
 | `options.enabled` | `MaybeRefOrGetter<boolean>` | Whether updates auto-scroll while at bottom |
 | `options.action` | `MaybeRefOrGetter<Nullable<HTMLElement>>` | Sticky bar inside the container: pointerdowns there do not count as interacting, and its style/class toggles drive the follow check |
 
-ResizeObserver watches `content` and `container`. MutationObserver watches `content` for child and text changes; `action` is observed separately for style/class toggles, because hiding it changes the scroll range without resizing any box.
+ResizeObserver watches `contentEl` and `container`. MutationObserver watches `contentEl` for child and text changes; `action` is observed separately for style/class toggles, because hiding it changes the scroll range without resizing any box.
 
 A consumer that produces its own geometry — a virtual list sizing its content from measurements — reports it by calling `stickIfNeeded` once the height has been applied. That growth arrives as a style on the container, which no node observer sees, and the resize delivery for it lands after the paint it should have corrected.
 

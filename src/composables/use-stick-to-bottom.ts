@@ -75,7 +75,7 @@ function hasInnerUpwardScroller(target: EventTarget | null, container: HTMLEleme
  */
 export function useStickToBottom(
   container: MaybeRefOrGetter<Nullable<HTMLElement>>,
-  content?: MaybeRefOrGetter<Nullable<HTMLElement>>,
+  contentEl?: MaybeRefOrGetter<Nullable<HTMLElement>>,
   options: UseStickToBottomOptions = {},
 ): UseStickToBottomReturn {
   const { threshold = 16, enabled = true, action = null } = options
@@ -108,7 +108,7 @@ export function useStickToBottom(
   let lastTouchY: number | null = null
 
   const getContainerEl = () => getElement(toValue(container))
-  const getContentEl = () => getElement(toValue(content)) ?? getContainerEl()
+  const getContentEl = () => getElement(toValue(contentEl)) ?? getContainerEl()
   const getActionEl = () => getElement(toValue(action))
   const getBottomTop = (el: HTMLElement) => Math.max(0, el.scrollHeight - el.clientHeight)
   const isAtPhysicalBottom = (el: HTMLElement, top: number) =>
