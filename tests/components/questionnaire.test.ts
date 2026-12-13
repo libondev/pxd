@@ -132,6 +132,54 @@ describe('questionnaire', () => {
     wrapper.unmount()
   })
 
+  it('advances to the next question when Enter is pressed in the freeform input', async () => {
+    const wrapper = mount(Questionnaire, {
+      props: {
+        data: [
+          createQuestion({ allowFreeformInput: true }),
+          createQuestion({
+            header: 'mode',
+            question: 'Which mode should run?',
+            options: [{ label: 'Run safely', description: 'Use the safe mode' }],
+          }),
+        ],
+      },
+    })
+
+    const input = wrapper.get('input')
+
+    await input.setValue('A custom flow')
+    await input.trigger('keydown', { key: 'Enter' })
+
+    expect(wrapper.text()).toContain('Which mode should run?')
+    expect(wrapper.emitted('submit')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('submits when Enter is pressed in the freeform input of the last question', async () => {
+    const wrapper = mount(Questionnaire, {
+      props: {
+        data: [createQuestion({ allowFreeformInput: true })],
+      },
+    })
+
+    const input = wrapper.get('input')
+
+    await input.setValue('A custom flow')
+    await input.trigger('keydown', { key: 'Enter' })
+
+    expect(wrapper.emitted('submit')?.[0]?.[0]).toEqual({
+      flow: {
+        selected: [],
+        freeText: 'A custom flow',
+        skipped: false,
+      },
+    })
+
+    wrapper.unmount()
+  })
+
   it('skips the current question and advances to the next one', async () => {
     const wrapper = mount(Questionnaire, {
       props: {

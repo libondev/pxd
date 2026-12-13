@@ -17,6 +17,7 @@ import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
+import { isCompositionKeydown } from '../../utils/event.js'
 import { toArray } from '../../utils/format.js'
 import PButton from '../button/index.vue'
 import PInput from '../input/index.vue'
@@ -309,6 +310,21 @@ function onFreeformInputChange() {
   updateCurrentAnswer((answer) => ({ ...answer, selected: [] }))
 }
 
+function onFreeformInputKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Enter' || isCompositionKeydown(event)) {
+    return
+  }
+
+  event.preventDefault()
+
+  if (currentIndex.value === props.data.length - 1) {
+    onSubmitAnswers()
+    return
+  }
+
+  toggleCurrentIndex(1)
+}
+
 // Picks one of the current question's options, the way a person clicking it does: a single
 // choice replaces the answer and moves on, a multiple one toggles and stays.
 function answer(label: string) {
@@ -517,6 +533,7 @@ watch(
                   class="-me-8.5 -ms-0.5 w-[calc(100%+2.25rem)] max-w-none"
                   @update:model-value="onFreeformInput"
                   @change="onFreeformInputChange"
+                  @keydown="onFreeformInputKeydown"
                   @click.stop
                 />
               </template>
