@@ -218,6 +218,7 @@ describe('block line model', () => {
       'one<br><br>two',
       '<section>one</section><blockquote>two</blockquote>',
       '<div>one<div>two</div></div>',
+      '<div>see <a href="https://example.com/a">example</a></div>',
     ]
 
     for (const html of samples) {
@@ -308,6 +309,25 @@ describe('chip element and clipboard sanitizing', () => {
     host.appendChild(sanitizeMentionClipboardHtml('<div>one</div><div>two</div>'))
     expect(host.querySelectorAll('br')).toHaveLength(1)
   })
+
+  it('keeps the address of a pasted link instead of its anchor text', () => {
+    const host = document.createElement('div')
+    host.appendChild(
+      sanitizeMentionClipboardHtml(
+        '<meta charset="utf-8"><a href="https://example.com/releases/tag/v1.2.3">Release 1.2.3 · example</a>',
+      ),
+    )
+
+    expect(host.querySelector('a')).toBeNull()
+    expect(serializeMentionHtml(host)).toBe('https://example.com/releases/tag/v1.2.3')
+  })
+
+  it('keeps the anchor text of a link that carries no absolute address', () => {
+    const host = document.createElement('div')
+    host.appendChild(sanitizeMentionClipboardHtml('<a href="/releases">release notes</a>'))
+
+    expect(serializeMentionHtml(host)).toBe('release notes')
+  })
 })
 
 describe('public mention-html utils', () => {
@@ -328,6 +348,12 @@ describe('public mention-html utils', () => {
   it('reads blocks and <br> as newlines, matching the serializer', () => {
     expect(parseMentionHtml('a<br>b')).toEqual([{ type: 'text', text: 'a\nb' }])
     expect(parseMentionHtml('a<div>b</div>')).toEqual([{ type: 'text', text: 'a\nb' }])
+  })
+
+  it('reads a link as its address, matching the paste sanitizer', () => {
+    expect(parseMentionHtml('<a href="https://example.com">Example</a>')).toEqual([
+      { type: 'text', text: 'https://example.com' },
+    ])
   })
 
   it('renders chips as trigger+label and honors chipText', () => {

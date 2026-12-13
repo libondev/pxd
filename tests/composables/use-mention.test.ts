@@ -727,6 +727,24 @@ describe('useMention — editor', () => {
     expect(h.model.value).toBe('hello')
   })
 
+  it('keeps the address of a link copied from a browser address bar', () => {
+    const h = createHarness('')
+
+    const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(ev, 'clipboardData', {
+      value: {
+        getData: (type: string) =>
+          type === 'text/html'
+            ? '<meta charset="utf-8"><a href="https://example.com/releases/tag/v1.2.3">Release 1.2.3 · example</a>'
+            : 'example.com/releases/tag/v1.2.3',
+      },
+    })
+    h.editor.dispatchEvent(ev)
+
+    expect(h.editor.querySelector('a')).toBeNull()
+    expect(h.model.value).toBe('https://example.com/releases/tag/v1.2.3')
+  })
+
   it('keeps one line break per CRLF newline in pasted plain text', () => {
     const h = createHarness('')
 

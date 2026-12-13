@@ -133,6 +133,20 @@ function blockOwnBreaks(el: Element): number {
 }
 
 /**
+ * The address a pasted link must keep. A browser's address-bar copy carries the
+ * page title as the anchor text, and the editor holds plain text only, so the
+ * address is the part that would otherwise be lost.
+ */
+function pastedLinkAddress(el: Element): string | null {
+  if (el.tagName !== 'A') {
+    return null
+  }
+
+  const href = el.getAttribute('href')?.trim() ?? ''
+  return /^[a-z][a-z0-9+.-]*:/i.test(href) ? href : null
+}
+
+/**
  * Walk a mention DOM tree in document order for every reader of the format: the
  * serializer, the public parser and the paste sanitizer. The line model lives here
  * so none of them re-implements how blocks and `<br>`s become lines.
@@ -174,6 +188,14 @@ function walkMentionTree(root: Node, handlers: MentionTreeHandlers): void {
 
     if (el.tagName === 'BR') {
       emitBreak()
+      return
+    }
+
+    const address = pastedLinkAddress(el)
+
+    if (address) {
+      handlers.onText(address)
+      atLineStart = false
       return
     }
 
