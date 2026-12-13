@@ -12,8 +12,8 @@ export interface PopoverProps {
   disabled?: boolean
   layout?: PopoverLayout
   matchWidth?: boolean
-  keepHeight?: boolean
-  keepWidth?: boolean
+  shrinkHeight?: boolean
+  shrinkWidth?: boolean
   maxWidth?: number | string
   maxHeight?: number | string
   position?: ComponentPosition

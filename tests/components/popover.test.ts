@@ -276,106 +276,53 @@ describe('popover', () => {
     sheet.unmount()
   })
 
-  it('should keep the content height from shrinking when the height is stable', async () => {
-    const wrapper = mount(Popover, {
-      attachTo: document.body,
-      props: { trigger: 'click', position: 'top', keepHeight: true },
-      slots: {
-        default: '<button>Trigger</button>',
-        content: '<span>Content</span>',
-      },
-    })
+  it.each(['Height', 'Width'] as const)(
+    'should let %s grow without shrinking until reopened',
+    async (axis) => {
+      const wrapper = mount(Popover, {
+        attachTo: document.body,
+        props: { trigger: 'click', [`shrink${axis}`]: false },
+        slots: {
+          default: '<button>Trigger</button>',
+          content: '<span>Content</span>',
+        },
+      })
 
-    await wrapper.find('button').trigger('click')
-    await flush()
+      const button = wrapper.find('button')
+      await button.trigger('click')
+      await flush()
 
-    const floating = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
-    const container = floating.firstElementChild as HTMLElement
+      const floating = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
+      const min = `min${axis}` as const
+      const fixed = axis === 'Height' ? 'height' : 'width'
+      const vm = wrapper.vm as unknown as { update: () => void }
 
-    Object.defineProperty(container, 'scrollHeight', { configurable: true, value: 240 })
+      for (const [size, expected] of [
+        [80, 80],
+        [240, 240],
+        [100, 240],
+      ]) {
+        Object.defineProperty(floating, `offset${axis}`, { configurable: true, value: size })
+        vm.update()
+        await flush()
 
-    ;(wrapper.vm as unknown as { update: () => void }).update()
-    await flush()
+        expect(floating.style[fixed]).toBe('')
+        expect(floating.style[min]).toContain(`${expected}px`)
+      }
 
-    expect(floating.style.height).toBe('240px')
+      await button.trigger('click')
+      await flush()
+      await button.trigger('click')
+      await flush()
 
-    wrapper.unmount()
-  })
+      const reopened = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
+      expect(reopened.style[min]).not.toContain('240px')
 
-  it('should follow the content back up when the height is stable', async () => {
-    const wrapper = mount(Popover, {
-      attachTo: document.body,
-      props: { trigger: 'click', position: 'top', keepHeight: true },
-      slots: {
-        default: '<button>Trigger</button>',
-        content: '<span>Content</span>',
-      },
-    })
+      wrapper.unmount()
+    },
+  )
 
-    await wrapper.find('button').trigger('click')
-    await flush()
-
-    const floating = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
-    const container = floating.firstElementChild as HTMLElement
-    let contentHeight = 240
-
-    // A box that was cut to a height only ever reports the height it was cut to.
-    Object.defineProperty(container, 'scrollHeight', {
-      configurable: true,
-      get: () => Math.min(contentHeight, Number.parseFloat(floating.style.height) || contentHeight),
-    })
-
-    ;(wrapper.vm as unknown as { update: () => void }).update()
-    await flush()
-
-    expect(floating.style.height).toBe('240px')
-
-    contentHeight = 320
-    ;(wrapper.vm as unknown as { update: () => void }).update()
-    await flush()
-
-    expect(floating.style.height).toBe('320px')
-
-    wrapper.unmount()
-  })
-
-  it('should keep the content width from shrinking when the width is stable', async () => {
-    const wrapper = mount(Popover, {
-      attachTo: document.body,
-      props: { trigger: 'click', keepWidth: true },
-      slots: {
-        default: '<button>Trigger</button>',
-        content: '<span>Content</span>',
-      },
-    })
-
-    await wrapper.find('button').trigger('click')
-    await flush()
-
-    const floating = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
-    const container = floating.firstElementChild as HTMLElement
-    let contentWidth = 320
-
-    Object.defineProperty(container, 'scrollWidth', {
-      configurable: true,
-      get: () => Math.min(contentWidth, Number.parseFloat(floating.style.width) || contentWidth),
-    })
-
-    ;(wrapper.vm as unknown as { update: () => void }).update()
-    await flush()
-
-    expect(floating.style.width).toBe('320px')
-
-    contentWidth = 200
-    ;(wrapper.vm as unknown as { update: () => void }).update()
-    await flush()
-
-    expect(floating.style.width).toBe('320px')
-
-    wrapper.unmount()
-  })
-
-  it('should size the panel to its content when the width is not stable', async () => {
+  it('should allow both dimensions to shrink by default', async () => {
     const wrapper = mount(Popover, {
       attachTo: document.body,
       props: { trigger: 'click' },
@@ -389,14 +336,14 @@ describe('popover', () => {
     await flush()
 
     const floating = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
-    const container = floating.firstElementChild as HTMLElement
-
-    Object.defineProperty(container, 'scrollWidth', { configurable: true, value: 320 })
+    Object.defineProperty(floating, 'offsetWidth', { configurable: true, value: 320 })
+    Object.defineProperty(floating, 'offsetHeight', { configurable: true, value: 240 })
 
     ;(wrapper.vm as unknown as { update: () => void }).update()
     await flush()
 
-    expect(floating.style.width).toBe('')
+    expect(floating.style.minWidth).toBe('')
+    expect(floating.style.minHeight).toBe('')
 
     wrapper.unmount()
   })

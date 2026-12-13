@@ -23,8 +23,8 @@ const props = withDefaults(defineProps<PopoverProps>(), {
   position: 'bottom',
   layout: 'auto',
   matchWidth: false,
-  keepHeight: false,
-  keepWidth: false,
+  shrinkHeight: true,
+  shrinkWidth: true,
   showDelay: 0,
   hideDelay: 0,
   interactive: true,
@@ -49,7 +49,6 @@ let warnedForward = false
 const arrowRef = shallowRef<HTMLElement | null>(null)
 const triggerRef = shallowRef<HTMLElement | null>(null)
 const wrapperRef = shallowRef<HTMLElement | null>(null)
-const containerRef = shallowRef<HTMLElement | null>(null)
 
 const overlayZIndex = computed(() => {
   if (props.zIndex === undefined || props.zIndex === '') {
@@ -118,14 +117,13 @@ const popover = usePopover({
   ariaTarget: () => props.ariaTarget,
   toggleOnTrigger: () => props.toggleOnTrigger,
   matchWidth: () => props.matchWidth,
-  keepHeight: () => props.keepHeight,
-  keepWidth: () => props.keepWidth,
+  shrinkHeight: () => props.shrinkHeight,
+  shrinkWidth: () => props.shrinkWidth,
   closeOnInvisible: () => props.closeOnInvisible,
   closeOnOutsideClick: () => props.closeOnOutsideClick,
   zIndex: () => panelZIndex.value,
   triggerRef,
   wrapperRef,
-  containerRef,
   arrowRef,
   onBeforeShow: () => capturePreOpenFocus(),
   onVisibleChange: (visible) => emits('visible-change', visible),
@@ -287,8 +285,7 @@ defineExpose({
           @pointerleave="popover.onWrapperPointerLeave"
         >
           <div
-            ref="containerRef"
-            class="pxd-popover--container pointer-events-none relative z-1 min-h-inherit w-full max-w-inherit default-transition-duration default-transition-timing-function"
+            class="pxd-popover--container min-h-0 pointer-events-none relative z-1 w-full max-w-inherit default-transition-duration default-transition-timing-function"
             :data-transition-type="isSheet ? 'fade-slide' : 'fade-scale'"
             :data-enter-motion="configProvider.enterMotion"
             :data-leave-motion="configProvider.leaveMotion"

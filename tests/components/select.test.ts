@@ -201,7 +201,7 @@ describe('select', () => {
       },
     })
 
-    expect(wrapper.findComponent(Popover).props('keepHeight')).toBe(true)
+    expect(wrapper.findComponent(Popover).props('shrinkHeight')).toBe(false)
 
     wrapper.unmount()
   })
@@ -213,7 +213,7 @@ describe('select', () => {
       },
     })
 
-    expect(wrapper.findComponent(Popover).props('keepHeight')).toBe(false)
+    expect(wrapper.findComponent(Popover).props('shrinkHeight')).toBe(true)
 
     wrapper.unmount()
   })
@@ -226,7 +226,7 @@ describe('select', () => {
       },
     })
 
-    expect(wrapper.findComponent(Popover).props('keepWidth')).toBe(true)
+    expect(wrapper.findComponent(Popover).props('shrinkWidth')).toBe(false)
 
     wrapper.unmount()
   })
@@ -238,7 +238,7 @@ describe('select', () => {
       },
     })
 
-    expect(wrapper.findComponent(Popover).props('keepWidth')).toBe(false)
+    expect(wrapper.findComponent(Popover).props('shrinkWidth')).toBe(true)
 
     wrapper.unmount()
   })

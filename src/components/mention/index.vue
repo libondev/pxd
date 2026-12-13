@@ -295,8 +295,8 @@ defineExpose({
     class="w-full"
     position="bottom"
     :trigger="EMPTY_TRIGGERS"
-    keep-height
-    keep-width
+    :shrink-height="false"
+    :shrink-width="false"
     match-width
     :initial-focus="!inlineQuery"
     :return-focus="false"

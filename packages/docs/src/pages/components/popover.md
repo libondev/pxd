@@ -531,8 +531,8 @@ const content = 'The button is the trigger, without a wrapper element.'
 | disabled | `boolean` | - | Ignore every trigger event so the Popover cannot be shown |
 | layout | `'auto' \| 'anchored' \| 'sheet'` | `'auto'` | Panel layout: `auto` anchors it beside the trigger on wide screens and turns it into a bottom sheet with a dimmed backdrop and slide motion on narrow ones. Only the sheet form is announced as a modal dialog |
 | match-width | `boolean` | `false` | Keep the panel at least as wide as its trigger; without it the panel sizes to its content |
-| keep-height | `boolean` | `false` | Keep the largest content height seen while open, so filtering cannot move the anchored edge |
-| keep-width | `boolean` | `false` | Keep the largest content width seen while open, so filtering cannot resize the panel |
+| shrink-height | `boolean` | `true` | Allow the panel to shrink vertically. When `false`, it can grow but retains its largest height until closed, subject to available space |
+| shrink-width | `boolean` | `true` | Allow the panel to shrink horizontally. When `false`, it can grow but retains its largest width until closed, subject to available space |
 | max-width | `number \| string` | - | Max width of the panel; a number is treated as `px` |
 | max-height | `number \| string` | `'min(50rem, 80svh)'` | Max height of the panel; a number is treated as `px` |
 | position | `'top' \| 'right' \| 'bottom' \| 'left' \| ...` | `bottom` | Preferred placement: `top`, `right`, `bottom` or `left`, each with optional `-start` / `-end` |

@@ -16,6 +16,7 @@ import { caf, raf, throttleByRaf } from '../../utils/event.js'
 import { getCssUnitValue, toArray } from '../../utils/format.js'
 import { getUniqueId } from '../../utils/helper.js'
 import { useOutsideClick } from '../use-outside-click.js'
+import { useResizeObserver } from '../use-resize-observer.js'
 
 export interface PopoverPoint {
   x: number
@@ -34,8 +35,8 @@ export interface PopoverOptions {
   disabled?: MaybeRefOrGetter<boolean | undefined>
   hideDelay?: MaybeRefOrGetter<number | undefined>
   interactive?: MaybeRefOrGetter<boolean | undefined>
-  keepHeight?: MaybeRefOrGetter<boolean | undefined>
-  keepWidth?: MaybeRefOrGetter<boolean | undefined>
+  shrinkHeight?: MaybeRefOrGetter<boolean | undefined>
+  shrinkWidth?: MaybeRefOrGetter<boolean | undefined>
   matchWidth?: MaybeRefOrGetter<boolean | undefined>
   maxHeight?: MaybeRefOrGetter<number | string | undefined>
   maxWidth?: MaybeRefOrGetter<number | string | undefined>
@@ -65,7 +66,6 @@ export interface PopoverCallbacks {
 export interface UsePopoverOptions extends PopoverOptions, PopoverCallbacks {
   triggerRef: Ref<HTMLElement | null>
   wrapperRef: Ref<HTMLElement | null>
-  containerRef: Ref<HTMLElement | null>
   arrowRef: Ref<HTMLElement | null>
 }
 
@@ -173,7 +173,7 @@ export function usePopover(options: UsePopoverOptions): {
   onWrapperPointerEnter: () => void
   onWrapperPointerLeave: () => void
 } {
-  const { triggerRef, wrapperRef, containerRef, arrowRef } = options
+  const { triggerRef, wrapperRef, arrowRef } = options
 
   const contentId = getUniqueId()
   const showTimer = createTimer()
@@ -185,7 +185,6 @@ export function usePopover(options: UsePopoverOptions): {
   let cleanupAutoUpdate: (() => void) | null = null
   let positionSeq = 0
   let showSeq = 0
-  let stablePadding: number | null = null
 
   const throttledUpdatePosition = throttleByRaf(updatePosition)
 
@@ -197,8 +196,8 @@ export function usePopover(options: UsePopoverOptions): {
   const activeTriggerIndex = shallowRef(-1)
   const pointerPosition = shallowRef<PopoverPoint | null>(null)
   const pinnedPoint = shallowRef(false)
-  const lockedHeight = shallowRef(0)
-  const lockedWidth = shallowRef(0)
+  let lockedHeight = 0
+  let lockedWidth = 0
   const localPosition = shallowRef(toValue(options.position))
   const wrapperTransform = shallowRef(HIDDEN_TRANSFORM)
 
@@ -252,6 +251,16 @@ export function usePopover(options: UsePopoverOptions): {
     enabled: () => isVisible.value,
     onTrigger: onOutsidePress,
   })
+
+  useResizeObserver(() => {
+    if (!isRevealed.value || toValue(options.autoPosition) || toValue(options.sheet)) {
+      return null
+    }
+
+    return toValue(options.shrinkHeight) === false || toValue(options.shrinkWidth) === false
+      ? wrapperRef.value
+      : null
+  }, syncSize)
 
   // --- Timers & visibility state ---
 
@@ -386,7 +395,7 @@ export function usePopover(options: UsePopoverOptions): {
 
   // --- Positioning & sizing ---
 
-  function syncWidth() {
+  function syncSize() {
     const wrapper = wrapperRef.value
 
     if (!wrapper) {
@@ -408,89 +417,42 @@ export function usePopover(options: UsePopoverOptions): {
       wrapper.style.setProperty('--popover-trigger-width', widthValue)
     }
 
-    if (toValue(options.alignPoint) || !toValue(options.matchWidth)) {
-      if (wrapper.style.minWidth !== '') {
-        wrapper.style.minWidth = ''
-      }
+    const anchored = !toValue(options.sheet)
+    const keepHeight = anchored && toValue(options.shrinkHeight) === false
+    const keepWidth = anchored && toValue(options.shrinkWidth) === false
 
-      return
+    if (!keepHeight) {
+      lockedHeight = 0
+    } else if (isRevealed.value) {
+      lockedHeight = Math.max(lockedHeight, wrapper.offsetHeight)
     }
 
+    if (!keepWidth) {
+      lockedWidth = 0
+    } else if (isRevealed.value) {
+      lockedWidth = Math.max(lockedWidth, wrapper.offsetWidth)
+    }
+
+    const minHeight = lockedHeight
+      ? `min(${lockedHeight}px, var(--popover-available-height, 100svh), var(--popover-max-height))`
+      : ''
+    const matchWidth = !toValue(options.alignPoint) && toValue(options.matchWidth)
+    const width = Math.max(lockedWidth, matchWidth ? triggerWidth : 0)
     const maxWidth = getCssUnitValue(toValue(options.maxWidth))
-    const minWidth = maxWidth ? `min(${triggerWidth}px, ${maxWidth})` : `${triggerWidth}px`
+    const minWidth = lockedWidth
+      ? `min(${width}px, 100%, var(--popover-max-width))`
+      : matchWidth && maxWidth
+        ? `min(${width}px, ${maxWidth})`
+        : matchWidth
+          ? `${width}px`
+          : ''
+
+    if (wrapper.style.minHeight !== minHeight) {
+      wrapper.style.minHeight = minHeight
+    }
 
     if (wrapper.style.minWidth !== minWidth) {
       wrapper.style.minWidth = minWidth
-    }
-  }
-
-  function syncStableHeight(availableHeight?: number) {
-    const wrapper = wrapperRef.value
-    const container = containerRef.value
-
-    if (!wrapper || !container || !toValue(options.keepHeight) || toValue(options.sheet)) {
-      return
-    }
-
-    if (stablePadding === null) {
-      const style = getComputedStyle(wrapper)
-      stablePadding = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.paddingBottom) || 0)
-    }
-
-    wrapper.style.height = ''
-
-    const contentHeight = container.scrollHeight + stablePadding
-
-    if (isRevealed.value && contentHeight > lockedHeight.value) {
-      lockedHeight.value = contentHeight
-    }
-
-    const capped =
-      availableHeight == null ? lockedHeight.value : Math.min(lockedHeight.value, availableHeight)
-    const value = capped > 0 ? `${capped}px` : ''
-
-    if (wrapper.style.height !== value) {
-      wrapper.style.height = value
-    }
-  }
-
-  function syncStableWidth(availableWidth?: number) {
-    const wrapper = wrapperRef.value
-    const container = containerRef.value
-
-    if (!wrapper || !container || !toValue(options.keepWidth) || toValue(options.sheet)) {
-      return
-    }
-
-    // Read fresh: the offset padding sits on one side and moves with the placement.
-    const style = getComputedStyle(wrapper)
-    const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0)
-
-    wrapper.style.width = ''
-
-    const contentWidth = container.scrollWidth + padding
-
-    if (isRevealed.value && contentWidth > lockedWidth.value) {
-      lockedWidth.value = contentWidth
-    }
-
-    const capped =
-      availableWidth == null ? lockedWidth.value : Math.min(lockedWidth.value, availableWidth)
-    const value = capped > 0 ? `${capped}px` : ''
-
-    if (wrapper.style.width !== value) {
-      wrapper.style.width = value
-    }
-  }
-
-  function resetStableSize() {
-    lockedHeight.value = 0
-    lockedWidth.value = 0
-    stablePadding = null
-
-    if (wrapperRef.value) {
-      wrapperRef.value.style.height = ''
-      wrapperRef.value.style.width = ''
     }
   }
 
@@ -531,7 +493,7 @@ export function usePopover(options: UsePopoverOptions): {
 
     const seq = ++positionSeq
 
-    syncWidth()
+    syncSize()
 
     const { x, y, placement, middlewareData } = await computePosition(
       getReferenceElement(),
@@ -556,9 +518,6 @@ export function usePopover(options: UsePopoverOptions): {
       void hide(true)
       return
     }
-
-    syncStableHeight(middlewareData.size?.availableHeight)
-    syncStableWidth(middlewareData.size?.availableWidth)
 
     const transform = toValue(options.sheet)
       ? ''
@@ -645,7 +604,8 @@ export function usePopover(options: UsePopoverOptions): {
     if (needReveal) {
       positionReady.value = false
       wrapperTransform.value = HIDDEN_TRANSFORM
-      resetStableSize()
+      lockedHeight = 0
+      lockedWidth = 0
     }
 
     if (needReveal) {
@@ -1025,6 +985,21 @@ export function usePopover(options: UsePopoverOptions): {
         void hide(true)
       }
     },
+  )
+
+  watch(
+    [
+      isRevealed,
+      () => toValue(options.shrinkHeight),
+      () => toValue(options.shrinkWidth),
+      () => toValue(options.sheet),
+    ],
+    () => {
+      if (isRevealed.value) {
+        syncSize()
+      }
+    },
+    { flush: 'post' },
   )
 
   watch(
