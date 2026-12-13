@@ -608,6 +608,7 @@ describe('agent components', () => {
     track(
       mount(TodoList, {
         props: {
+          clearable: true,
           data: [
             { id: 'a', label: 'Write' },
             { id: 'b', label: 'Ship' },

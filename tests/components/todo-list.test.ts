@@ -405,8 +405,13 @@ describe('todo-list', () => {
     wrapper.unmount()
   })
 
-  it('shows a clear control in the header only while the list is non-empty', async () => {
+  it('shows a clear control in the header only when clearable and non-empty', async () => {
     const wrapper = await mountTodoList()
+
+    expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(false)
+
+    await wrapper.setProps({ clearable: true })
+    await nextTick()
 
     expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(true)
     expect(wrapper.find('.pxd-todo-list--clear').attributes('aria-label')).toBe('Clear')
@@ -419,10 +424,16 @@ describe('todo-list', () => {
     wrapper.unmount()
   })
 
-  it('does not offer clear in the simple variant', async () => {
-    const wrapper = await mountTodoList({ variant: 'simple' })
+  it('shows the clear control in the simple variant when clearable', async () => {
+    const wrapper = await mountTodoList({ variant: 'simple', clearable: true })
 
-    expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(false)
+    expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('ignores clear() when not clearable', async () => {
+    const wrapper = await mountTodoList()
 
     ;(wrapper.vm as any).clear()
     await nextTick()
@@ -434,7 +445,7 @@ describe('todo-list', () => {
   })
 
   it('clears every item from the header button without folding the list', async () => {
-    const wrapper = await mountTodoList()
+    const wrapper = await mountTodoList({ clearable: true })
     const details = wrapper.find('details')
 
     await wrapper.find('.pxd-todo-list--clear').trigger('click')
@@ -458,7 +469,7 @@ describe('todo-list', () => {
   })
 
   it('clears every item through the exposed method', async () => {
-    const wrapper = await mountTodoList()
+    const wrapper = await mountTodoList({ clearable: true })
 
     ;(wrapper.vm as any).clear()
     await nextTick()
@@ -471,7 +482,7 @@ describe('todo-list', () => {
   })
 
   it('does nothing on clear when the list is already empty', async () => {
-    const wrapper = await mountTodoList({ data: [] })
+    const wrapper = await mountTodoList({ clearable: true, data: [] })
 
     ;(wrapper.vm as any).clear()
     await nextTick()
@@ -484,7 +495,7 @@ describe('todo-list', () => {
   })
 
   it('hides the clear control and ignores clear() when readonly', async () => {
-    const wrapper = await mountTodoList({ readonly: true })
+    const wrapper = await mountTodoList({ clearable: true, readonly: true })
 
     expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(false)
 
@@ -543,8 +554,7 @@ describe('todo-list', () => {
     const wrapper = await mountTodoList(
       { expand: true },
       {
-        'item-content': (params: any) =>
-          h('p', { class: 'custom-text' }, `${params.item.label}!`),
+        'item-content': (params: any) => h('p', { class: 'custom-text' }, `${params.item.label}!`),
       },
     )
 

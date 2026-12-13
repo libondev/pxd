@@ -33,6 +33,7 @@ const props = withDefaults(defineProps<TodoListProps>(), {
   variant: 'default',
   data: () => [],
   readonly: false,
+  clearable: false,
   expand: true,
 })
 const emits = defineEmits<TodoListEmits>()
@@ -109,9 +110,7 @@ const summaryText = computed(() => {
 
   return active > 0 ? `${completed}/${active}` : ''
 })
-const canClear = computed(
-  () => props.variant === 'default' && !props.readonly && currentItems.value.length > 0,
-)
+const canClear = computed(() => props.clearable && !props.readonly && currentItems.value.length > 0)
 
 const notify = useAgentChange(emits)
 const configProvider = useConfigProvider()

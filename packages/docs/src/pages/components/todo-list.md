@@ -154,7 +154,9 @@ const items = ref([
 
 ## Clear
 
-The default variant carries a clear button at the right of the header while the list is non-empty; pressing it empties every item and emits `clear` with the removed list. The `simple` variant has no clear button, and `readonly` hides it and makes `clear()` inert.
+`clearable` puts a clear button at the right of the header while the list is non-empty; pressing
+it empties every item and emits `clear` with the removed list. It stays off by default, works in
+either variant, and `readonly` hides it and makes `clear()` inert.
 
 ```vue demo
 <script setup>
@@ -168,7 +170,7 @@ const items = ref([
 </script>
 
 <template>
-  <PTodoList v-model="items" heading="Plan" />
+  <PTodoList v-model="items" heading="Plan" clearable />
 </template>
 ```
 
@@ -182,6 +184,7 @@ const items = ref([
 | variant | `'default' \| 'simple'` | `default` | `simple` drops the card background, border and header padding. |
 | size | `'sm' \| 'md' \| 'lg'` | - | Padding, font size and marker size; falls back to the config provider size. |
 | readonly | `boolean` | `false` | Render as a static list: status buttons are disabled and rows ignore clicks. |
+| clearable | `boolean` | `false` | Show the header clear button; without it `clear()` is a no-op. |
 | expand | `boolean` | `true` | Expanded state, applied whenever the value changes. |
 | heading | `ComponentText` | - | Header heading. |
 | empty | `ComponentText` | `locale.results.noData` | Text shown when there is no item. |
@@ -225,6 +228,6 @@ interface TodoListChangeDetail {
 | complete | `(target: TodoListItemKey) => void` | Move an item to `completed`. |
 | cancel | `(target: TodoListItemKey) => void` | Move an item to `canceled`. |
 | reset | `(target: TodoListItemKey) => void` | Move an item back to `pending`. |
-| clear | `() => void` | Remove every item. |
+| clear | `() => void` | Remove every item; ignored unless `clearable`. |
 
 Every `target` is an item `id`, falling back to its index.

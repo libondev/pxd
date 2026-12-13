@@ -40,6 +40,7 @@ export interface TodoListProps {
   modelValue?: TodoListItem[]
   defaultValue?: TodoListItem[]
   readonly?: boolean
+  clearable?: boolean
   expand?: boolean
   heading?: ComponentText
   empty?: ComponentText
