@@ -382,4 +382,10 @@ input:-webkit-autofill:active {
     background-color var(--autofill-delay) var(--default-transition-duration) 0s,
     color var(--autofill-delay) var(--default-transition-duration) 0s;
 }
+
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear,
+input[type='search']::-webkit-search-cancel-button {
+  display: none;
+}
 </style>
