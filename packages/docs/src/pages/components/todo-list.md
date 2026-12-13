@@ -155,8 +155,9 @@ const items = ref([
 ## Clear
 
 `clearable` puts a clear button at the right of the header while the list is non-empty; pressing
-it empties every item and emits `clear` with the removed list. It stays off by default, works in
-either variant, and `readonly` hides it and makes `clear()` inert.
+it empties every item and emits `clear` with the removed list. It stays off by default and works in
+either variant. `readonly` only leaves the rows inert: the button and `clear()` follow `clearable`
+alone, so a display-only list can still be dismissed.
 
 ```vue demo
 <script setup>
@@ -183,7 +184,7 @@ const items = ref([
 | data | `TodoListItem[]` | `[]` | Items to render while uncontrolled; each entry is `{ id?, label?, description?, status?, disabled? }`. |
 | variant | `'default' \| 'simple'` | `default` | `simple` drops the card background, border and header padding. |
 | size | `'sm' \| 'md' \| 'lg'` | - | Padding, font size and marker size; falls back to the config provider size. |
-| readonly | `boolean` | `false` | Render as a static list: status buttons are disabled and rows ignore clicks. |
+| readonly | `boolean` | `false` | Render as a static list: status buttons are disabled and rows ignore clicks. The clear button is not affected. |
 | clearable | `boolean` | `false` | Show the header clear button; without it `clear()` is a no-op. |
 | expand | `boolean` | `true` | Expanded state, applied whenever the value changes. |
 | heading | `ComponentText` | - | Header heading. |

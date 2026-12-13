@@ -494,18 +494,17 @@ describe('todo-list', () => {
     wrapper.unmount()
   })
 
-  it('hides the clear control and ignores clear() when readonly', async () => {
+  it('keeps the clear control on a readonly list so its plan can be dismissed', async () => {
     const wrapper = await mountTodoList({ clearable: true, readonly: true })
 
-    expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(false)
+    expect(wrapper.find('.pxd-todo-list--clear').exists()).toBe(true)
 
     ;(wrapper.vm as any).clear()
     await nextTick()
 
-    expect(wrapper.findAll('.pxd-todo-list--item')).toHaveLength(ITEMS.length)
-    expect(wrapper.emitted('clear')).toBeUndefined()
-    expect(wrapper.emitted('change')).toBeUndefined()
-    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+    expect(wrapper.findAll('.pxd-todo-list--item')).toHaveLength(0)
+    expect(wrapper.emitted('clear')?.[0]?.[0]).toEqual(ITEMS)
+    expect(wrapper.emitted('update:model-value')?.[0]?.[0]).toEqual([])
 
     wrapper.unmount()
   })

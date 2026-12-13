@@ -485,7 +485,7 @@ A group — `checkbox-group`, `choicebox`, `radio-group`, `segmented`, `toggle-b
 
 `toggle-button` is reported only on its own. Inside a `toggle-button-group` the group holds the value, so the buttons stay out of the snapshot.
 
-`todo-list` clears only where the app marks it `clearable`: without that prop `clear` is refused and the items stay. A `readonly` list refuses every one of its actions, the way its buttons and rows ignore a click.
+`todo-list` clears only where the app marks it `clearable`: without that prop `clear` is refused and the items stay. A `readonly` list keeps its rows inert, the way its buttons ignore a click, while its clear action still follows `clearable` alone.
 
 `questionnaire` is named by the current question's header, with the question itself on its `row`, so an agent can find it by either. Its `items` are the current question's options, and `answer` takes one by its label — a single choice replaces the answer and moves on, a multiple one toggles and stays. `answerText` types the freeform answer, and `submit` reports the answers through `submit`, so put `data-agent-confirm` on the questionnaire if sending them needs a person.
 

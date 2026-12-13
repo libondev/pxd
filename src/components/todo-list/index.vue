@@ -110,7 +110,7 @@ const summaryText = computed(() => {
 
   return active > 0 ? `${completed}/${active}` : ''
 })
-const canClear = computed(() => props.clearable && !props.readonly && currentItems.value.length > 0)
+const canClear = computed(() => props.clearable && currentItems.value.length > 0)
 
 const notify = useAgentChange(emits)
 const configProvider = useConfigProvider()
