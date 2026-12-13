@@ -139,6 +139,7 @@ declare module 'vue' {
     PTour: (typeof import('pxd/components/tour'))['default']
     PTrace: (typeof import('pxd/components/trace'))['default']
     PTree: (typeof import('pxd/components/tree'))['default']
+    PUptimeBar: (typeof import('pxd/components/uptime-bar'))['default']
     PVirtualList: (typeof import('pxd/components/virtual-list'))['default']
   }
 }

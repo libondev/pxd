@@ -479,6 +479,10 @@
     "title": "Tree",
     "description": "Tree view driven by the data prop, with expandable parents and single or cascading multiple selection."
   },
+  "/components/uptime-bar": {
+    "title": "Uptime Bar",
+    "description": "Show the availability of a service as one bar per day, colored by how that day went. Hover, tap or use the arrow keys to read the details of a single day."
+  },
   "/components/virtual-list": {
     "title": "Virtual List",
     "description": "Display unlimited data lists and maintain page performance"

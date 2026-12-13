@@ -133,6 +133,16 @@ const zhCN = {
     failed: '生成失败',
     progress: '生成进度',
   },
+  uptimeBar: {
+    history: '可用性历史',
+    uptime: '可用率 {value}%',
+    status: {
+      up: '正常',
+      degraded: '性能下降',
+      down: '故障',
+      unknown: '无数据',
+    },
+  },
 } satisfies Locale
 
 export default zhCN

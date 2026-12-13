@@ -600,6 +600,11 @@
     "category": "Data Display"
   },
   {
+    "camelized": "Uptime Bar",
+    "name": "uptime-bar",
+    "category": "Data Display"
+  },
+  {
     "camelized": "Virtual List",
     "name": "virtual-list",
     "category": "Layout"

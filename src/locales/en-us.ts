@@ -118,6 +118,16 @@ const enUS = {
     failed: 'Generation failed',
     progress: 'Generation progress',
   },
+  uptimeBar: {
+    history: 'Uptime history',
+    uptime: '{value}% uptime',
+    status: {
+      up: 'Operational',
+      degraded: 'Degraded',
+      down: 'Outage',
+      unknown: 'No data',
+    },
+  },
 }
 
 export type Locale = typeof enUS
