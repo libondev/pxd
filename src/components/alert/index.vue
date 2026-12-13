@@ -44,12 +44,12 @@ const computedLabel = computed(() => {
 const configProvider = useConfigProvider()
 const { attrs, classes } = useTailwindVariant(
   {
-    base: 'pxd-alert gap-2 sm:items-center max-sm:flex-col flex max-w-full rounded-md border',
+    base: 'pxd-alert gap-2 max-sm:flex-col flex max-w-full rounded-md border',
     variants: {
       size: {
-        sm: 'px-2 py-1.5 text-xs',
-        md: 'px-3 py-2 text-sm',
-        lg: 'px-4 py-2.5 text-base',
+        sm: 'px-2 py-1.5 text-xs has-[[data-alert-action]]:pe-1.5',
+        md: 'px-3 py-2 text-sm has-[[data-alert-action]]:pe-2',
+        lg: 'px-4 py-2.5 text-base has-[[data-alert-action]]:pe-2.5',
       },
       variant: {
         success: 'border-blue-500 text-blue-900',
@@ -99,7 +99,7 @@ const { attrs, classes } = useTailwindVariant(
       </span>
     </div>
 
-    <div v-if="$slots.action" class="pxd-alert--action max-sm:ps-7 shrink-0">
+    <div v-if="$slots.action" data-alert-action class="pxd-alert--action max-sm:ps-7 shrink-0">
       <slot name="action" />
     </div>
   </div>
