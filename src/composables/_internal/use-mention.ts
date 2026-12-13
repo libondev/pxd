@@ -1,6 +1,7 @@
 import type { ListFilterMethodFn, ListOptions } from '../../components/list/types'
 import type {
   MentionClickPayload,
+  MentionData,
   MentionRemoteFilterFn,
   MentionRemovePayload,
 } from '../../components/mention/types'
@@ -10,11 +11,13 @@ import {
   CARET_ANCHOR,
   CHIP_SEPARATOR,
   DEFAULT_TRIGGER,
+  MENTION_PREFIX_ATTR,
   MENTION_TAG_LOWER,
   chipPrefixLength,
   createCaretAnchor,
   createMentionElement,
   escapePlainTextAsHtml,
+  getMentionData,
   getMentionLabel,
   isMentionElement,
   sanitizeMentionClipboardHtml,
@@ -37,6 +40,7 @@ export interface UseMentionOptions {
   filterMethod?: MaybeRefOrGetter<ListFilterMethodFn | undefined>
   remoteFilter?: MaybeRefOrGetter<MentionRemoteFilterFn | undefined>
   resolveOptions?: (trigger: string) => ListOptions | Promise<ListOptions>
+  onEditorChange?: (editor: HTMLElement) => void
   onUpdate?: (html: string) => void
   onSubmit?: (html: string) => void
   onMentionClick?: (payload: MentionClickPayload) => void
@@ -55,7 +59,7 @@ export interface UseMentionReturn {
   openSuggest: (trigger?: string) => void
   closeSuggest: () => void
   setKeyword: (query: string) => void
-  insertMention: (key: string, label: string, trigger?: string) => boolean
+  insertMention: (key: string, label: string, trigger?: string, data?: MentionData) => boolean
   focus: () => void
   blur: () => void
   clear: () => void
@@ -174,6 +178,7 @@ export function useMention({
   resolveOptions,
   onUpdate,
   onSubmit,
+  onEditorChange,
   onMentionClick,
   onMentionRemove,
 }: UseMentionOptions): UseMentionReturn {
@@ -354,6 +359,7 @@ export function useMention({
     const html = serializeMentionHtml(editor)
     isEmpty.value = html === ''
     lastEmittedHtml = html
+    onEditorChange?.(editor)
     onUpdate?.(html)
   }
 
@@ -371,6 +377,7 @@ export function useMention({
     const serialized = serializeMentionHtml(editor)
     isEmpty.value = serialized === ''
     lastEmittedHtml = serialized
+    onEditorChange?.(editor)
     return serialized
   }
 
@@ -698,6 +705,7 @@ export function useMention({
       key: mention.getAttribute('key') ?? '',
       label: getMentionLabel(mention),
       trigger: mention.getAttribute('trigger') || DEFAULT_TRIGGER,
+      data: getMentionData(mention),
       html: serializeMentionHtml(editor),
     }
 
@@ -789,7 +797,12 @@ export function useMention({
     return false
   }
 
-  function insertMention(key: string, label: string, trigger?: string): boolean {
+  function insertMention(
+    key: string,
+    label: string,
+    trigger?: string,
+    data?: MentionData,
+  ): boolean {
     const editor = editorRef.value
 
     if (!editor || toValue(disabled)) {
@@ -814,7 +827,7 @@ export function useMention({
 
     range.deleteContents()
 
-    const mention = createMentionElement(key, label, keyword)
+    const mention = createMentionElement(key, label, keyword, data)
     range.insertNode(mention)
 
     const sibling = mention.nextSibling
@@ -1044,6 +1057,12 @@ export function useMention({
       source.appendChild(range.cloneContents())
     }
 
+    for (const prefix of source.querySelectorAll(
+      `${MENTION_TAG_LOWER} > [${MENTION_PREFIX_ATTR}]`,
+    )) {
+      prefix.remove()
+    }
+
     clipboard.setData('text/html', `<meta charset="utf-8">${serializeMentionHtml(source)}`)
     clipboard.setData(
       'text/plain',
@@ -1073,6 +1092,7 @@ export function useMention({
       key: mention.getAttribute('key') ?? '',
       label: getMentionLabel(mention),
       trigger: mention.getAttribute('trigger') || DEFAULT_TRIGGER,
+      data: getMentionData(mention),
       event: ev,
     })
   }

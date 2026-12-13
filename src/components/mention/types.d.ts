@@ -4,6 +4,9 @@ import type { ListFilterMethodFn, ListOptionSelected, ListOptions } from '../lis
 
 export type MentionChangeReason = Extract<ChangeReason, 'typed'>
 
+/** Custom metadata of a chip, stored as `data-*` attributes. Keys are lowercase attribute names. */
+export type MentionData = Record<string, string>
+
 export type MentionRemoteFilterFn = (
   query: string,
   trigger: string,
@@ -37,10 +40,16 @@ export interface MentionProps {
   beforeInsert?: (payload: MentionSelectPayload) => boolean | void
 }
 
+/** The selected option, which carries the metadata the chip stores. */
+export interface MentionOptionSelected extends ListOptionSelected {
+  data?: MentionData
+}
+
 export interface MentionClickPayload {
   key: string
   label: string
   trigger: string
+  data?: MentionData
   event: MouseEvent
 }
 
@@ -48,6 +57,7 @@ export interface MentionRemovePayload {
   key: string
   label: string
   trigger: string
+  data?: MentionData
   /** The value before the chip was removed, ready to be written back. */
   html: string
 }
@@ -56,6 +66,7 @@ export interface MentionTokenMention {
   key: string
   label: string
   trigger: string
+  data?: MentionData
 }
 
 export type MentionHtmlToken =
@@ -70,7 +81,8 @@ export interface MentionSelectPayload {
   key: string
   label: string
   trigger: string
-  item: ListOptionSelected
+  data?: MentionData
+  item: MentionOptionSelected
 }
 
 export interface MentionEmits {

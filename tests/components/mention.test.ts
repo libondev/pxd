@@ -1,6 +1,7 @@
+import type { MentionTokenMention } from '../../src/components/mention/types'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vite-plus/test'
-import { nextTick } from 'vue'
+import { h, nextTick } from 'vue'
 import Mention from '../../src/components/mention/index.vue'
 import Popover from '../../src/components/popover/index.vue'
 import { flushPopover } from '../helpers/flush-popover'
@@ -79,6 +80,96 @@ describe('mention', () => {
     wrapper.unmount()
   })
 
+  it('renders a prefix per chip without changing its label or clipboard data', async () => {
+    const modelValue =
+      '<mention key="1" data-kind="file">Alice</mention> <mention key="1" trigger="/">review</mention>'
+    const wrapper = mount(Mention, {
+      attachTo: document.body,
+      props: { modelValue },
+      slots: {
+        prefix: ({ key, label, trigger, data }: MentionTokenMention) =>
+          h('span', `${trigger}:${key}:${label}:${data?.kind ?? '-'}`),
+      },
+    })
+    await nextTick()
+
+    const el = editor()
+    const chips = el.querySelectorAll('mention')
+    expect(chips[0].textContent).toBe('@:1:Alice:file@Alice')
+    expect(chips[1].textContent).toBe('/:1:review:-/review')
+    expect(chips[0].querySelector('[data-mention-prefix]')?.getAttribute('aria-hidden')).toBe(
+      'true',
+    )
+    chips[1].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(wrapper.emitted('mention-click')?.[0][0]).toMatchObject({ label: 'review' })
+
+    const range = document.createRange()
+    range.selectNodeContents(el)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(range)
+    const clipboardData = new DataTransfer()
+    el.dispatchEvent(new ClipboardEvent('copy', { clipboardData, bubbles: true }))
+    expect(clipboardData.getData('text/plain')).toBe('@Alice /review')
+    expect(clipboardData.getData('text/html')).toBe(`<meta charset="utf-8">${modelValue}`)
+
+    // Typing re-serializes the value, but a surviving chip keeps its mounted prefix.
+    const target = chips[0].querySelector('[data-mention-prefix]')
+    const trailing = chips[1].nextSibling as Text
+    trailing.data += ' hi'
+    el.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    await nextTick()
+
+    expect(el.querySelector('mention')?.querySelector('[data-mention-prefix]')).toBe(target)
+    expect(wrapper.emitted('update:model-value')?.at(-1)?.[0]).toBe(`${modelValue} hi`)
+
+    await wrapper.setProps({ modelValue: '<mention key="1">Bob</mention>' })
+    expect(el.querySelector('mention')?.textContent).toBe('@:1:Bob:-@Bob')
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    expect(wrapper.emitted('submit')?.[0]).toEqual(['<mention key="1">Bob</mention>'])
+    wrapper.unmount()
+  })
+
+  it('carries option metadata through the chip and back on every event', async () => {
+    const wrapper = mount(Mention, {
+      attachTo: document.body,
+      props: {
+        options: [{ label: 'code-review', value: 'code-review', data: { type: 'skill' } }],
+        triggers: ['/'],
+      },
+      slots: { prefix: ({ data }: MentionTokenMention) => h('svg', { 'data-icon': data?.type }) },
+    })
+    wrapper.vm.openSuggest('/')
+    await flushPopover()
+
+    document.body.querySelectorAll<HTMLElement>('[data-list-item]')[0]!.click()
+    await nextTick()
+
+    const chip = editor().querySelector('mention')!
+    expect(chip.getAttribute('data-type')).toBe('skill')
+    expect(chip.querySelector('svg')?.getAttribute('data-icon')).toBe('skill')
+    expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({ data: { type: 'skill' } })
+    expect(wrapper.emitted('update:model-value')?.[0]?.[0]).toBe(
+      '<mention key="code-review" trigger="/" data-type="skill">code-review</mention> ',
+    )
+
+    chip.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    expect(wrapper.emitted('mention-click')?.[0]?.[0]).toMatchObject({ data: { type: 'skill' } })
+
+    const trailing = chip.nextSibling as Text
+    const range = document.createRange()
+    range.setStart(trailing, 0)
+    range.collapse(true)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(range)
+    editor().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Backspace', bubbles: true, cancelable: true }),
+    )
+    await nextTick()
+
+    expect(wrapper.emitted('mention-remove')?.[0]?.[0]).toMatchObject({ data: { type: 'skill' } })
+    wrapper.unmount()
+  })
+
   it('should keep the panel size stable while filtering', () => {
     const wrapper = mount(Mention, {
       props: { options },
@@ -142,6 +233,7 @@ describe('mention', () => {
     const wrapper = mount(Mention, {
       attachTo: document.body,
       props: { options },
+      slots: { prefix: () => h('svg') },
     })
     wrapper.vm.openSuggest()
     await flushPopover()
@@ -149,6 +241,7 @@ describe('mention', () => {
     document.body.querySelectorAll<HTMLElement>('[data-list-item]')[0]!.click()
     await nextTick()
 
+    expect(editor().querySelector('mention svg')).not.toBeNull()
     expect(wrapper.emitted('select')?.[0]?.[0]).toMatchObject({
       key: '1',
       label: 'Alice',

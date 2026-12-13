@@ -130,6 +130,42 @@ function optionsFor(trigger) {
 </template>
 ```
 
+## Chip metadata
+
+A chip keeps its `key`, label and trigger. Anything else the app needs downstream — an icon, a kind,
+where it came from — travels as `data`: the chip stores it in `data-*` attributes inside the value,
+and `select`, `mention-click`, `mention-remove` and the `prefix` slot hand it back.
+
+```vue demo
+<script setup>
+import IconBook from '@tabler/icons-vue/icons/IconBook'
+import IconTerminal from '@tabler/icons-vue/icons/IconTerminal'
+import { ref } from 'vue'
+
+const value = ref('')
+
+const options = [
+  { label: 'compact', value: 'compact', data: { type: 'command' } },
+  { label: 'code-review', value: 'code-review', data: { type: 'skill' } },
+]
+</script>
+
+<template>
+  <PMention
+    v-model="value"
+    class="max-w-md"
+    :triggers="['/']"
+    :options="options"
+    placeholder="Type / for a command or a skill"
+  >
+    <template #prefix="{ data }">
+      <IconBook v-if="data?.type === 'skill'" class="size-em" />
+      <IconTerminal v-else class="size-em" />
+    </template>
+  </PMention>
+</template>
+```
+
 ## Per-trigger search
 
 `remote-filter` receives the keyword as its second argument, so one search can serve every trigger.
@@ -274,6 +310,7 @@ interface MentionSelectPayload {
   key: string
   label: string
   trigger: string
+  data?: MentionData
   item: ListOptionSelected
 }
 
@@ -281,6 +318,7 @@ interface MentionClickPayload {
   key: string
   label: string
   trigger: string
+  data?: MentionData
   event: MouseEvent
 }
 
@@ -288,15 +326,20 @@ interface MentionRemovePayload {
   key: string
   label: string
   trigger: string
+  data?: MentionData
   /** The value before the chip was removed, ready to be written back. */
   html: string
 }
+
+/** Custom metadata, stored as `data-*` attributes. Keys are lowercase attribute names. */
+type MentionData = Record<string, string>
 ```
 
 ## Slots
 
 | Name | Description |
 | --- | --- |
+| prefix | Before each chip's trigger. Slot props: `key`, `label`, `trigger`, `data`. The prefix is decorative: it stays out of the model, the clipboard text and the chip's accessible name. |
 | item | Custom list item: `{ item, index, group, groupIndex }` |
 | group | Custom group label: `{ group, index }` |
 | footer | Bottom area of the dropdown, below the option list. |
@@ -310,7 +353,7 @@ interface MentionRemovePayload {
 | clear | `() => void` | Empty the editor and emit the cleared value. |
 | setText | `(text: string) => void` | Replace the content with escaped plain text and park the caret at the end. |
 | insertText | `(text: string) => boolean` | Insert escaped plain text at the caret, or at the end when the editor is not focused. |
-| insertMention | `(key: string, label: string, trigger?: string) => boolean` | Insert a chip; replaces the active trigger span, otherwise inserts at the caret with the given trigger (`'@'` by default). |
+| insertMention | `(key: string, label: string, trigger?: string, data?: MentionData) => boolean` | Insert a chip; replaces the active trigger span, otherwise inserts at the caret with the given trigger (`'@'` by default). `data` is stored on the chip. |
 | replaceQuery | `(text: string) => boolean` | Replace the active trigger span with escaped plain text, or delete it when empty; only works while a trigger span is alive, e.g. from a `select` / `before-insert` handler. |
 | openSuggest | `(trigger?: string) => void` | Open the suggestion popover for a trigger, the first configured one by default. |
 | closeSuggest | `() => void` | Close the suggestion popover. |
@@ -322,6 +365,7 @@ interface MentionRemovePayload {
 - A trigger only fires at content start, after whitespace, or right after a chip — never mid-word, so `@` inside an email or URL stays plain text.
 - `Escape` closes the popover from the search input, from the editor in inline mode, and from the overlay; a press outside closes it and leaves focus wherever the user moved it.
 - Chips carry the trigger that created them in a `trigger` attribute, omitted for the default `@`: `<mention key="review" trigger="/">review</mention>`. The rendered chip uses its label as the native `title`.
+- An option's `data` lands on the chip as `data-*` attributes, in the order it was given: `<mention key="cmd" trigger="/" data-type="command">cmd</mention>`. It survives paste and reload with the value, so a chip keeps the kind it was picked with even after the option list changed.
 - Mentions are read-only chips (`contenteditable="false"`). Both `Backspace` and `Delete` remove a whole chip and leave the caret on the text beside it.
 - Picking a chip leaves a trailing space after it, so two chips picked back to back never run together in the value. That space belongs to the chip: the `Backspace` that deletes a chip takes it along.
 - Paste keeps only legal `<mention key>` nodes; everything else becomes plain text.

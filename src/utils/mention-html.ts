@@ -1,7 +1,17 @@
-import type { MentionHtmlToTextOptions, MentionHtmlToken } from '../components/mention/types'
+import type {
+  MentionData,
+  MentionHtmlToTextOptions,
+  MentionHtmlToken,
+} from '../components/mention/types'
 
 const MENTION_TAG = 'MENTION'
 export const MENTION_TAG_LOWER = MENTION_TAG.toLowerCase()
+
+/** Where a rendered chip mounts the caller's prefix slot. */
+export const MENTION_PREFIX_ATTR = 'data-mention-prefix'
+
+/** A chip's custom metadata lives in attributes under this prefix. */
+const MENTION_DATA_PREFIX = 'data-'
 
 /** Elements that start a line of their own, typed or pasted. */
 const BLOCK_TAGS = new Set([
@@ -76,20 +86,42 @@ export function queryMentionElements(root: ParentNode): HTMLElement[] {
 
 export function getMentionLabel(el: HTMLElement): string {
   const trigger = el.getAttribute('trigger') || DEFAULT_TRIGGER
-  const text = el.textContent ?? ''
+  // The prefix slot mounts first, so its own text (an emoji icon, say) is the leading slice
+  // to drop. Slicing keeps a label the browser split across nodes readable as one.
+  const prefix = el.querySelector(`:scope > [${MENTION_PREFIX_ATTR}]`)
+  const text = (el.textContent ?? '').slice(prefix?.textContent?.length ?? 0)
   return text.startsWith(trigger) ? text.slice(trigger.length) : text
+}
+
+/** The metadata a chip carries, or `undefined` when it carries none. */
+export function getMentionData(el: HTMLElement): MentionData | undefined {
+  let data: MentionData | undefined
+
+  for (const { name, value } of Array.from(el.attributes)) {
+    if (name.startsWith(MENTION_DATA_PREFIX)) {
+      data ??= {}
+      data[name.slice(MENTION_DATA_PREFIX.length)] = value
+    }
+  }
+
+  return data
 }
 
 export function createMentionElement(
   key: string,
   label: string,
   trigger: string = DEFAULT_TRIGGER,
+  data?: MentionData,
 ): HTMLElement {
   const el = document.createElement(MENTION_TAG_LOWER)
   el.setAttribute('key', key)
 
   if (trigger !== DEFAULT_TRIGGER) {
     el.setAttribute('trigger', trigger)
+  }
+
+  for (const [name, value] of Object.entries(data ?? {})) {
+    el.setAttribute(`${MENTION_DATA_PREFIX}${name}`, value)
   }
 
   el.setAttribute('contenteditable', 'false')
@@ -246,7 +278,10 @@ export function serializeMentionHtml(root: HTMLElement): string {
       const label = getMentionLabel(el)
       const trigger = el.getAttribute('trigger')
       const triggerAttr = trigger ? ` trigger="${escapeMentionAttr(trigger)}"` : ''
-      result += `<${MENTION_TAG_LOWER} key="${escapeMentionAttr(key)}"${triggerAttr}>${escapeMentionText(label)}</${MENTION_TAG_LOWER}>`
+      const dataAttr = Object.entries(getMentionData(el) ?? {})
+        .map(([name, value]) => ` data-${name}="${escapeMentionAttr(value)}"`)
+        .join('')
+      result += `<${MENTION_TAG_LOWER} key="${escapeMentionAttr(key)}"${triggerAttr}${dataAttr}>${escapeMentionText(label)}</${MENTION_TAG_LOWER}>`
     },
     onBreak: () => {
       result += '\n'
@@ -317,7 +352,12 @@ function appendSanitizedMention(target: Node, el: HTMLElement) {
   }
 
   target.appendChild(
-    createMentionElement(key, getMentionLabel(el), el.getAttribute('trigger') || DEFAULT_TRIGGER),
+    createMentionElement(
+      key,
+      getMentionLabel(el),
+      el.getAttribute('trigger') || DEFAULT_TRIGGER,
+      getMentionData(el),
+    ),
   )
   // The anchor merges into the text node that follows, so the chip keeps an
   // editable node on its right without splitting the surrounding text.
@@ -390,6 +430,7 @@ export function parseMentionHtml(html: string): MentionHtmlToken[] {
         key: el.getAttribute('key') ?? '',
         label: getMentionLabel(el),
         trigger: el.getAttribute('trigger') || DEFAULT_TRIGGER,
+        data: getMentionData(el),
       })
     },
     onBreak: () => appendText('\n'),

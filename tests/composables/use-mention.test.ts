@@ -329,6 +329,15 @@ describe('useMention — editor', () => {
     expect(getSelection()!.anchorOffset).toBe(2)
   })
 
+  it('inserts a chip carrying its metadata', () => {
+    const h = createHarness('')
+    caretIn(h.editor, 0)
+
+    expect(h.api.insertMention('cmd', 'cmd', '/', { type: 'command' })).toBe(true)
+    expect(h.editor.querySelector('mention')!.getAttribute('data-type')).toBe('command')
+    expect(h.model.value).toBe('<mention key="cmd" trigger="/" data-type="command">cmd</mention> ')
+  })
+
   it('removes the chip on the first backspace at its separator', () => {
     const h = createHarness('')
     caretIn(h.editor, 0)

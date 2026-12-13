@@ -1,7 +1,13 @@
 <script lang="ts" setup>
 import type { ListOptionSelected, ListOptions } from '../list/types'
-import type { MentionEmits, MentionProps, MentionSelectPayload } from './types'
-import { computed, nextTick, shallowRef, watch } from 'vue'
+import type {
+  MentionData,
+  MentionEmits,
+  MentionOptionSelected,
+  MentionProps,
+  MentionSelectPayload,
+} from './types'
+import { computed, nextTick, shallowRef, useSlots, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { useListKeyboardController } from '../../composables/_internal/use-list-keyboard-controller.js'
@@ -12,9 +18,25 @@ import { BASIC_MIN_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { isCompositionKeydown } from '../../utils/event.js'
 import { getUniqueId } from '../../utils/helper.js'
-import { DEFAULT_TRIGGER } from '../../utils/mention-html.js'
+import {
+  DEFAULT_TRIGGER,
+  MENTION_PREFIX_ATTR,
+  getMentionData,
+  getMentionLabel,
+  queryMentionElements,
+} from '../../utils/mention-html.js'
 import PList from '../list/index.vue'
 import PPopover from '../popover/index.vue'
+
+/** A chip's prefix slot state. Kept per chip element, so a surviving chip keeps its mounted slot. */
+interface MentionChip {
+  id: string
+  target: HTMLElement
+  key: string
+  label: string
+  trigger: string
+  data?: MentionData
+}
 
 defineOptions({
   name: 'PMention',
@@ -70,11 +92,13 @@ const listId = getUniqueId('mention-list')
 const searchInputId = getUniqueId('mention-search')
 // A hide caused by a press outside must not pull focus back out of wherever the user went.
 let isHideFromOutsideClick = false
+const chips = new WeakMap<HTMLElement, MentionChip>()
 
 const editorWrapperRef = shallowRef<HTMLElement>()
 const editorRef = shallowRef<HTMLElement>()
 const listRef = shallowRef<InstanceType<typeof PList>>()
 const searchInputRef = shallowRef<HTMLInputElement>()
+const chipRecords = shallowRef<MentionChip[]>([])
 
 const { modelValue, change } = useModelValue(props, emits)
 const configProvider = useConfigProvider()
@@ -102,6 +126,7 @@ const editorSizeStyle = computed(() => {
   return style
 })
 
+const slots = useSlots()
 const { disabled: isDisabled } = useFormControl({
   disabled: () => props.disabled,
 })
@@ -145,6 +170,7 @@ const {
   filterMethod: () => props.filterMethod,
   remoteFilter: () => props.remoteFilter,
   resolveOptions,
+  onEditorChange: syncChips,
   onUpdate: (html) => change(html, { reason: 'typed' }),
   onSubmit: (html) => emits('submit', html),
   onMentionClick: (payload) => emits('mention-click', payload),
@@ -184,8 +210,8 @@ useAgentNode({
   actions: {
     setValue: (value) => setText(value == null ? '' : String(value)),
     insertText: (text) => insertText(String(text)),
-    insertMention: (key, label, trigger) =>
-      insertMention(String(key), String(label), trigger ?? undefined),
+    insertMention: (key, label, trigger, data) =>
+      insertMention(String(key), String(label), trigger ?? undefined, data),
     replaceQuery: (text) => replaceQuery(String(text)),
     focus,
     blur,
@@ -195,6 +221,46 @@ useAgentNode({
 
 function resolveOptions(trigger: string): ListOptions | Promise<ListOptions> {
   return typeof props.options === 'function' ? props.options(trigger) : props.options
+}
+
+function syncChips() {
+  const editor = editorRef.value
+  const next: MentionChip[] = []
+
+  if (editor && slots.prefix) {
+    for (const chip of queryMentionElements(editor)) {
+      next.push(chips.get(chip) ?? mountChipPrefix(chip))
+    }
+  }
+
+  // Typing only ever re-serializes the same chips, so the list keeps its identity and
+  // Vue skips the render that would remount every slot.
+  if (
+    next.length !== chipRecords.value.length ||
+    next.some((chip, i) => chip !== chipRecords.value[i])
+  ) {
+    chipRecords.value = next
+  }
+}
+
+function mountChipPrefix(chip: HTMLElement): MentionChip {
+  const target = document.createElement('span')
+  target.setAttribute(MENTION_PREFIX_ATTR, '')
+  // The prefix is decoration: it is not part of the chip's text, so it stays out of its name too.
+  target.setAttribute('aria-hidden', 'true')
+  chip.prepend(target)
+
+  const record: MentionChip = {
+    id: getUniqueId('mention-chip'),
+    target,
+    key: chip.getAttribute('key') ?? '',
+    label: getMentionLabel(chip),
+    trigger: chip.getAttribute('trigger') || DEFAULT_TRIGGER,
+    data: getMentionData(chip),
+  }
+
+  chips.set(chip, record)
+  return record
 }
 
 async function focusSearchInput() {
@@ -257,6 +323,7 @@ function onOptionSelect(item: ListOptionSelected) {
 
   const key = String(item.value ?? '')
   const label = String(item.label ?? key)
+  const data = (item as MentionOptionSelected).data
 
   if (!key) {
     return
@@ -266,6 +333,7 @@ function onOptionSelect(item: ListOptionSelected) {
     key,
     label,
     trigger: activeTrigger.value || DEFAULT_TRIGGER,
+    data,
     item,
   }
 
@@ -276,7 +344,7 @@ function onOptionSelect(item: ListOptionSelected) {
     return
   }
 
-  if (insertMention(key, label, payload.trigger)) {
+  if (insertMention(key, label, payload.trigger, data)) {
     closeSuggest()
   }
 }
@@ -371,6 +439,17 @@ defineExpose({
         @compositionstart="onCompositionStart"
         @compositionend="onCompositionEnd"
       />
+      <template v-if="$slots.prefix">
+        <Teleport v-for="chip in chipRecords" :key="chip.id" :to="chip.target">
+          <slot
+            name="prefix"
+            :key="chip.key"
+            :label="chip.label"
+            :trigger="chip.trigger"
+            :data="chip.data"
+          />
+        </Teleport>
+      </template>
     </div>
 
     <template #content>
@@ -445,9 +524,11 @@ defineExpose({
 }
 
 .pxd-mention--chip {
-  display: inline-block;
+  display: inline-flex;
   min-width: 0;
   vertical-align: top;
+  align-items: center;
+  gap: 0.125rem;
   padding-inline: 0.125rem;
   color: var(--color-blue-900);
   border-radius: var(--radius-sm);
@@ -455,6 +536,10 @@ defineExpose({
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
+
+  [data-mention-prefix] {
+    pointer-events: none;
+  }
 
   &:hover {
     background: var(--color-blue-200);

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import {
   createMentionElement,
   escapePlainTextAsHtml,
+  getMentionData,
   getMentionLabel,
   mentionHtmlToText,
   parseMentionHtml,
@@ -56,6 +57,8 @@ describe('mention-html public contract', () => {
     'first\nsecond',
     'first<mention key="1">A</mention>\nsecond',
     'first<mention key="review" trigger="/">review</mention>\nsecond',
+    'first<mention key="cmd" trigger="/" data-type="command">cmd</mention>tail',
+    '<mention key="u1" data-type="user" data-source="team">Alice</mention>',
     'plain text only',
   ]
 
@@ -248,6 +251,43 @@ describe('chip element and clipboard sanitizing', () => {
     expect(slash.getAttribute('trigger')).toBe('/')
     expect(slash.textContent).toBe('/review')
     expect(getMentionLabel(slash)).toBe('review')
+  })
+
+  it('keeps the metadata a chip carries out of its label', () => {
+    const chip = createMentionElement('cmd', 'cmd', '/', { type: 'command' })
+    const prefix = document.createElement('span')
+    prefix.setAttribute('data-mention-prefix', '')
+    prefix.textContent = 'ICON'
+    chip.prepend(prefix)
+
+    expect(chip.getAttribute('data-type')).toBe('command')
+    expect(getMentionData(chip)).toEqual({ type: 'command' })
+    expect(getMentionLabel(chip)).toBe('cmd')
+    expect(chip.textContent).toBe('ICON/cmd')
+  })
+
+  it('serializes metadata and escapes it like any other attribute value', () => {
+    const root = document.createElement('div')
+    root.appendChild(createMentionElement('u1', 'Alice', '@', { type: 'user', note: 'a"b' }))
+
+    expect(serializeMentionHtml(root)).toBe(
+      '<mention key="u1" data-type="user" data-note="a&quot;b">Alice</mention>',
+    )
+  })
+
+  it('keeps the metadata of a pasted chip', () => {
+    const host = document.createElement('div')
+    host.appendChild(
+      sanitizeMentionClipboardHtml(
+        '<mention key="cmd" trigger="/" data-type="skill">cmd</mention>',
+      ),
+    )
+
+    const chip = host.querySelector<HTMLElement>('mention')!
+    expect(getMentionData(chip)).toEqual({ type: 'skill' })
+    expect(serializeMentionHtml(host)).toBe(
+      '<mention key="cmd" trigger="/" data-type="skill">cmd</mention>',
+    )
   })
 
   it('serializes a non-default trigger into the public value', () => {
