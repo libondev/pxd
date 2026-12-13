@@ -7,7 +7,7 @@ describe('loading-mask', () => {
     const wrapper = mount(PLoadingMask)
 
     expect(wrapper.find('.pxd-loading-mask').exists()).toBe(true)
-    expect(wrapper.find('.pxd-spinner').exists()).toBe(true)
+    expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(true)
     expect(wrapper.text()).toBe('Loading...')
 
     wrapper.unmount()

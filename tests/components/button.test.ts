@@ -86,12 +86,12 @@ describe('button', () => {
       },
     })
 
-    expect(wrapper.findAll('[data-spinner]')).toHaveLength(0)
+    expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(false)
     expect(wrapper.text()).toBe('Icon')
 
     await wrapper.setProps({ loading: true })
 
-    expect(wrapper.findAll('[data-spinner]')).toHaveLength(1)
+    expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(true)
     expect(wrapper.text()).toBe('')
 
     wrapper.unmount()
@@ -107,7 +107,7 @@ describe('button', () => {
       },
     })
 
-    expect(wrapper.findAll('[data-spinner]')).toHaveLength(1)
+    expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(true)
     expect(wrapper.text()).toBe('Save')
 
     wrapper.unmount()

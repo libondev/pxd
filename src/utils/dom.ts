@@ -1,5 +1,5 @@
-import type { ComponentPublicInstance, MaybeRefOrGetter } from 'vue'
 import type { Nullable } from '../types/shared/utils'
+import type { ComponentPublicInstance, MaybeRefOrGetter } from 'vue'
 import { toValue } from 'vue'
 import { isServer } from './is.js'
 

@@ -75,12 +75,19 @@ describe('reasoning', () => {
     await wrapper.setProps({ expand: false })
     await nextTick()
 
+    // Still mounted while the row collapses, so a re-open inside the hold reuses the tree.
     expect(wrapper.find('.pxd-reasoning--content').exists()).toBe(true)
 
+    // The hold is three seconds plus the transition: half of it must not drop the body yet.
     await vi.advanceTimersByTimeAsync(1500)
+
+    expect(wrapper.find('.pxd-reasoning--content').exists()).toBe(true)
+
+    await vi.advanceTimersByTimeAsync(3000)
 
     expect(wrapper.find('.pxd-reasoning--content').exists()).toBe(false)
 
     wrapper.unmount()
+    vi.useRealTimers()
   })
 })
