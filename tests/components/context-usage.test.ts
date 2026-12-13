@@ -108,6 +108,26 @@ describe('context-usage', () => {
     wrapper.unmount()
   })
 
+  it('renders tiny non-zero shares as an upper bound instead of zero', () => {
+    const wrapper = mount(ContextUsage, {
+      props: {
+        total: 1000000,
+        data: [
+          { name: 'Empty', tokens: 0 },
+          { name: 'Tiny', tokens: 200 },
+          { name: 'Small', tokens: 2600 },
+        ],
+      },
+    })
+
+    const rows = wrapper.findAll('.pxd-context-usage--legend li')
+    expect(rows[0].text()).toContain('0.3%')
+    expect(rows[1].text()).toContain('≤ 0.1%')
+    expect(rows[2].text()).toContain('0.0%')
+
+    wrapper.unmount()
+  })
+
   it('keeps the unused window as the gray track instead of filling the whole bar', () => {
     const wrapper = mount(ContextUsage, {
       props: { total: 200000, data },

@@ -30,6 +30,8 @@ const SEGMENT_COLORS = [
 
 const DIM_OPACITY = 0.2
 
+const MIN_VISIBLE_PERCENTAGE = 0.1
+
 const hoveredIndex = ref<number | null>(null)
 
 const usedTokens = computed(() => props.data.reduce((sum, segment) => sum + segment.tokens, 0))
@@ -94,6 +96,16 @@ useAgentNode({
   actions: {},
 })
 
+function formatPercentage(tokens: number, percentage: number) {
+  if (tokens === 0) {
+    return '0.0%'
+  }
+
+  return percentage < MIN_VISIBLE_PERCENTAGE / 2
+    ? `≤ ${MIN_VISIBLE_PERCENTAGE}%`
+    : `${percentage.toFixed(1)}%`
+}
+
 function onItemEnter(index: number) {
   hoveredIndex.value = index
 }
@@ -153,9 +165,9 @@ function onItemLeave() {
           item.name
         }}</span>
         <span class="text-xs text-foreground-secondary">{{ item.tokens }}</span>
-        <span class="text-xs min-w-10 inline-flex justify-end text-foreground-secondary"
-          >{{ item.percentage.toFixed(1) }}%</span
-        >
+        <span class="text-xs min-w-10 inline-flex justify-end text-foreground-secondary">{{
+          formatPercentage(item.tokens, item.percentage)
+        }}</span>
       </li>
     </ul>
   </div>
