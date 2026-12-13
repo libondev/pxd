@@ -155,6 +155,22 @@ const shouldRenderList = computed(
   () => listOptions.value.length > 0 || isPending.value || isEmptyResult.value,
 )
 
+const emptyText = computed(
+  () => props.emptyText ?? `${configProvider.locale.results.searchText} "${filterKeyword.value}"`,
+)
+
+/** Shared by both branches of the list, so they cannot drift apart. */
+const listProps = computed(() => ({
+  id: listId,
+  loop: false,
+  virtual: props.virtual,
+  loading: isPending.value,
+  options: listOptions.value,
+  emptyText: emptyText.value,
+  defaultActiveIndex: 0,
+  class: 'max-h-68 min-h-0 h-full w-(--popover-trigger-width) flex-1 overflow-auto',
+}))
+
 const { onKeydown: onListKeydown } = useListKeyboardController({
   enabled: () => suggestVisible.value && !isPending.value,
   onCommand: (command) => listRef.value?.dispatch(command) ?? false,
@@ -394,28 +410,26 @@ defineExpose({
       </label>
 
       <PList
-        v-show="shouldRenderList"
-        :id="listId"
+        v-if="$slots.item"
         ref="listRef"
-        :loop="false"
-        :virtual="virtual"
-        :loading="isPending"
-        :options="listOptions"
-        :default-active-index="0"
-        class="max-h-68 min-h-0 h-full w-(--popover-trigger-width) flex-1 overflow-auto"
+        v-show="shouldRenderList"
+        v-bind="listProps"
         @change="onOptionSelect"
       >
-        <template v-if="$slots.item" #item="itemSlotProps">
+        <template #item="itemSlotProps">
           <slot name="item" v-bind="itemSlotProps" />
         </template>
-
-        <template #empty>
-          <slot name="empty">
-            {{ configProvider.locale.results.searchText }}
-            <span class="whitespace-pre text-foreground">"{{ filterKeyword }}"</span>
-          </slot>
-        </template>
       </PList>
+
+      <!-- Without the caller's item slot the list keeps no slot at all, so a re-render of this
+           component that leaves its props alone is skipped instead of patching every row. -->
+      <PList
+        v-else
+        ref="listRef"
+        v-show="shouldRenderList"
+        v-bind="listProps"
+        @change="onOptionSelect"
+      />
 
       <div v-if="$slots.footer" class="pxd-mention--footer p-2 border-t">
         <slot name="footer" />

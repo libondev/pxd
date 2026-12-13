@@ -256,6 +256,7 @@ const options = [
 | search-placeholder | `string` | `'Search...'` | Suggestion search input placeholder in popover mode |
 | disabled | `boolean` | `false` | Make the editor read-only and stop the suggestion popover from opening |
 | close-on-press-escape | `boolean` | `true` | Close the suggestion popover when pressing `Escape` |
+| empty-text | `ComponentText` | `No results found for "query"` | Text shown when the suggestion list is empty |
 
 ## Events
 
@@ -298,7 +299,6 @@ interface MentionRemovePayload {
 | --- | --- |
 | item | Custom list item: `{ item, index, group, groupIndex }` |
 | group | Custom group label: `{ group, index }` |
-| empty | Custom empty search result content |
 | footer | Bottom area of the dropdown, below the option list. |
 
 ## Methods

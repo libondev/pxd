@@ -74,16 +74,6 @@ const lineCodeClass = computed(() => (resolvedSize.value === 'lg' ? 'leading-6' 
 const { scheduleHighlight } = useCodeHighlight(() => Boolean(languageClass.value))
 const slots = useSlots()
 
-const hasHeader = computed(
-  () =>
-    !!(
-      props.heading ||
-      (props.switcher && props.switcherMode === 'select') ||
-      slots.header ||
-      slots.actions
-    ),
-)
-
 const { attrs, classes } = useTailwindVariant(
   {
     base: 'pxd-code-block min-w-0 relative flex max-w-full flex-col text-gray-1000',
@@ -101,6 +91,15 @@ const { attrs, classes } = useTailwindVariant(
     }),
   },
 )
+
+function hasHeader() {
+  return !!(
+    props.heading ||
+    (props.switcher && props.switcherMode === 'select') ||
+    slots.header ||
+    slots.actions
+  )
+}
 
 function getLineAnchorPrefix(code: string) {
   let hash = 0x811c9dc5
@@ -275,7 +274,7 @@ onUnmounted(() => {
     </div>
 
     <div
-      v-if="hasHeader"
+      v-if="hasHeader()"
       class="pxd-code-block--header gap-2 ps-3 pe-0.75 h-9 flex items-center rounded-t-lg border bg-background-200"
     >
       <slot name="header">
@@ -321,7 +320,7 @@ onUnmounted(() => {
 
     <div
       class="pxd-code-block--content overflow-hidden border border-gray-alpha-300"
-      :class="hasHeader ? 'rounded-b-lg border-t-0' : 'rounded-lg'"
+      :class="hasHeader() ? 'rounded-b-lg border-t-0' : 'rounded-lg'"
     >
       <div class="group/code-block relative">
         <div
@@ -374,7 +373,7 @@ onUnmounted(() => {
         />
 
         <div
-          v-if="copyBtn !== 'hidden' && !hasHeader"
+          v-if="copyBtn !== 'hidden' && !hasHeader()"
           class="end-3.5 top-1.75 max-sm:opacity-100 absolute focus-within:opacity-100 motion-safe:transition-opacity"
           :class="{ 'opacity-0 group-hover/code-block:opacity-100': copyBtn === 'hover' }"
         >

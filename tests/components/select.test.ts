@@ -193,6 +193,39 @@ describe('select', () => {
     wrapper.unmount()
   })
 
+  it('should take the empty text from the empty prop, else from the typed query', async () => {
+    const wrapper = mount(Select, {
+      attachTo: document.body,
+      props: { options: [], filterable: true },
+    })
+
+    await wrapper.find('[data-select]').trigger('click')
+    await flushPopover()
+
+    const input = document.body.querySelector('input')!
+    const type = async (value: string) => {
+      input.value = value
+      input.dispatchEvent(new Event('input'))
+      await nextTick()
+    }
+
+    await type('zzz')
+
+    expect(document.body.querySelector('.pxd-list--empty')?.textContent).toContain('zzz')
+
+    await type('')
+
+    // An empty string rather than the list's own copy: the panel stays blank until there is a query.
+    expect(document.body.querySelector('.pxd-list--empty')?.textContent?.trim()).toBe('')
+
+    await wrapper.setProps({ emptyText: 'Nothing matched.' })
+    await nextTick()
+
+    expect(document.body.querySelector('.pxd-list--empty')?.textContent).toBe('Nothing matched.')
+
+    wrapper.unmount()
+  })
+
   it('should keep the panel height stable while filtering', () => {
     const wrapper = mount(Select, {
       props: {

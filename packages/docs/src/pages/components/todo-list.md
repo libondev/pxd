@@ -148,7 +148,7 @@ const items = ref([
 
 ```vue demo
 <template>
-  <PTodoList :data="[]" heading="Plan" empty="Nothing planned yet" />
+  <PTodoList :data="[]" heading="Plan" empty-text="Nothing planned yet" />
 </template>
 ```
 
@@ -188,7 +188,7 @@ const items = ref([
 | clearable | `boolean` | `false` | Show the header clear button; without it `clear()` is a no-op. |
 | expand | `boolean` | `true` | Expanded state, applied whenever the value changes. |
 | heading | `ComponentText` | - | Header heading. |
-| empty | `ComponentText` | `locale.results.noData` | Text shown when there is no item. |
+| empty-text | `ComponentText` | `locale.results.noData` | Text shown when there is no item. |
 
 ## Events
 
@@ -218,7 +218,7 @@ interface TodoListChangeDetail {
 | --- | --- |
 | item | Replaces a whole row, including its status button. Slot props: `item`, `index`, `status`, `toggle`. |
 | item-content | Replaces the text block of a row. Slot props: `item`, `index`, `status`. |
-| empty | Replaces the empty-state text. |
+| empty | Replaces `empty-text`. |
 
 ## Methods
 

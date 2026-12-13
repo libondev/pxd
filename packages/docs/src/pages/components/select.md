@@ -322,6 +322,7 @@ const options = [
 | remote-filter | `(query: string) => ListOptions \| Promise<ListOptions>` | - | Search through it instead of the local `filter-method`, only while `filterable` is on: the options it returns replace `options` until the query is cleared. A rejection shows a retryable error in the list |
 | label-format | `(items: ListOption[]) => string` | - | Build the trigger label from the selected options |
 | match-width | `boolean` | `true` | Match the dropdown width to the trigger width |
+| empty-text | `ComponentText` | `No results found for "query"` | Text shown when the visible option list is empty; blank while no query has been typed |
 
 ## Events
 
@@ -338,7 +339,6 @@ const options = [
 | default | Trigger label. Slot props: `label`. |
 | prefix | Leading area inside the trigger button. |
 | item | Option content. Slot props: `item`, `index`, `group`, `group-index`. |
-| empty | Shown when the visible option list is empty. |
 | suffix | Trigger suffix area. Replaces the default chevron icon. |
 | footer | Bottom area of the dropdown, below the option list. |
 

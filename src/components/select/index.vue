@@ -127,6 +127,19 @@ const translatedLabel = computed(() => {
 const configProvider = useConfigProvider()
 
 const computedSize = computed(() => props.size || configProvider.size)
+/**
+ * The panel stays blank until the keyword explains the emptiness; `''` says so explicitly,
+ * because `undefined` would fall back to the list's own "no data" copy.
+ */
+const emptyText = computed(() => {
+  if (props.emptyText !== undefined) {
+    return props.emptyText
+  }
+
+  return filterKeyword.value
+    ? `${configProvider.locale.results.searchText} "${filterKeyword.value}"`
+    : ''
+})
 
 const attrs = useAttrs()
 
@@ -190,6 +203,20 @@ const createOption = computed<ListOption | null>(() => {
 const displayOptions = computed(() =>
   createOption.value ? [createOption.value, ...listOptions.value] : listOptions.value,
 )
+/** Shared by both branches of the list, so they cannot drift apart. */
+const listProps = computed(() => ({
+  id: listId,
+  modelValue: selected.value,
+  options: displayOptions.value,
+  loading: pending.value,
+  failed: Boolean(error.value),
+  emptyText: emptyText.value,
+  multiple: props.multiple,
+  virtual: props.virtual,
+  loop: !props.filterable,
+  defaultActiveIndex: props.filterable ? 0 : -1,
+  class: 'max-h-68 min-h-0 h-full flex-1 overflow-auto',
+}))
 
 useAgentNode({
   name: 'select',
@@ -440,33 +467,26 @@ defineExpose({
         </label>
 
         <PList
-          :id="listId"
+          v-if="$slots.item"
           ref="listRef"
-          :model-value="selected"
-          :options="displayOptions"
-          :loading="pending"
-          :failed="Boolean(error)"
-          :multiple="multiple"
-          :virtual="virtual"
-          :loop="!filterable"
-          :default-active-index="filterable ? 0 : -1"
-          class="max-h-68 min-h-0 h-full flex-1 overflow-auto"
+          v-bind="listProps"
           @update:model-value="onListUpdate"
           @retry="onRetry"
         >
-          <template v-if="$slots.item" #item="itemSlotProps">
+          <template #item="itemSlotProps">
             <slot name="item" v-bind="itemSlotProps" />
           </template>
-
-          <template #empty>
-            <slot name="empty">
-              <template v-if="filterKeyword">
-                {{ configProvider.locale.results.searchText }}
-                <span class="whitespace-pre text-foreground">"{{ filterKeyword }}"</span>
-              </template>
-            </slot>
-          </template>
         </PList>
+
+        <!-- Without the caller's item slot the list keeps no slot at all, so a re-render of this
+             component that leaves its props alone is skipped instead of patching every row. -->
+        <PList
+          v-else
+          ref="listRef"
+          v-bind="listProps"
+          @update:model-value="onListUpdate"
+          @retry="onRetry"
+        />
 
         <div v-if="$slots.footer" class="pxd-select--footer p-2 border-t">
           <slot name="footer" />

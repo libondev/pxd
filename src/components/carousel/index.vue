@@ -2,7 +2,7 @@
 import type { CarouselChangeReason, CarouselEmits, CarouselMove, CarouselProps } from './types'
 import type { CSSProperties } from 'vue'
 import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
-import { computed, nextTick, onBeforeUnmount, shallowRef, useSlots, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { optionItems } from '../../agent/items.js'
 import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
@@ -91,7 +91,6 @@ const loopPlacement = computed(() => {
   return virtualIndex.value >= count - 1 ? 'end' : 'none'
 })
 
-const slots = useSlots()
 const configProvider = useConfigProvider()
 const notify = useAgentChange(emits)
 
@@ -444,8 +443,7 @@ onBeforeUnmount(stop)
             :aria-label="`${index + 1} / ${slideCount}`"
             class="pxd-carousel-item size-full shrink-0 content-visibility-auto intrinsic-size-auto"
           >
-            <slot v-if="slots.item" name="item" :item="option" :index="index" />
-            <template v-else>{{ option.label }}</template>
+            <slot name="item" :item="option" :index="index">{{ option.label }}</slot>
           </div>
         </template>
       </div>

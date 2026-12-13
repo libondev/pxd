@@ -15,7 +15,7 @@ import IconList from '@tabler/icons-vue/icons/IconList'
 import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import IconMinus from '@tabler/icons-vue/icons/IconMinus'
 import IconTrash from '@tabler/icons-vue/icons/IconTrash'
-import { computed, shallowRef, useSlots, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { changeDetailsFor } from '../../composables/_internal/use-change-details.js'
@@ -116,13 +116,7 @@ const notify = useAgentChange(emits)
 const configProvider = useConfigProvider()
 
 const computedSize = computed(() => props.size || configProvider.size)
-const emptyText = computed(() => props.empty ?? configProvider.locale.results.noData)
-
-const slots = useSlots()
-
-const hasItemSlot = computed(() => !!slots.item)
-const hasEmptySlot = computed(() => !!slots.empty)
-const hasItemContentSlot = computed(() => !!slots['item-content'])
+const emptyText = computed(() => props.emptyText ?? configProvider.locale.results.noData)
 
 const { attrs, classes } = useTailwindVariant(
   {
@@ -407,35 +401,26 @@ defineExpose({
         }"
       >
         <li v-if="currentItems.length === 0" class="pxd-todo-list--empty text-foreground-secondary">
-          <slot v-if="hasEmptySlot" name="empty" />
-          <template v-else>{{ emptyText }}</template>
+          <slot name="empty">{{ emptyText }}</slot>
         </li>
 
-        <template v-for="(item, index) in currentItems" :key="item.id ?? index">
-          <li
-            v-if="hasItemSlot"
-            class="pxd-todo-list--item gap-2 flex items-center"
-            :data-status="resolveStatus(item)"
-            @click="onItemClick(index, item)"
-          >
-            <slot
-              name="item"
-              :item="item"
-              :index="index"
-              :status="resolveStatus(item)"
-              :toggle="() => onItemClick(index, item)"
-            />
-          </li>
-
-          <li
-            v-else
-            class="pxd-todo-list--item gap-2 flex items-center"
-            :class="{
-              'cursor-pointer': !readonly && !item.disabled,
-              'opacity-50': item.disabled,
-            }"
-            :data-status="resolveStatus(item)"
-            @click="onItemClick(index, item)"
+        <li
+          v-for="(item, index) in currentItems"
+          :key="item.id ?? index"
+          class="pxd-todo-list--item gap-2 flex items-center"
+          :class="{
+            'cursor-pointer': !readonly && !item.disabled,
+            'opacity-50': item.disabled,
+          }"
+          :data-status="resolveStatus(item)"
+          @click="onItemClick(index, item)"
+        >
+          <slot
+            name="item"
+            :item="item"
+            :index="index"
+            :status="resolveStatus(item)"
+            :toggle="() => onItemClick(index, item)"
           >
             <button
               class="pxd-todo-list--indicator p-0 block size-em shrink-0 border-none bg-transparent leading-none text-inherit self-focus-ring"
@@ -469,36 +454,28 @@ defineExpose({
             </button>
 
             <div class="pxd-todo-list--body min-w-0 flex-1">
-              <div v-if="hasItemContentSlot" class="pxd-todo-list--text min-w-0">
-                <slot
-                  name="item-content"
-                  :item="item"
-                  :index="index"
-                  :status="resolveStatus(item)"
-                />
+              <div class="pxd-todo-list--text min-w-0">
+                <slot name="item-content" :item="item" :index="index" :status="resolveStatus(item)">
+                  <div
+                    :class="{
+                      'text-foreground-secondary line-through': resolveStatus(item) === 'completed',
+                    }"
+                  >
+                    {{ item.label }}
+                  </div>
+
+                  <div
+                    v-if="item.description"
+                    :class="{ 'line-through': resolveStatus(item) === 'completed' }"
+                    class="pxd-todo-list--description text-xs mbs-0.5 text-foreground-secondary"
+                  >
+                    {{ item.description }}
+                  </div>
+                </slot>
               </div>
-
-              <template v-else>
-                <div
-                  class="pxd-todo-list--text min-w-0"
-                  :class="{
-                    'text-foreground-secondary line-through': resolveStatus(item) === 'completed',
-                  }"
-                >
-                  {{ item.label }}
-                </div>
-
-                <div
-                  v-if="item.description"
-                  :class="{ 'line-through': resolveStatus(item) === 'completed' }"
-                  class="pxd-todo-list--description text-xs mbs-0.5 text-foreground-secondary"
-                >
-                  {{ item.description }}
-                </div>
-              </template>
             </div>
-          </li>
-        </template>
+          </slot>
+        </li>
       </ul>
     </div>
   </details>

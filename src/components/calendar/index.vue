@@ -720,7 +720,7 @@ watch(
               aria-hidden="true"
             />
             <PCalendarDay
-              v-else
+              v-else-if="$slots.item"
               :day="day"
               :compact="compact"
               :selected="isSelected(day)"
@@ -729,10 +729,22 @@ watch(
               @change="selectDate"
               @preview="previewDay"
             >
-              <template v-if="$slots.item" #default="slotProps">
+              <template #default="slotProps">
                 <slot name="item" v-bind="slotProps" />
               </template>
             </PCalendarDay>
+            <!-- A cell without the caller's slot stays slot-free, so a day whose props did not
+                 change is skipped instead of re-rendered with the rest of the grid. -->
+            <PCalendarDay
+              v-else
+              :day="day"
+              :compact="compact"
+              :selected="isSelected(day)"
+              :in-range="isInRange(day)"
+              :range-invalid="isRangeInvalid(day)"
+              @change="selectDate"
+              @preview="previewDay"
+            />
           </template>
         </div>
       </div>

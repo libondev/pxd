@@ -344,6 +344,26 @@ describe('mention', () => {
     wrapper.unmount()
   })
 
+  it('shows the empty text from the empty prop', async () => {
+    const wrapper = mount(Mention, {
+      attachTo: document.body,
+      props: { options, inlineQuery: true, emptyText: 'Nothing matched.' },
+    })
+    const el = editor()!
+
+    typeText(el, 'Hello ')
+    typeText(el, '@', true)
+    await flushPopover()
+
+    typeText(el, 'zzz')
+    await flushPopover()
+
+    expect(listLabels()).toEqual([])
+    expect(document.body.querySelector('.pxd-list--empty')?.textContent).toBe('Nothing matched.')
+
+    wrapper.unmount()
+  })
+
   it('replaces the whole inline query with the chip on select', async () => {
     const wrapper = mount(Mention, {
       attachTo: document.body,

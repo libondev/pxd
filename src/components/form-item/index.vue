@@ -71,9 +71,6 @@ const autoSlots = computed(() => (isNative.value ? {} : (props.componentSlots ??
 
 const slots = useSlots()
 
-const hasLabel = computed(() => Boolean(props.label || slots.label))
-const hasDescription = computed(() => Boolean(props.description || slots.description))
-
 const form = useFormContext(null)
 
 const controlId = computed(() =>
@@ -135,7 +132,7 @@ const isTouched = computed(() => (hasName.value && form ? form.form.isTouched(pa
 const describedBy = computed(() => {
   const ids: string[] = []
 
-  if (hasDescription.value) {
+  if (props.description || slots.description) {
     ids.push(descriptionId.value)
   }
 
@@ -338,15 +335,18 @@ defineExpose({
     :data-touched="isTouched || undefined"
     :data-label-position="position"
     role="group"
-    :aria-labelledby="hasLabel ? labelId : undefined"
+    :aria-labelledby="label || $slots.label ? labelId : undefined"
     class="pxd-form-item gap-1 flex flex-col"
     :style="itemStyle"
     v-bind="$attrs"
     @focusout="onFocusout"
   >
-    <div v-if="hasLabel || resolvedHint" class="pxd-form-item--head gap-2 flex items-baseline">
+    <div
+      v-if="label || $slots.label || resolvedHint"
+      class="pxd-form-item--head gap-2 flex items-baseline"
+    >
       <label
-        v-if="hasLabel"
+        v-if="label || $slots.label"
         :id="labelId"
         :for="props.for ?? controlId"
         class="pxd-form-item--label text-sm text-gray-900"
@@ -375,7 +375,7 @@ defineExpose({
       </Component>
 
       <p
-        v-if="hasDescription"
+        v-if="description || $slots.description"
         :id="descriptionId"
         class="pxd-form-item--description text-xs text-foreground-secondary"
       >

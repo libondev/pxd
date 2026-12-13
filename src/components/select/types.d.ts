@@ -1,6 +1,11 @@
 import type { ButtonVariant } from '../../types/components/button'
 import type { ChangeDetails, ChangeReason } from '../../types/shared/change'
-import type { ComponentClass, ComponentSizeWithXs, ComponentShape } from '../../types/shared/props'
+import type {
+  ComponentClass,
+  ComponentSizeWithXs,
+  ComponentShape,
+  ComponentText,
+} from '../../types/shared/props'
 import type {
   ListFilterMethodFn,
   ListModelValue,
@@ -33,6 +38,7 @@ export interface SelectProps {
   filterMethod?: ListFilterMethodFn
   remoteFilter?: ListRemoteFilterFn
   labelFormat?: (items: ListOptions) => string
+  emptyText?: ComponentText
 }
 
 export interface SelectEmits {

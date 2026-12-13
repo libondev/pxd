@@ -7,6 +7,7 @@ import type {
 } from '../../src/components/tree/types'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vite-plus/test'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import Tree from '../../src/components/tree/index.vue'
 
 const data = [
@@ -1435,6 +1436,32 @@ describe('tree', () => {
     expect(withSlot.findAll('.pxd-tree--icon').length).toBe(3)
 
     withSlot.unmount()
+  })
+
+  it('should pick up a node slot the parent starts passing after mount', async () => {
+    // Slot presence is a render-time read: a `computed` over `useSlots()` keeps the value it saw
+    // on the first render, so the icon column would never appear.
+    const showIcon = ref(false)
+
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(
+            Tree,
+            { data },
+            showIcon.value ? { 'node-icon': () => h('i', { 'data-test': 'icon' }) } : {},
+          ),
+      }),
+    )
+
+    expect(wrapper.findAll('.pxd-tree--icon').length).toBe(0)
+
+    showIcon.value = true
+    await nextTick()
+
+    expect(wrapper.findAll('.pxd-tree--icon').length).toBe(3)
+
+    wrapper.unmount()
   })
 
   it('should show only the matched rows when search-matches-only is set', async () => {

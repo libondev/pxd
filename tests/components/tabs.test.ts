@@ -1,3 +1,4 @@
+import type { TabsOption } from '../../src/components/tabs/types'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { createSSRApp, defineComponent, h, nextTick, ref } from 'vue'
@@ -521,7 +522,7 @@ describe('tabs', () => {
         options: OPTIONS,
       },
       slots: {
-        label: ({ active, option }: { active: boolean; option: { value: string } }) =>
+        label: ({ active, option }: { active: boolean; option: TabsOption }) =>
           h('span', { 'data-active': String(active) }, `slot-${option.value}`),
       },
     })

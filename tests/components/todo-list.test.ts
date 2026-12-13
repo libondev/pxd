@@ -140,7 +140,7 @@ describe('todo-list', () => {
   })
 
   it('uses a custom empty text', async () => {
-    const wrapper = await mountTodoList({ data: [], empty: 'Nothing here' })
+    const wrapper = await mountTodoList({ data: [], emptyText: 'Nothing here' })
 
     expect(wrapper.find('.pxd-todo-list--empty').text()).toBe('Nothing here')
 

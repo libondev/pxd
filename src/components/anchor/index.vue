@@ -322,23 +322,22 @@ defineExpose({
         class="pxd-anchor--item m-0 flex list-none"
       >
         <slot
-          v-if="$slots.item"
           name="item"
           v-bind="row"
           :active="row.item.id === activeId"
           :select="(event: PointerEvent) => onItemClick(row.item, event)"
-        />
-        <a
-          v-else
-          :href="`#${row.item.id}`"
-          class="pxd-anchor--item-label py-1.5 pe-2 block w-full max-w-full cursor-pointer truncate rounded-md text-start no-underline self-focus-ring outline-none motion-safe:transition-[color,background,border-radius]"
-          :class="row.item.id === activeId ? ITEM_ACTIVE_CLASS : ITEM_IDLE_CLASS"
-          :style="{ paddingInlineStart: `${row.depth * INDENT_STEP + INDENT_BASE}px` }"
-          :aria-current="row.item.id === activeId ? 'location' : undefined"
-          @click="onItemClick(row.item, $event)"
         >
-          {{ row.item.label }}
-        </a>
+          <a
+            :href="`#${row.item.id}`"
+            class="pxd-anchor--item-label py-1.5 pe-2 block w-full max-w-full cursor-pointer truncate rounded-md text-start no-underline self-focus-ring outline-none motion-safe:transition-[color,background,border-radius]"
+            :class="row.item.id === activeId ? ITEM_ACTIVE_CLASS : ITEM_IDLE_CLASS"
+            :style="{ paddingInlineStart: `${row.depth * INDENT_STEP + INDENT_BASE}px` }"
+            :aria-current="row.item.id === activeId ? 'location' : undefined"
+            @click="onItemClick(row.item, $event)"
+          >
+            {{ row.item.label }}
+          </a>
+        </slot>
       </li>
     </ol>
   </nav>

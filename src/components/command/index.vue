@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { ListOptionSelected } from '../list/types'
 import type { CommandCloseReason, CommandEmits, CommandProps } from './types'
-import { nextTick, shallowRef, watch } from 'vue'
+import { computed, nextTick, shallowRef, watch } from 'vue'
 import { optionItems } from '../../agent/items.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useListKeyboardController } from '../../composables/_internal/use-list-keyboard-controller.js'
@@ -31,7 +31,6 @@ const emits = defineEmits<CommandEmits>()
 
 const uniqueId = getUniqueId()
 const listId = getUniqueId('command-list')
-
 // The dialog says which way it closed; the menu passes that on instead of assuming.
 let closeReason: CommandCloseReason = 'close-press'
 
@@ -46,6 +45,17 @@ const { listOptions, pending } = useListSearch(() => props.options ?? [], filter
   remoteFilter: () => props.remoteFilter,
 })
 
+/** Shared by both branches of the list, so they cannot drift apart. */
+const listProps = computed(() => ({
+  id: listId,
+  virtual: props.virtual,
+  options: listOptions.value,
+  loading: pending.value,
+  defaultActiveIndex: 0,
+  emptyText: `${configProvider.locale.results.searchText} "${filterKeyword.value}"`,
+  class: 'sm:max-h-100 h-full overflow-auto',
+}))
+
 const { onKeydown: onListKeydown } = useListKeyboardController({
   enabled: () => modelValue.value,
   onCommand: (command) => listRef.value?.dispatch(command) ?? false,
@@ -57,7 +67,6 @@ const { onKeydown: onListKeydown } = useListKeyboardController({
     End: 'last',
   },
 })
-
 useAgentNode({
   name: 'command',
   // The list inside reports them while it is on the page, and a step reaches it there.
@@ -169,25 +178,15 @@ watch(listOptions, async () => {
       </label>
     </template>
 
-    <PList
-      :id="listId"
-      ref="listRef"
-      :virtual="virtual"
-      :options="listOptions"
-      :loading="pending"
-      :default-active-index="0"
-      class="sm:max-h-100 h-full overflow-auto"
-      @change="onListItemSelect"
-    >
-      <template v-if="$slots.item" #item="itemSlotProps">
+    <PList v-if="$slots.item" ref="listRef" v-bind="listProps" @change="onListItemSelect">
+      <template #item="itemSlotProps">
         <slot name="item" v-bind="itemSlotProps" />
       </template>
-
-      <template #empty>
-        {{ configProvider.locale.results.searchText }}
-        <span class="whitespace-pre text-foreground">"{{ filterKeyword }}"</span>
-      </template>
     </PList>
+
+    <!-- Without the caller's item slot the list keeps no slot at all, so a re-render of this
+         component that leaves its props alone is skipped instead of patching every row. -->
+    <PList v-else ref="listRef" v-bind="listProps" @change="onListItemSelect" />
 
     <slot name="footer" />
   </PModal>

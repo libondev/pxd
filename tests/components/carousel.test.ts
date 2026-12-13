@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { nextTick } from 'vue'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import Carousel from '../../src/components/carousel/index.vue'
 import { changePayloads } from '../helpers/changes'
 
@@ -318,6 +318,30 @@ describe('carousel', () => {
 
     expect(progress()).toHaveLength(1)
     expect(progress()[0].element.closest('[data-index]')?.getAttribute('data-index')).toBe('1')
+
+    wrapper.unmount()
+  })
+
+  it('should swap to the item slot when the parent starts passing one', async () => {
+    const showSlot = ref(false)
+
+    const wrapper = mount(
+      defineComponent({
+        setup: () => () =>
+          h(
+            Carousel,
+            { autoplay: false, options: [{ value: 'a', label: 'A' }] },
+            showSlot.value ? { item: () => h('span', { class: 'custom-slide' }, 'custom') } : {},
+          ),
+      }),
+    )
+
+    expect(wrapper.find('.custom-slide').exists()).toBe(false)
+
+    showSlot.value = true
+    await nextTick()
+
+    expect(wrapper.find('.custom-slide').exists()).toBe(true)
 
     wrapper.unmount()
   })

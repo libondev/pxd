@@ -78,7 +78,8 @@ Prop 名称回答的是「调用者在选择哪个问题」，不是组件内部
 - `type` 只用于原生 HTML `type`。原生属性优先按原名透传；只有需要默认值、值转换，或与 `$attrs` 冲突时才显式声明同名 prop。
 - `size` 只接受设计令牌（`sm` / `md` / `lg` 及其扩展）。需要任意 CSS 长度时统一用 `dimension`，不要拆成 `diameter` / `fontSize` / `width` / `height`。
 - 可见标题用 `heading`，不要用 `title`：`title` 是原生全局属性，声明成 prop 会拦截原生 tooltip；覆盖它的插槽也叫 `heading`。
-- 插槽名应与它覆盖的 prop 同名，不要保留旧名字。
+- 插槽名应与它覆盖的 prop 同名，不要保留旧名字。唯一例外是空态的 `#empty`：`emptyText` / `#empty` 这组名字已在 List、TodoList、Tree、Trace 四处稳定，`#empty` 比 `#empty-text` 更通用，改它只会让调用方多一次迁移。
+- 状态文案用 `*Text`：`emptyText`、`loadingText`、`finishedText`、`moreText`/`lessText`、`confirmText`/`cancelText`；只有错误消息用 `errorMessage`（配 `#error-message` 槽）。文案 prop 不叫 `empty`——那读起来像布尔开关。
 - 状态统一用 `status`；布尔失败状态用 `failed`，错误消息用 `errorMessage`，错误对象用 `error`。
 - `position` 用于锚点位置；屏幕边缘用 `side`；更具体的位置用完整名字（如 `timestampPosition`、`ellipsisPosition`）。
 - 弹层初始聚焦目标用 `initialFocus`；原生 `autofocus` 只用于表单控件。
@@ -104,6 +105,23 @@ Prop 名称回答的是「调用者在选择哪个问题」，不是组件内部
 - 数据里可以再嵌选项：`QuestionnaireQuestion.options` 是正确写法。
 - 数组别名跟随 prop 名：`options` 用 `XxxOptions`，`data` 用 `XxxData`，不要出现 `data: XxxOptions` 这种错位。
 - 判断标准是「这些子项是不是用户可选的选项」，不是「组件内部把它叫什么」：头像、待办行、树节点是 `data`，下拉项、单选组、轮播幻灯片是 `options`。
+
+## 转发插槽
+
+把调用者的插槽转给 `v-for` 里的子组件时，三种形态对应三种成本，按判据选，不要求全库同一种写法：
+
+| 形态 | 用在 | 代价 |
+| --- | --- | --- |
+| 内联 `<slot name="x">{{ 默认值 }}</slot>` | 子项是元素（`div` / `li` / `button` / `a`） | 无——`shouldUpdateComponent` 只作用于组件 vnode |
+| 两个子组件：带插槽模板的一个、空的一个 | 子项是组件，且有「传槽 / 不传槽」两种常态 | 属性写两遍（用一个 props 对象 + `v-bind` 收拢） |
+| 插槽函数按普通 prop 传入（`_internal/slot-render.ts`） | 子项是组件、行数大、且高频局部更新 | 多一层组件；只有实测收益时才用 |
+
+- 守卫必须包住**子组件**：`<template v-if="$slots.x" #x>` 走的是 `createSlots`，子组件照样带 `DYNAMIC_SLOTS`，条件为假也躲不掉。
+- 但条件转发不能一律去掉：把空槽转进去会占住子组件的插槽位，子组件自己的插槽 fallback 就不再渲染（`PStepsItem`、`PListItem` 的 `#item` 依赖这一点）。
+- 插槽是否存在，只能在渲染期读（`$slots.x` / `slots['x']`），不要包进 `computed`。
+- **文案这类数据走 prop，不走插槽**：`PList` 的 `empty` / `errorMessage` 就是这条——宿主传字符串，渲染和默认值都归 `PList`。转发槽会让 `_: 3 FORWARDED` 在运行时被升级成 `DYNAMIC + 1024`，把「数据」换成 prop 才能让子组件重新可跳过。
+- 插槽只留给富文本覆盖（`#item` / `#empty` 这类），且一个组件最多保留它会真正用上的那几个。
+- 具体的症状与实测数据见 `pitfalls.md`；改完要有渲染次数测试守着。
 
 ## After creating a component
 

@@ -262,6 +262,7 @@ function onKeydown(ev) {
 | loading | `boolean` | - | Cover the list with a loading mask, hide the `empty` and `error-message` slots and block selection |
 | failed | `boolean` | `false` | Show the error message instead of the `empty` slot; it is clickable and emits `retry` |
 | error-message | `ComponentText` | `'Request failed. Click to reload'` | Default text of the error message, replaceable through the `error-message` slot |
+| empty-text | `ComponentText` | `locale.results.noData` | Text shown when there is no row, replaceable through the `empty` slot |
 | multiple | `boolean` | - | Let several options be selected at the same time |
 | default-active-index | `number` | `-1` | Option active before the user navigates |
 | loop | `boolean` | `true` | Wrap keyboard navigation around both ends |
@@ -338,7 +339,7 @@ render-only `as` and `icon`.
 | --- | --- |
 | item | Item content: `{ item, index, group, groupIndex }` |
 | error-message | Error message shown while `failed` is set; click it to emit `retry` |
-| empty | Enable when there is no data to display |
+| empty | Replaces `empty-text` when there is no data to display |
 
 ## ListItem Slots
 

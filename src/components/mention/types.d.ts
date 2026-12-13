@@ -1,5 +1,5 @@
 import type { ChangeDetails, ChangeReason } from '../../types/shared/change'
-import type { ComponentClass, ComponentSize } from '../../types/shared/props'
+import type { ComponentClass, ComponentSize, ComponentText } from '../../types/shared/props'
 import type { ListFilterMethodFn, ListOptionSelected, ListOptions } from '../list/types'
 
 export type MentionChangeReason = Extract<ChangeReason, 'typed'>
@@ -33,6 +33,7 @@ export interface MentionProps {
   editorAttrs?: Record<string, unknown>
   contentClass?: ComponentClass
   wrapperClass?: ComponentClass
+  emptyText?: ComponentText
   beforeInsert?: (payload: MentionSelectPayload) => boolean | void
 }
 

@@ -11,7 +11,7 @@ import type {
   TreeData,
   TreeProps,
 } from './types'
-import { computed, shallowRef, useSlots, watch } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { treeItems } from '../../agent/items.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { changeDetailsFor } from '../../composables/_internal/use-change-details.js'
@@ -119,16 +119,6 @@ const containerStyle = computed(() => {
 const focused = shallowRef(false)
 const dragEnabled = computed(() => props.draggable && !props.disabled && !searching.value)
 const rowsTransitionEnabled = computed(() => !(props.virtual || searchValue.value))
-
-const slots = useSlots()
-
-const hasNodeSlot = computed(
-  () =>
-    !!slots['node-switcher'] ||
-    !!slots['node-icon'] ||
-    !!slots['node-content'] ||
-    !!slots['node-suffix'],
-)
 
 const {
   matches: remoteMatches,
@@ -793,7 +783,12 @@ defineExpose({
         >
           <div class="pxd-tree--clip min-h-0">
             <PTreeNode
-              v-if="hasNodeSlot"
+              v-if="
+                $slots['node-switcher'] ||
+                $slots['node-icon'] ||
+                $slots['node-content'] ||
+                $slots['node-suffix']
+              "
               :id="entry.id"
               :node="entry.node"
               :label="entry.node[fields.label]"

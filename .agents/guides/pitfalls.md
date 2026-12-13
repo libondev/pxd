@@ -115,7 +115,7 @@ a comment beside the fix.
 
 - **Symptom**: `<slot name="item-content">` never renders even though the consumer passes it, while a sibling `<slot name="header">` works; the component silently falls back to its default markup.
 - **Cause**: `useSlots()` returns the raw slot map, so `slots.itemContent` looks up `itemContent` and never matches `item-content`; the compiler does not normalise the two spellings.
-- **Fix**: Look the slot up by its exact name — `slots['item-content']` — hoisted into a `computed` boolean the template branches on.
+- **Fix**: Look the slot up by its exact name — `slots['item-content']`, or `$slots['item-content']` in the template — **at render time**. Never behind a `computed`: `useSlots()` returns the map Vue rewrites between renders, so `computed(() => !!slots.item)` caches the first answer and a slot the parent starts passing later never renders (Vue 2.7 exposed slots reactively, which is why the computed used to work).
 
 ### Volar error cache shows deleted identifiers
 
@@ -165,6 +165,11 @@ a comment beside the fix.
 - **Symptom**: Selecting a date in PCalendar re-rendered all 42 day cells per click while only 2 changed in the DOM.
 - **Cause**: `patchFlag & 1024` (`DYNAMIC_SLOTS`) makes `shouldUpdateComponent` return `true` unconditionally, and forwarded slot children (`_: 3`) get that flag whenever the owning component's own slots are unstable.
 - **Fix**: Do not forward user slots inside `v-for` children — render the child without slot children when the user slot is absent (`v-if="$slots.default"` branch plus a slot-less `v-else`), so unchanged cells skip via the props path. `v-memo` would also fix it but adds per-cell memo bookkeeping; setting `useSlots()._ = 1` works but rides on undocumented SlotFlags.
+- **The guard has to wrap the child, not the slot**: `<template v-if="$slots.x" #x>` compiles through `createSlots` (`_: 2`) and sets `DYNAMIC_SLOTS` on the one remaining child, so it pays the cost even when the condition is false. Two child tags, one carrying the slot templates and one carrying nothing, is what makes the no-slot case cheap.
+- **A plain element never needs the split**: `shouldUpdateComponent` only runs for component vnodes, so a `div`/`li`/`button`/`a` in a `v-for` should give the default content to `<slot name="x">fallback</slot>` instead of branching on `$slots`.
+- **Runtime, not just compile time**: `normalizeChildren` re-reads forwarded slots (`_: 3`) on every parent render — `_: 1` (STABLE) when the wrapper's own slots are stable, otherwise `_: 2` and `patchFlag |= 1024`. So a forwarding wrapper inherits the caller's slot stability; check the flag on the rendered vnode before blaming the template.
+- **Community**: vuejs/core#9380 is the same report; vuejs/core#9427 stopped `v-for` slot content that references no scope variable from being forced dynamic. Re-measure before adding a guard to a new component — the compiler keeps getting better at this.
+- **A forwarded slot is not only a compile problem**: `PStelect`'s `#empty` used to forward `$slots.empty`, which kept `_: 3` on the list and made the guard pointless — even the two-branch version still re-rendered it. Moving the copy to `PList`'s `empty` prop removed the slot entirely, and the list now skips when its props are unchanged (`tests/components/select.render.test.ts`). When a wrapper forwards a slot only to pass **data** (text, label, count), make it a prop.
 - **Related**: the props path fails the same way when a rebuilt object prop gives the child a new identity — `shouldUpdateComponent` compares prop *values*, so pass the fields that matter instead of the whole row object. Count renders by `instance.subTree` identity: `instance.vnode` is replaced on the skip path too and cannot tell the two apart.
 
 ### Vue test warnings: unresolved components and reactive component props
@@ -195,7 +200,7 @@ a comment beside the fix.
 
 - **Symptom**: `keep-alive` looks wired up but switching away and back resets the panel state anyway.
 - **Cause**: `<KeepAlive><Component :is="slotFn" /></KeepAlive>` makes the child a function component (shapeFlag `FUNCTIONAL_COMPONENT`), and KeepAlive's cache branch only accepts `STATEFUL_COMPONENT` (`shapeFlag & 4`) or suspense (`& 128`) children. Everything else falls through `current = null; return rawVNode` and is re-created on every activation.
-- **Fix**: Put a real component in between. `src/components/tabs/tab-slot.ts` renders slot content inside `defineComponent`, and KeepAlive then caches it. Never hand a slot function to `<component :is>`.
+- **Fix**: Put a real component in between. `src/components/_internal/slot-render.ts` (`PSlotRender`) renders slot content inside `defineComponent`, and KeepAlive then caches it. Never hand a slot function to `<component :is>`.
 
 ### Self-registering children never reach the first render pass
 
@@ -209,7 +214,7 @@ a comment beside the fix.
 - **Cause**: Children declared in a `v-for` with slot content get `DYNAMIC_SLOTS`, so `shouldUpdateComponent` returns `true` for all of them. The content is *not* the shared-render-effect problem it looks like: a scoped slot function is invoked by the child that renders it, so reactive reads inside it already land in that child's effect.
 - **Tried**: A stateful wrapper taking the slot function as a `render` prop plus stable scope props (`PCarouselItemSlot` / `PListItemSlot`). It does skip unchanged content — counters prove the wrappers rendered once while the container re-rendered hundreds of times — but it is slower: PList 200-row hover sweep 1.38s -> 1.70s; PCarousel 20 slides x 200 swipe frames 23.0ms -> 57.6ms.
 - **Fix**: Keep the inline `<slot>`; rebuilding a row/slide vnode tree is cheaper than the per-item component vnode + `shouldUpdateComponent` path the wrapper adds to every container render. Both wrappers were measured and reverted.
-- **Both outcomes are the same root cause, and `PTrace` found the way out when the rows *are* their own component anyway.** A `v-for` child compiled with slot content carries `DYNAMIC_SLOTS` (`1032`), so it patches whatever its props say; a `v-if` branch *without* content does not. Passing the caller's slot function down as a plain prop (`cellSlot: slots.cell`) keeps the child's vnode slot-free and the function's identity stable, so `shouldUpdateComponent` finally compares props: a 500-row trace went 35ms -> 4.7ms per arrow key with a `#cell` in use, and 4.6ms against `PTree`'s 5.0ms. Render the content through a one-line helper component (`trace/slot.ts`), never `{{ slot() }}` — `toDisplayString` throws on a vnode array.
+- **Both outcomes are the same root cause, and `PTrace` found the way out when the rows *are* their own component anyway.** A `v-for` child compiled with slot content carries `DYNAMIC_SLOTS` (`1032`), so it patches whatever its props say; a `v-if` branch *without* content does not. Passing the caller's slot function down as a plain prop (`cellSlot: slots.cell`) keeps the child's vnode slot-free and the function's identity stable, so `shouldUpdateComponent` finally compares props: a 500-row trace went 35ms -> 4.7ms per arrow key with a `#cell` in use, and 4.6ms against `PTree`'s 5.0ms. Render the content through a one-line helper component (`src/components/_internal/slot-render.ts`), never `{{ slot() }}` — `toDisplayString` throws on a vnode array.
 
 ### Roving tabindex without a key handler locks keyboard users out
 

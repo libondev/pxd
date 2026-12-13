@@ -793,6 +793,23 @@ describe('list', () => {
     wrapper.unmount()
   })
 
+  it('should take the empty text from the empty prop, and let the slot replace it', () => {
+    const fromProp = mount(List, { props: { options: [], emptyText: 'Nothing here.' } })
+
+    expect(fromProp.find('.pxd-list--empty').text()).toBe('Nothing here.')
+
+    fromProp.unmount()
+
+    const fromSlot = mount(List, {
+      props: { options: [], emptyText: 'Nothing here.' },
+      slots: { empty: 'From the slot.' },
+    })
+
+    expect(fromSlot.find('.pxd-list--empty').text()).toBe('From the slot.')
+
+    fromSlot.unmount()
+  })
+
   it('should show the loading mask and hide the empty slot when loading', async () => {
     const wrapper = mount(List, {
       props: { loading: true, options: [] },

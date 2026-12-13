@@ -46,6 +46,14 @@ const listModelValue = computed(() => {
 
   return selected.value
 })
+/** Shared by both branches of the list, so they cannot drift apart. */
+const listProps = computed(() => ({
+  modelValue: listModelValue.value,
+  options: props.options,
+  multiple: props.multiple,
+  virtual: props.virtual,
+  class: 'max-h-68 h-full overflow-auto',
+}))
 
 const { onKeydown } = useListKeyboardController({
   enabled: () => popoverVisible.value,
@@ -59,7 +67,6 @@ const { onKeydown } = useListKeyboardController({
     ' ': 'activate',
   },
 })
-
 useAgentNode({
   name: 'dropdown',
   namedBy: 'button',
@@ -125,18 +132,19 @@ watch(popoverVisible, async (visible) => {
 
     <template #content>
       <PList
+        v-if="$slots.item"
         ref="listRef"
-        :model-value="listModelValue"
-        :options="options"
-        :multiple="multiple"
-        :virtual="virtual"
-        class="max-h-68 h-full overflow-auto"
+        v-bind="listProps"
         @update:model-value="onListModelUpdate"
       >
-        <template v-if="$slots.item" #item="itemSlotProps">
+        <template #item="itemSlotProps">
           <slot name="item" v-bind="itemSlotProps" />
         </template>
       </PList>
+
+      <!-- Without the caller's item slot the list keeps no slot at all, so a re-render of this
+           component that leaves its props alone is skipped instead of patching every row. -->
+      <PList v-else ref="listRef" v-bind="listProps" @update:model-value="onListModelUpdate" />
 
       <div v-if="$slots.footer" class="pxd-dropdown--footer p-2 border-t">
         <slot name="footer" />

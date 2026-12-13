@@ -56,6 +56,7 @@ export interface ListProps {
   loading?: boolean
   failed?: boolean
   errorMessage?: ComponentText
+  emptyText?: ComponentText
   virtual?: boolean
   itemSize?: number
   overScan?: number

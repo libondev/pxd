@@ -34,7 +34,6 @@ const tabCallbacks = new WeakMap<
   TabsOption,
   {
     setRef: (el: unknown) => void
-    label: () => ReturnType<typeof renderLabel>
     item: () => ReturnType<typeof renderItem>
   }
 >()
@@ -143,10 +142,6 @@ function isActivated(option: TabsOption) {
   return isActiveOption(option) || activatedValues.value.includes(option.value)
 }
 
-function renderLabel(option: TabsOption) {
-  return slots.label?.({ active: isActiveOption(option), option })
-}
-
 function renderItem(option: TabsOption) {
   return slots.item?.({ active: isActiveOption(option), option })
 }
@@ -157,7 +152,6 @@ function getTabCallbacks(option: TabsOption) {
   if (!callbacks) {
     callbacks = {
       setRef: (el: unknown) => setTabRef(option.value, el),
-      label: () => renderLabel(option),
       item: () => renderItem(option),
     }
     tabCallbacks.set(option, callbacks)
@@ -425,10 +419,9 @@ onBeforeUnmount(() => {
             :class="isVertical ? 'justify-start' : 'justify-center'"
             @click="select(option.value)"
           >
-            <PSlotRender v-if="slots.label" :render="getTabCallbacks(option).label" />
-            <template v-else>
+            <slot name="label" :option="option" :active="isActiveOption(option)">
               {{ option.label }}
-            </template>
+            </slot>
           </button>
         </div>
       </div>

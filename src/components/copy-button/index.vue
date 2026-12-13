@@ -2,7 +2,6 @@
 import type { CopyButtonProps, CopyButtonEmits } from './types'
 import IconCheck from '@tabler/icons-vue/icons/IconCheck'
 import IconCopy from '@tabler/icons-vue/icons/IconCopy'
-import { useSlots, computed } from 'vue'
 import { useCopyClick } from '../../composables/use-copy-click.js'
 import PButton from '../button/index.vue'
 
@@ -13,12 +12,6 @@ defineOptions({
 
 const props = defineProps<CopyButtonProps>()
 const emits = defineEmits<CopyButtonEmits>()
-
-const slots = useSlots()
-
-const iconOnlyShape = computed(() => {
-  return !slots.prefix && !slots.suffix
-})
 
 const { isCopied, copyText } = useCopyClick()
 
@@ -39,7 +32,7 @@ async function onCopyClick(ev: PointerEvent) {
     data-copy-button
     class="pxd-copy-button"
     v-bind="$attrs"
-    :icon-only="iconOnlyShape"
+    :icon-only="!$slots.prefix && !$slots.suffix"
     @click="onCopyClick"
   >
     <template v-if="$slots.prefix" #prefix>

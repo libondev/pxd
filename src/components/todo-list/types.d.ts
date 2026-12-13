@@ -43,7 +43,7 @@ export interface TodoListProps {
   clearable?: boolean
   expand?: boolean
   heading?: ComponentText
-  empty?: ComponentText
+  emptyText?: ComponentText
 }
 
 export interface TodoListEmits {
