@@ -119,7 +119,7 @@ function onItemClick(ev: MouseEvent) {
 
     <slot>
       <div class="pxd-list-item--content min-w-0 flex-1">
-        <span class="min-w-0 truncate">{{ label }}</span>
+        <span class="min-w-0 block truncate" :title="label as string">{{ label }}</span>
         <div
           v-if="description"
           :title="description"
