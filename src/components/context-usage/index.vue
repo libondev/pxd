@@ -165,7 +165,7 @@ function onItemLeave() {
           item.name
         }}</span>
         <span class="text-xs text-foreground-secondary">{{ item.tokens }}</span>
-        <span class="text-xs min-w-10 inline-flex justify-end text-foreground-secondary">{{
+        <span class="text-xs min-w-12 inline-flex justify-end text-foreground-secondary">{{
           formatPercentage(item.tokens, item.percentage)
         }}</span>
       </li>
