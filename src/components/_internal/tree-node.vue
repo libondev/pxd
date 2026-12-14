@@ -1,90 +1,70 @@
 <script lang="ts" setup>
-import type { ComponentClass, ComponentText, ComponentValue } from '../../types/shared/props'
+import type { ComponentValue } from '../../types/shared/props'
 import type { TreeDropPosition, TreeHighlightPart, TreeNode } from '../tree/types'
+import type { Slot, VNodeChild } from 'vue'
 import IconCheck from '@tabler/icons-vue/icons/IconCheck'
 import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import IconMinus from '@tabler/icons-vue/icons/IconMinus'
 import { computed } from 'vue'
+import { useTreeContext } from '../../contexts/tree.js'
 
-defineOptions({
-  name: 'PTreeNode',
-  inheritAttrs: false,
-})
+defineOptions({ name: 'PTreeNode', inheritAttrs: false })
 
 const props = defineProps<{
+  id: string
   node: TreeNode
-  label: ComponentText
   value: ComponentValue
   depth: number
-  index: number
+  posInSet: number
+  setSize: number
   hasChildren: boolean
   expanded: boolean
   loading: boolean
   checked: boolean
   indeterminate: boolean
   active: boolean
-  multiple: boolean
-  disabled: boolean
-  nodeDisabled: boolean
   selectable: boolean
-  showSwitcher: boolean
-  /** The arrow stays as an indicator while a search derives the expansion itself. */
-  switcherDisabled?: boolean
-  showCheckbox: boolean
-  setSize: number
-  indent: number
-  id: string
-  highlightQuery: string
-  draggable: boolean
   dragging: boolean
   dropPosition?: TreeDropPosition
-  itemClass?: ComponentClass
 }>()
 
-const emits = defineEmits<{
-  check: [value: ComponentValue, event: MouseEvent]
-  toggle: [value: ComponentValue]
-  'row-click': [value: ComponentValue, event: MouseEvent]
-  'row-contextmenu': [value: ComponentValue, event: MouseEvent]
-  'drag-pointerdown': [value: ComponentValue, event: PointerEvent]
-}>()
-
-const disabled = computed(() => props.disabled || props.nodeDisabled)
-
+const label = computed(() => props.node[ctx.fields.value.label])
+const disabled = computed(
+  () => ctx.props.disabled || props.node[ctx.fields.value.disabled] === true,
+)
 const unavailable = computed(() => disabled.value || !props.selectable)
+const ariaChecked = computed(() => {
+  if (!ctx.props.multiple) {
+    return undefined
+  }
+  return props.indeterminate ? 'mixed' : props.checked
+})
 
 const checkboxClass = computed(() => {
   if (props.checked) {
     return unavailable.value ? 'border-gray-500 bg-gray-500' : 'border-primary bg-primary'
   }
-
   return unavailable.value
     ? 'border-gray-500 bg-gray-100 cursor-not-allowed'
     : 'border-gray-alpha-400 bg-background-100'
 })
 
-const indentSize = computed(() => Math.max(props.depth * props.indent, 8))
-
-const nodeStyle = computed(() => ({
-  paddingInlineStart: `${indentSize.value}px`,
-  '--node-indent': `${indentSize.value}px`,
-}))
+const nodeStyle = computed(() => {
+  const indent = `${Math.max(props.depth * ctx.props.indent, 8)}px`
+  return { paddingInlineStart: indent, '--node-indent': indent }
+})
 
 const parts = computed<TreeHighlightPart[] | undefined>(() => {
-  const query = props.highlightQuery
-
+  const query = ctx.highlightQuery.value
   if (!query) {
     return undefined
   }
-
-  const text = String(props.label ?? '')
+  const text = String(label.value ?? '')
   const at = text.toLowerCase().indexOf(query.toLowerCase())
-
   if (at === -1) {
     return undefined
   }
-
   return [
     { text: text.slice(0, at), matched: false },
     { text: text.slice(at, at + query.length), matched: true },
@@ -92,32 +72,34 @@ const parts = computed<TreeHighlightPart[] | undefined>(() => {
   ].filter((part) => part.text)
 })
 
-function onPointerdown(event: PointerEvent): void {
-  if (!props.draggable) {
-    return
-  }
+const ctx = useTreeContext()!
 
-  emits('drag-pointerdown', props.value, event)
+function RenderSlot(props: { slot: Slot; scope: Record<string, unknown> }): VNodeChild {
+  return props.slot(props.scope)
+}
+
+function onPointerdown(event: PointerEvent): void {
+  if (ctx.dragEnabled.value) {
+    ctx.onDragPointerDown(props.value, event)
+  }
 }
 
 /** A disabled arrow is a glyph only: the press falls through to the row instead of toggling. */
 function onSwitcherClick(event: MouseEvent): void {
-  if (props.switcherDisabled) {
+  if (ctx.searching.value) {
     return
   }
-
   event.stopPropagation()
-  emits('toggle', props.value)
+  ctx.onToggle(props.value)
 }
 </script>
 
 <template>
   <div
     data-tree-node
-    :id="id"
-    role="treeitem"
     data-tree-item
-    :data-index="index"
+    role="treeitem"
+    :id="id"
     :data-key="value"
     :data-checked="checked"
     :data-active="active"
@@ -128,15 +110,15 @@ function onSwitcherClick(event: MouseEvent): void {
     :aria-level="depth + 1"
     :aria-expanded="hasChildren ? expanded : undefined"
     :aria-busy="loading || undefined"
-    :aria-selected="multiple ? undefined : checked"
-    :aria-checked="multiple ? (indeterminate ? 'mixed' : checked) : undefined"
+    :aria-selected="ctx.props.multiple ? undefined : checked"
+    :aria-checked="ariaChecked"
     :aria-setsize="setSize"
-    :aria-posinset="index + 1"
+    :aria-posinset="posInSet"
     :aria-disabled="disabled || undefined"
     :style="nodeStyle"
     class="pxd-tree--node group/row min-h-8 py-1 pe-2 gap-1 text-sm relative flex w-full max-w-full cursor-pointer items-center rounded-md text-foreground outline-none select-none hover:bg-gray-alpha-100 motion-safe:transition-[border-radius,background-color]"
     :class="[
-      itemClass,
+      ctx.props.itemClass,
       {
         'bg-gray-alpha-200!': checked,
         'z-1 ring-primary data-[active=true]:ring-1': active,
@@ -150,45 +132,46 @@ function onSwitcherClick(event: MouseEvent): void {
       },
     ]"
     v-bind="$attrs"
-    @click="emits('row-click', value, $event)"
-    @contextmenu="emits('row-contextmenu', value, $event)"
+    @click="ctx.onRowClick(value, $event)"
+    @contextmenu="ctx.onRowContextMenu(value, $event)"
     @pointerdown="onPointerdown"
     @dragstart.prevent
   >
     <span
-      v-if="showSwitcher && hasChildren"
+      v-if="ctx.props.showSwitcher && hasChildren"
       data-tree-switcher
       tabindex="-1"
       class="pxd-tree--switcher size-4 relative inline-flex shrink-0 items-center justify-center rounded-sm motion-safe:after:transition-colors"
-      :class="{ 'cursor-default': switcherDisabled }"
-      :data-disabled="switcherDisabled"
+      :class="{ 'cursor-default': ctx.searching.value }"
+      :data-disabled="ctx.searching.value"
       @click="onSwitcherClick"
     >
-      <slot
-        name="node-switcher"
-        :node="node"
-        :depth="depth"
-        :loading="loading"
-        :expanded="expanded"
-      >
-        <IconLoader aria-hidden="true" v-if="loading" class="size-3 motion-safe:animate-spin" />
-        <IconChevronRight
-          aria-hidden="true"
-          v-else
-          class="size-3 motion-safe:transition-transform"
-          :class="{ 'rotate-90': expanded }"
-        />
-      </slot>
+      <RenderSlot
+        v-if="ctx.slots.value.switcher"
+        :slot="ctx.slots.value.switcher"
+        :scope="{ node, depth, loading, expanded }"
+      />
+      <IconLoader aria-hidden="true" v-else-if="loading" class="size-3 motion-safe:animate-spin" />
+      <IconChevronRight
+        aria-hidden="true"
+        v-else
+        class="size-3 motion-safe:transition-transform"
+        :class="{ 'rotate-90': expanded }"
+      />
     </span>
-    <span v-else-if="showSwitcher" aria-hidden="true" class="pxd-tree--switcher size-4 shrink-0" />
+    <span
+      v-else-if="ctx.props.showSwitcher"
+      aria-hidden="true"
+      class="pxd-tree--switcher size-4 shrink-0"
+    />
 
     <span
-      v-if="showCheckbox && multiple"
+      v-if="ctx.props.showCheckbox && ctx.props.multiple"
       aria-hidden="true"
       :data-selectable="selectable"
       class="pxd-tree--checkbox size-4 p-0.5 inline-flex shrink-0 items-center justify-center overflow-hidden rounded-sm border text-primary-foreground"
       :class="checkboxClass"
-      @click.stop="emits('check', value, $event)"
+      @click.stop="ctx.onCheck(value, $event)"
     >
       <IconCheck aria-hidden="true" v-if="checked" class="size-3" />
       <IconMinus aria-hidden="true" v-else-if="indeterminate" class="size-3" />
@@ -196,50 +179,38 @@ function onSwitcherClick(event: MouseEvent): void {
     </span>
 
     <span
-      v-if="$slots['node-icon']"
+      v-if="ctx.slots.value.icon"
       aria-hidden="true"
       class="pxd-tree--icon size-4 inline-flex shrink-0 items-center justify-center"
     >
-      <slot
-        name="node-icon"
-        :node="node"
-        :depth="depth"
-        :loading="loading"
-        :expanded="expanded"
-        :has-children="hasChildren"
+      <RenderSlot
+        :slot="ctx.slots.value.icon"
+        :scope="{ node, depth, loading, expanded, hasChildren }"
       />
     </span>
 
     <span class="pxd-tree--content min-w-0 flex-1 truncate">
-      <slot
-        name="node-content"
-        :node="node"
-        :depth="depth"
-        :parts="parts"
-        :loading="loading"
-        :expanded="expanded"
-        :has-children="hasChildren"
-      >
-        <template v-if="parts">
-          <mark
-            v-for="(part, partIndex) in parts"
-            :key="partIndex"
-            class="pxd-tree--match bg-transparent text-inherit"
-            :class="{ 'bg-yellow-200 text-yellow-900': part.matched }"
-            >{{ part.text }}</mark
-          >
-        </template>
-        <template v-else>{{ label }}</template>
-      </slot>
+      <RenderSlot
+        v-if="ctx.slots.value.content"
+        :slot="ctx.slots.value.content"
+        :scope="{ node, depth, parts, loading, expanded, hasChildren }"
+      />
+      <template v-else-if="parts">
+        <mark
+          v-for="(part, partIndex) in parts"
+          :key="partIndex"
+          class="pxd-tree--match bg-transparent text-inherit"
+          :class="{ 'bg-yellow-200 text-yellow-900': part.matched }"
+          >{{ part.text }}</mark
+        >
+      </template>
+      <template v-else>{{ label }}</template>
     </span>
 
-    <slot
-      name="node-suffix"
-      :node="node"
-      :depth="depth"
-      :loading="loading"
-      :expanded="expanded"
-      :has-children="hasChildren"
+    <RenderSlot
+      v-if="ctx.slots.value.suffix"
+      :slot="ctx.slots.value.suffix"
+      :scope="{ node, depth, loading, expanded, hasChildren }"
     />
   </div>
 </template>
@@ -256,11 +227,9 @@ function onSwitcherClick(event: MouseEvent): void {
     border-radius: inherit;
     transform: translate(-50%, -50%);
   }
-
   &:hover::after {
     background-color: var(--color-gray-alpha-100);
   }
-
   &:active::after {
     background-color: var(--color-gray-alpha-200);
   }

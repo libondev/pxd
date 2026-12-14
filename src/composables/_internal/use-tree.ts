@@ -7,13 +7,14 @@ import type {
   TreeModelValue,
   TreeNode,
   TreeData,
+  TreeProps,
   TreeRemoteFilterFn,
   TreeSelectableFn,
 } from '../../components/tree/types'
 import type { ComponentValue } from '../../types/shared/props'
 import type { MaybeElementRef } from '../../types/shared/utils'
 import type { ComputedRef, ShallowRef, MaybeRefOrGetter } from 'vue'
-import { computed, onScopeDispose, shallowRef, toValue } from 'vue'
+import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { getElement } from '../../utils/dom.js'
 import { isCompositionKeydown } from '../../utils/event.js'
 import { isFuzzyMatch } from '../../utils/fuzzy-match.js'
@@ -24,6 +25,9 @@ export interface TreeFlatNode {
   node: TreeNode
   depth: number
   index: number
+  idIndex: number
+  posInSet: number
+  setSize: number
   parentValue?: ComponentValue
   hasChildren: boolean
   expanded: boolean
@@ -34,6 +38,9 @@ export interface TreeNodeMeta<Node = TreeNode> {
   children: TreeNodeMeta<Node>[]
   parentValue?: ComponentValue
   depth: number
+  idIndex: number
+  posInSet: number
+  setSize: number
   /** Exclusive index in `list` right after this subtree. */
   end: number
 }
@@ -75,8 +82,19 @@ export function createTreeIndex<Node extends TreeNode>(
     node: Node,
     parentValue: ComponentValue | undefined,
     depth: number,
+    posInSet: number,
+    setSize: number,
   ): TreeNodeMeta<Node> {
-    const meta: TreeNodeMeta<Node> = { node, children: [], parentValue, depth, end: 0 }
+    const meta: TreeNodeMeta<Node> = {
+      node,
+      children: [],
+      parentValue,
+      depth,
+      idIndex: list.length,
+      posInSet,
+      setSize,
+      end: 0,
+    }
     const value = node[fields.value] as ComponentValue
 
     list.push(meta)
@@ -84,8 +102,8 @@ export function createTreeIndex<Node extends TreeNode>(
 
     const children = node[fields.children]
     if (Array.isArray(children)) {
-      for (const child of children) {
-        meta.children.push(visit(child, value, depth + 1))
+      for (let i = 0; i < children.length; i++) {
+        meta.children.push(visit(children[i], value, depth + 1, i + 1, children.length))
       }
     }
 
@@ -93,8 +111,8 @@ export function createTreeIndex<Node extends TreeNode>(
     return meta
   }
 
-  for (const node of data) {
-    visit(node, undefined, 0)
+  for (let i = 0; i < data.length; i++) {
+    visit(data[i], undefined, 0, i + 1, data.length)
   }
 
   return { list, byValue }
@@ -319,6 +337,9 @@ export function useTreeRows(
         node: meta.node,
         depth: matchesOnly ? 0 : meta.depth,
         index: rows.length,
+        idIndex: meta.idIndex,
+        posInSet: meta.posInSet,
+        setSize: meta.setSize,
         parentValue: matchesOnly ? undefined : meta.parentValue,
         hasChildren: !isTreeLeaf(meta.node, fields, canLoad?.(value) === true),
         expanded: expanded.has(value),
@@ -335,10 +356,25 @@ export function useTreeRows(
     // otherwise. In document order the next row is the first child exactly when it sits deeper.
     // `matchesOnly` flattens every row to depth 0, where this settles back to false.
     if (searching) {
-      for (let i = 0; i < rows.length - 1; i++) {
-        if (rows[i].hasChildren) {
-          rows[i].expanded = rows[i + 1].depth > rows[i].depth
+      const siblingCounts = new Map<ComponentValue | undefined, number>()
+
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i]
+
+        if (i < rows.length - 1 && row.hasChildren) {
+          row.expanded = rows[i + 1].depth > row.depth
         }
+
+        siblingCounts.set(row.parentValue, (siblingCounts.get(row.parentValue) ?? 0) + 1)
+      }
+
+      const seen = new Map<ComponentValue | undefined, number>()
+
+      for (const row of rows) {
+        const pos = (seen.get(row.parentValue) ?? 0) + 1
+        seen.set(row.parentValue, pos)
+        row.posInSet = pos
+        row.setSize = siblingCounts.get(row.parentValue)!
       }
     }
 
@@ -427,24 +463,35 @@ function derive(
 
 export function useTreeSelection(options: UseTreeSelectionOptions): UseTreeSelectionReturn {
   const selected = computed(() => collect(toValue(options.modelValue)))
+  const resolvedFields = computed(() => resolveTreeFieldNames(toValue(options.fieldNames)))
   /** Where the selection last landed, and how far the last extension reached. */
   let anchor: ComponentValue | undefined
   let current: ComponentValue | undefined
 
+  const selectableKeys = computed(() => {
+    const names = resolvedFields.value
+    const predicate = toValue(options.selectable)
+    const result = new Set<ComponentValue>()
+
+    for (const meta of toValue(options.index).list) {
+      if (meta.node[names.disabled] !== true && predicate?.(meta.node) !== false) {
+        result.add(meta.node[names.value])
+      }
+    }
+
+    return result
+  })
+
   function fields(): ResolvedTreeFieldNames {
-    return resolveTreeFieldNames(toValue(options.fieldNames))
+    return resolvedFields.value
   }
 
   function selectable(meta: TreeNodeMeta): boolean {
-    return (
-      meta.node[fields().disabled] !== true && toValue(options.selectable)?.(meta.node) !== false
-    )
+    return selectableKeys.value.has(meta.node[resolvedFields.value.value])
   }
 
   function isSelectable(value: ComponentValue): boolean {
-    const meta = toValue(options.index).byValue.get(value)
-
-    return meta !== undefined && selectable(meta)
+    return selectableKeys.value.has(value)
   }
 
   /** Without the cascade there is no partial parent either: the model *is* the checked set. */
@@ -795,18 +842,25 @@ export function useTreeDrag(options: UseTreeDragOptions) {
   let expandTimer: ReturnType<typeof setTimeout> | undefined
   let expandValue: ComponentValue | undefined
   let cachedRects: RowRect[] = []
+  let cachedRows: readonly TreeFlatNode[] | undefined
   let contentOrigin = 0
   let captured: { el: HTMLElement; pointerId: number } | undefined
   let justDragged = false
 
   function measureRows(container: HTMLElement, items: NodeListOf<HTMLElement>): void {
     const rows = toValue(options.rows)
+    const byKey = new Map<string, TreeFlatNode>()
+    for (const row of rows) {
+      byKey.set(String(row.key), row)
+    }
+
     // Where the container's content begins, in viewport coordinates.
     const origin = container.getBoundingClientRect().top - container.scrollTop
     const list: RowRect[] = []
 
     for (const item of Array.from(items)) {
-      const row = rows[Number(item.dataset.index)]
+      const key = item.dataset.key
+      const row = key === undefined ? undefined : byKey.get(key)
 
       if (!row) {
         continue
@@ -818,20 +872,21 @@ export function useTreeDrag(options: UseTreeDragOptions) {
     }
 
     cachedRects = list
+    cachedRows = rows
     contentOrigin = origin
   }
 
   /**
-   * Stale only when the rendered window moved: `data-index` is the row's position in the whole
-   * list, so a count change and a virtual window sliding both land here, plain scrolling does not.
+   * Stale only when the rows changed or the rendered window moved: plain scrolling keeps both
+   * the row list and window start identical, while expand/collapse and virtual sliding invalidate.
    */
   function isCacheStale(items: NodeListOf<HTMLElement>): boolean {
-    if (items.length !== cachedRects.length) {
+    if (toValue(options.rows) !== cachedRows || items.length !== cachedRects.length) {
       return true
     }
 
     // The window is contiguous, so a matching length and start pin down every row inside it.
-    return Number(items[0]?.dataset.index) !== cachedRects[0]?.row.index
+    return items[0]?.dataset.key !== (cachedRects[0] ? String(cachedRects[0].row.key) : undefined)
   }
 
   /** The cached tops survive a scroll, the origin they are read against does not. */
@@ -1042,6 +1097,7 @@ export function useTreeDrag(options: UseTreeDragOptions) {
     releasePointer()
     armed = undefined
     cachedRects = []
+    cachedRows = undefined
     clearExpand()
   }
 
@@ -1158,4 +1214,274 @@ export function useTreeDrag(options: UseTreeDragOptions) {
   onScopeDispose(reset)
 
   return { value, target, x, y, onPointerDown, didDrag }
+}
+
+export interface UseTreeModelOptions {
+  props: TreeProps
+  searchValue: ComputedRef<string>
+  searching: ComputedRef<boolean>
+  onUpdateExpandedKeys: (keys: ComponentValue[]) => void
+  onExpand: (detail: { value: ComponentValue; node: TreeNode }) => void
+  onCollapse: (detail: { value: ComponentValue; node: TreeNode }) => void
+}
+
+const EMPTY_MATCHED: TreeMatched = { visible: new Set(), exact: new Set() }
+
+export function useTreeModel(options: UseTreeModelOptions) {
+  const { props, searchValue, searching } = options
+  const fields = computed(() => resolveTreeFieldNames(props.fieldNames))
+  const loadedChildren = shallowRef(new Map<ComponentValue, TreeData>())
+  const loadingKeys = shallowRef(new Set<ComponentValue>())
+  const internalExpandedKeys = shallowRef<ComponentValue[]>([...(props.defaultExpandedKeys ?? [])])
+  const expandAllPending = shallowRef(false)
+
+  const treeData = computed(() =>
+    graftLoadedChildren(props.data ?? [], loadedChildren.value, fields.value),
+  )
+  const expandedKeys = computed(() => props.expandedKeys ?? internalExpandedKeys.value)
+  const expanded = computed(() => new Set(expandedKeys.value))
+
+  const {
+    matches: remoteMatches,
+    remote: remoteMode,
+    pending: searchPending,
+    error: searchError,
+    retry: retrySearch,
+    active: remoteActive,
+  } = useTreeSearch({ query: () => searchValue.value, remoteFilter: () => props.remoteFilter })
+
+  const searchData = computed(() =>
+    remoteActive.value ? (remoteMatches.value ?? []) : treeData.value,
+  )
+  const index = useTreeIndex(
+    () => searchData.value,
+    () => fields.value,
+  )
+  const localMatched = useTreeMatched(
+    index,
+    () => searchValue.value,
+    () => props.filterMethod,
+    () => fields.value,
+  )
+
+  const matched = computed<TreeMatched>(() => {
+    if (!remoteMode.value) {
+      return localMatched.value
+    }
+    if (!remoteActive.value) {
+      return EMPTY_MATCHED
+    }
+    const visible = new Set(index.value.list.map((meta) => meta.node[fields.value.value]))
+    return { visible, exact: visible }
+  })
+
+  function canLoad(value: ComponentValue): boolean {
+    if (!props.lazy || !props.load || loadedChildren.value.has(value)) {
+      return false
+    }
+    const meta = index.value.byValue.get(value)
+    return (
+      meta !== undefined &&
+      meta.node[fields.value.isLeaf] !== true &&
+      !hasTreeChildren(meta.node, fields.value)
+    )
+  }
+
+  function setLoading(value: ComponentValue, next: boolean): void {
+    const keys = new Set(loadingKeys.value)
+    if (next) {
+      keys.add(value)
+    } else {
+      keys.delete(value)
+    }
+    loadingKeys.value = keys
+  }
+
+  function ensureLoaded(value: ComponentValue): void {
+    const meta = index.value.byValue.get(value)
+    if (!props.load || !meta || loadingKeys.value.has(value) || !canLoad(value)) {
+      return
+    }
+    setLoading(value, true)
+    props.load(
+      {
+        node: meta.node,
+        depth: meta.depth,
+        parent:
+          meta.parentValue === undefined
+            ? undefined
+            : index.value.byValue.get(meta.parentValue)?.node,
+      },
+      (children) => {
+        setLoading(value, false)
+        loadedChildren.value = new Map(loadedChildren.value).set(value, children)
+      },
+      () => setLoading(value, false),
+    )
+  }
+
+  function commitExpanded(next: ComponentValue[]): void {
+    internalExpandedKeys.value = next
+    options.onUpdateExpandedKeys(next)
+  }
+
+  function expandableKeys(): ComponentValue[] {
+    return index.value.list
+      .filter(
+        (meta) => !isTreeLeaf(meta.node, fields.value, canLoad(meta.node[fields.value.value])),
+      )
+      .map((meta) => meta.node[fields.value.value])
+  }
+
+  function setExpanded(value: ComponentValue, next: boolean): void {
+    if (expanded.value.has(value) === next) {
+      return
+    }
+    const meta = index.value.byValue.get(value)
+    let current = expandedKeys.value
+
+    if (next && props.accordion && meta) {
+      const group =
+        meta.parentValue === undefined
+          ? index.value.list.filter((item) => item.parentValue === undefined)
+          : (index.value.byValue.get(meta.parentValue)?.children ?? [])
+      const siblings = new Set(group.map((item) => item.node[fields.value.value]))
+      current = current.filter((key) => key === value || !siblings.has(key))
+    }
+    if (!next) {
+      expandAllPending.value = false
+    }
+
+    commitExpanded(next ? [...current, value] : current.filter((key) => key !== value))
+
+    if (meta) {
+      if (next) {
+        options.onExpand({ value, node: meta.node })
+      } else {
+        options.onCollapse({ value, node: meta.node })
+      }
+    }
+  }
+
+  function toggleNode(row: TreeFlatNode): void {
+    if (row.hasChildren && !searching.value) {
+      setExpanded(row.key, !row.expanded)
+    }
+  }
+
+  function expandAll(): void {
+    expandAllPending.value = true
+    commitExpanded(expandableKeys())
+  }
+
+  function collapseAll(): void {
+    expandAllPending.value = false
+    commitExpanded([])
+  }
+
+  const { checked, indeterminate, toggle, extend, isSelectable } = useTreeSelection({
+    index,
+    modelValue: () => props.modelValue,
+    multiple: () => props.multiple === true,
+    checkStrictly: () => props.checkStrictly,
+    selectable: () => props.selectable,
+    fieldNames: () => fields.value,
+  })
+
+  const rows = useTreeRows(index, {
+    query: () => searchValue.value,
+    expanded,
+    matched: () => matched.value.visible,
+    exactMatched: () => matched.value.exact,
+    matchesOnly: () => props.searchMatchesOnly,
+    canLoad: () => canLoad,
+    fieldNames: () => fields.value,
+  })
+
+  const rowByKey = computed(() => new Map(rows.value.map((row) => [row.key, row])))
+
+  watch(
+    [expanded, treeData],
+    ([keys]) => {
+      for (const value of keys) {
+        ensureLoaded(value)
+      }
+    },
+    { immediate: true },
+  )
+
+  watch(treeData, () => {
+    if (!expandAllPending.value) {
+      return
+    }
+    const missing = expandableKeys().filter((key) => !expanded.value.has(key))
+    if (missing.length === 0) {
+      expandAllPending.value = false
+      return
+    }
+    commitExpanded([...expandedKeys.value, ...missing])
+  })
+
+  function getCheckedKeys(leafOnly = false, includeIndeterminate = false): ComponentValue[] {
+    return index.value.list
+      .filter((meta) => {
+        const value = meta.node[fields.value.value]
+        const hit =
+          checked.value.has(value) || (includeIndeterminate && indeterminate.value.has(value))
+        return hit && (!leafOnly || isTreeLeaf(meta.node, fields.value, canLoad(value)))
+      })
+      .map((meta) => meta.node[fields.value.value])
+  }
+
+  function canDrop(
+    value: ComponentValue,
+    targetValue: ComponentValue,
+    position: TreeDropPosition,
+  ): boolean {
+    const meta = index.value.byValue.get(targetValue)
+    const source = index.value.byValue.get(value)?.node
+    if (
+      !meta ||
+      !source ||
+      targetValue === value ||
+      isTreeDescendant(index.value, value, targetValue) ||
+      (position === 'inside' && canLoad(targetValue))
+    ) {
+      return false
+    }
+    if (props.allowDrop) {
+      return props.allowDrop({
+        dragValue: value,
+        dragNode: source,
+        targetValue,
+        targetNode: meta.node,
+        position,
+      })
+    }
+    return meta.node[fields.value.disabled] !== true
+  }
+
+  return {
+    fields,
+    treeData,
+    index,
+    rows,
+    rowByKey,
+    expandedKeys,
+    setExpanded,
+    toggleNode,
+    expandAll,
+    collapseAll,
+    checked,
+    indeterminate,
+    toggle,
+    extend,
+    isSelectable,
+    loadingKeys,
+    searchPending,
+    searchError,
+    retrySearch,
+    getCheckedKeys,
+    canDrop,
+  }
 }

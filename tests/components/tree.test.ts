@@ -2424,4 +2424,90 @@ describe('tree', () => {
     vi.useRealTimers()
     wrapper.unmount()
   })
+
+  it('should keep untouched nodes stable and skip re-rendering them on expand/collapse', async () => {
+    const wrapper = mount(Tree, { props: { data } })
+    const readmeBefore = wrapper.find('[data-key="readme"]')
+    const idBefore = readmeBefore.attributes('id')
+
+    expect(readmeBefore.attributes('aria-posinset')).toBe('3')
+    expect(readmeBefore.attributes('aria-setsize')).toBe('3')
+
+    const updated = vi.fn()
+    const readmeNode = wrapper
+      .findAllComponents({ name: 'PTreeNode' })
+      .find((item) => item.props('value') === 'readme')!
+    const internal = (readmeNode.vm as { $: { u: (() => void)[] | null } }).$
+    internal.u = [...(internal.u ?? []), updated]
+
+    await wrapper.find('[data-key="src"] [data-tree-switcher]').trigger('click')
+
+    const readmeAfterExpand = wrapper.find('[data-key="readme"]')
+    expect(readmeAfterExpand.attributes('id')).toBe(idBefore)
+    expect(readmeAfterExpand.attributes('aria-posinset')).toBe('3')
+    expect(readmeAfterExpand.attributes('aria-setsize')).toBe('3')
+    expect(wrapper.find('[data-key="components"]').attributes('aria-posinset')).toBe('1')
+    expect(wrapper.find('[data-key="components"]').attributes('aria-setsize')).toBe('2')
+    expect(updated).not.toHaveBeenCalled()
+
+    await wrapper.find('[data-key="src"] [data-tree-switcher]').trigger('click')
+
+    expect(updated).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('should skip re-rendering untouched slotted nodes and avoid re-running selectable on expand', async () => {
+    const selectable = vi.fn(() => true)
+    const wrapper = mount(Tree, {
+      props: { data, selectable },
+      slots: {
+        'node-icon': '<span class="custom-icon">*</span>',
+        'node-content': '<span class="custom-label">{{ params.node.label }}</span>',
+        'node-suffix': '<span class="custom-suffix">!</span>',
+      },
+    })
+
+    const callsAfterMount = selectable.mock.calls.length
+    const updated = vi.fn()
+    const readmeNode = wrapper
+      .findAllComponents({ name: 'PTreeNode' })
+      .find((item) => item.props('value') === 'readme')!
+    const internal = (readmeNode.vm as { $: { u: (() => void)[] | null } }).$
+    internal.u = [...(internal.u ?? []), updated]
+
+    await wrapper.find('[data-key="src"] [data-tree-switcher]').trigger('click')
+
+    expect(updated).not.toHaveBeenCalled()
+    expect(selectable).toHaveBeenCalledTimes(callsAfterMount)
+    expect(wrapper.find('[data-key="components"] .custom-label').text()).toBe('components')
+
+    wrapper.unmount()
+  })
+
+  it('should move the drag preview without re-rendering the tree on pointermove', async () => {
+    const wrapper = mount(Tree, {
+      attachTo: document.body,
+      props: { data, draggable: true },
+    })
+
+    stubRows(wrapper)
+    startDrag(wrapper, 'docs', 48, 16)
+    await wrapper.vm.$nextTick()
+
+    const treeUpdated = vi.fn()
+    const internal = (wrapper.vm as unknown as { $: { u: (() => void)[] | null } }).$
+    internal.u = [...(internal.u ?? []), treeUpdated]
+
+    window.dispatchEvent(pointer('pointermove', 90, 18))
+    window.dispatchEvent(pointer('pointermove', 120, 20))
+    await wrapper.vm.$nextTick()
+
+    const preview = document.querySelector<HTMLElement>('.pxd-tree--drag-preview')
+    expect(preview?.style.transform).toBe('translate3d(120px, 20px, 0)')
+    expect(treeUpdated).not.toHaveBeenCalled()
+
+    window.dispatchEvent(pointer('pointerup', 120, 20))
+    wrapper.unmount()
+  })
 })
