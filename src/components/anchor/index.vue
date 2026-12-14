@@ -318,6 +318,7 @@ defineExpose({
         v-for="row in anchorItems"
         :key="row.item.id"
         data-anchor-item
+        :data-active="row.item.id === activeId || undefined"
         :class="itemClass"
         class="pxd-anchor--item m-0 flex list-none"
       >
@@ -345,24 +346,14 @@ defineExpose({
 
 <style>
 @media (hover: hover) {
-  [data-anchor-item]:has(> .pxd-anchor--item_active):has(
-      + [data-anchor-item] > .pxd-anchor--item-label:hover
-    )
-    > .pxd-anchor--item_active,
-  [data-anchor-item]:has(> .pxd-anchor--item-label:hover):has(
-      + [data-anchor-item] > .pxd-anchor--item_active
-    )
-    > .pxd-anchor--item-label:hover {
+  [data-anchor-item][data-active]:has(+ [data-anchor-item]:hover) > .pxd-anchor--item-label,
+  [data-anchor-item]:hover:has(+ [data-anchor-item][data-active]) > .pxd-anchor--item-label {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
   }
 
-  [data-anchor-item]:has(> .pxd-anchor--item_active)
-    + [data-anchor-item]
-    > .pxd-anchor--item-label:hover,
-  [data-anchor-item]:has(> .pxd-anchor--item-label:hover)
-    + [data-anchor-item]
-    > .pxd-anchor--item_active {
+  [data-anchor-item][data-active] + [data-anchor-item]:hover > .pxd-anchor--item-label,
+  [data-anchor-item]:hover + [data-anchor-item][data-active] > .pxd-anchor--item-label {
     border-top-left-radius: 0;
     border-top-right-radius: 0;
   }

@@ -89,7 +89,7 @@ const { attrs, classes } = useTailwindVariant(
 
 <template>
   <div data-alert :class="classes" :data-variant="variant" v-bind="attrs">
-    <div class="gap-2 flex flex-1 shrink-0">
+    <div class="gap-2 flex flex-1 shrink-0 items-center">
       <slot v-if="computedLabel" name="label">
         <Component :is="computedLabel" class="font-medium size-em h-lh shrink-0" />
       </slot>
