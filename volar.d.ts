@@ -104,6 +104,7 @@ declare module 'vue' {
     PRollingNumber: (typeof import('pxd/components/rolling-number'))['default']
     PScalableText: (typeof import('pxd/components/scalable-text'))['default']
     PScrollArea: (typeof import('pxd/components/scroll-area'))['default']
+    PScrollLoop: (typeof import('pxd/components/scroll-loop'))['default']
     PScrollProgress: (typeof import('pxd/components/scroll-progress'))['default']
     PScrollText: (typeof import('pxd/components/scroll-text'))['default']
     PSegmented: (typeof import('pxd/components/segmented'))['default']

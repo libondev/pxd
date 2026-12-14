@@ -440,6 +440,11 @@
     "category": "Layout"
   },
   {
+    "camelized": "Scroll Loop",
+    "name": "scroll-loop",
+    "category": "Layout"
+  },
+  {
     "camelized": "Scroll Progress",
     "name": "scroll-progress",
     "category": "Feedback"

@@ -351,6 +351,10 @@
     "title": "Scroll Area",
     "description": "The container can be scrolled, and the scroll bar or container effect can be customized."
   },
+  "/components/scroll-loop": {
+    "title": "ScrollLoop",
+    "description": "Continuously scroll content in an infinite, seamless loop along the vertical or horizontal axis."
+  },
   "/components/scroll-progress": {
     "title": "Scroll Progress",
     "description": "Track the scroll position of a container and display it as a percentage."
