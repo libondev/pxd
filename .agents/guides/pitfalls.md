@@ -518,3 +518,9 @@ a comment beside the fix.
 - **Symptom**: Calling `PPopover`'s exposed `show()` while a hide was still inside its `hide-delay` repositioned the panel and then let the pending hide close it — the second call did not cancel the first.
 - **Cause**: The wrapper took a shortcut on `isRevealed` and skipped `handlePopoverShow()`, which is the only place that calls `clearHideTimer()`.
 - **Fix**: Route an imperative method through the engine's own show/hide before adding what the engine skips (here: a reposition for an already revealed panel). Mirroring the visible state in a wrapper means re-implementing every timer and guard the engine owns.
+
+### A scrollbar nested inside another scroller sits out of sight
+
+- **Symptom**: `PCodeBlock` capped its height and put `overflow-y: auto` on the body, while the `<pre>` inside kept `overflow-x: auto`. A payload wider and taller than the box showed no horizontal scrollbar until the reader scrolled to the very bottom of the content, so long lines looked unreachable.
+- **Cause**: The horizontal scrollbar is painted at the bottom of the box that owns the scroll range. An inner scroller's height is its full content height, not the visible height, so its scrollbar lands outside the capped area.
+- **Fix**: One scroller owns both axes: the body takes `overflow: auto` and the `<pre>` grows to `w-max min-w-full` instead of scrolling. An overlay that must stay clear of that scrollbar (the clip fade) has to live *inside* the scroller — a sibling is painted above the scrollbar and blurs it — and its flow height is cancelled with `-mt-16` so the pinned band adds no scroll range.

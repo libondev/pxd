@@ -325,13 +325,13 @@ onUnmounted(() => {
       <div class="group/code-block relative">
         <div
           ref="bodyEl"
-          class="pxd-code-block--body overflow-x-hidden overflow-y-auto self-focus-ring"
+          class="pxd-code-block--body overflow-auto self-focus-ring"
           tabindex="0"
           :style="{ maxHeight: expanded ? undefined : maxHeight }"
         >
           <pre
             v-if="isLineMode"
-            class="pxd-code-block--pre py-4 notranslate overflow-x-auto font-mono"
+            class="pxd-code-block--pre py-4 notranslate w-max min-w-full font-mono"
             translate="no"
           ><div
               v-for="(line, index) in lines"
@@ -362,15 +362,17 @@ onUnmounted(() => {
 
           <pre
             v-else
-            class="pxd-code-block--pre p-3 notranslate min-w-0 flex-1 overflow-x-auto font-mono"
+            class="pxd-code-block--pre p-3 notranslate w-max min-w-full font-mono"
             translate="no"
           ><code v-text="content" class="bg-transparent! border-0! p-0! m-0!" :class="languageClass" /></pre>
-        </div>
 
-        <div
-          v-if="isClipped"
-          class="pxd-code-block--fade inset-x-0 bottom-0 h-16 backdrop-blur-xl pointer-events-none absolute"
-        />
+          <!-- Inside the scroller the scrollbar paints over the fade; the negative margin keeps the
+               pinned band out of the scroll range. -->
+          <div
+            v-if="isClipped"
+            class="pxd-code-block--fade bottom-0 start-0 -mt-16 h-16 backdrop-blur-xl pointer-events-none sticky w-full"
+          />
+        </div>
 
         <div
           v-if="copyBtn !== 'hidden' && !hasHeader()"
