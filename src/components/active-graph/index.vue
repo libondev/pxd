@@ -217,9 +217,10 @@ function createMonthHeaders() {
     }
   }
 
-  // handle edge case: ensure the first month is correctly displayed and does not overlap with other months
-  const isFirstTwoColumnsEmpty = monthHeaders[0] === '' && monthHeaders[1] === ''
-  if (isFirstTwoColumnsEmpty) {
+  // The first month's 1st can be before the range, so it needs a label of its own. A label is
+  // wider than one column, so it only fits on column 0 when the next header is at least three
+  // columns away; a 1st landing in column 1 or 2 would overlap it.
+  if (monthHeaders[0] === '' && monthHeaders[1] === '' && monthHeaders[2] === '') {
     monthHeaders[0] = configProvider.locale.date.month[firstInfo.month]
   }
 
