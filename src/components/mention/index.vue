@@ -524,11 +524,9 @@ defineExpose({
 }
 
 .pxd-mention--chip {
-  display: inline-flex;
-  min-width: 0;
+  display: inline-block;
+  max-width: 100%;
   vertical-align: top;
-  align-items: center;
-  gap: 0.125rem;
   padding-inline: 0.125rem;
   color: var(--color-blue-900);
   border-radius: var(--radius-sm);
@@ -538,6 +536,10 @@ defineExpose({
   cursor: pointer;
 
   [data-mention-prefix] {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: -0.15em;
+    margin-inline-end: 0.125rem;
     pointer-events: none;
   }
 

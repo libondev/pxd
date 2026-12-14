@@ -324,6 +324,28 @@ export function useMention({
     }
   }
 
+  function ensureLeadingAnchor(mention: HTMLElement): Text | null {
+    const prev = mention.previousSibling
+
+    if (prev?.nodeType === Node.TEXT_NODE) {
+      const text = prev as Text
+
+      if (!text.data) {
+        text.data = CARET_ANCHOR
+      }
+
+      return text
+    }
+
+    if (!mention.parentNode) {
+      return null
+    }
+
+    const anchor = createCaretAnchor()
+    mention.parentNode.insertBefore(anchor, mention)
+    return anchor
+  }
+
   function ensureCaretAnchors() {
     const editor = editorRef.value
 
@@ -335,6 +357,8 @@ export function useMention({
 
     for (let i = 0; i < mentions.length; i++) {
       const node = mentions[i]!
+      ensureLeadingAnchor(node as HTMLElement)
+
       const next = node.nextSibling
 
       if (next?.nodeType === Node.TEXT_NODE) {
@@ -374,6 +398,7 @@ export function useMention({
     cancelScheduledRestore()
 
     setMentionEditorContent(editor, html)
+    ensureCaretAnchors()
     const serialized = serializeMentionHtml(editor)
     isEmpty.value = serialized === ''
     lastEmittedHtml = serialized
@@ -719,6 +744,14 @@ export function useMention({
       trailing.data = trailing.data.slice(chipPrefixLength(trailing))
     }
 
+    if (
+      before?.nodeType === Node.TEXT_NODE &&
+      (before as Text).data === CARET_ANCHOR &&
+      !isMentionElement(before.previousSibling)
+    ) {
+      before.remove()
+    }
+
     if (before?.nodeType === Node.TEXT_NODE && editor.contains(before)) {
       collapseCaret(before, before.textContent?.length ?? 0)
     } else if (before && editor.contains(before)) {
@@ -778,8 +811,9 @@ export function useMention({
         }
       } else {
         const next = text.nextSibling
+        const trailing = text.data.slice(startOffset)
 
-        if (isMentionElement(next) && startOffset === text.data.length) {
+        if (isMentionElement(next) && (trailing === '' || trailing === CARET_ANCHOR)) {
           deleteMentionElement(next as HTMLElement)
           return true
         }
@@ -790,6 +824,171 @@ export function useMention({
 
       if (isMentionElement(sibling)) {
         deleteMentionElement(sibling as HTMLElement)
+        return true
+      }
+    }
+
+    return false
+  }
+
+  function placeCaretBesideMention(mention: HTMLElement, side: 'before' | 'after') {
+    const sibling = side === 'before' ? mention.previousSibling : mention.nextSibling
+
+    if (sibling?.nodeType === Node.TEXT_NODE) {
+      const text = sibling as Text
+
+      if (side === 'before') {
+        collapseCaret(
+          text,
+          text.data.endsWith(CARET_ANCHOR) ? text.data.length - 1 : text.data.length,
+        )
+      } else {
+        collapseCaret(text, text.data.startsWith(CARET_ANCHOR) ? 1 : 0)
+      }
+
+      return
+    }
+
+    const range = document.createRange()
+
+    if (side === 'before') {
+      range.setStartBefore(mention)
+    } else {
+      range.setStartAfter(mention)
+    }
+
+    range.collapse(true)
+    setSelection(range)
+  }
+
+  function moveHomeToLeadingAnchor(): boolean {
+    const editor = editorRef.value
+    const selection = window.getSelection()
+
+    if (!editor || !selection || selection.rangeCount === 0 || !selection.isCollapsed) {
+      return false
+    }
+
+    const range = selection.getRangeAt(0)
+    let node: Node | null = range.startContainer
+
+    if (!editor.contains(node)) {
+      return false
+    }
+
+    if (node.nodeType === Node.ELEMENT_NODE) {
+      const el = node as Element
+      node = el.childNodes[range.startOffset] ?? el.childNodes[range.startOffset - 1] ?? null
+
+      if (!node) {
+        return false
+      }
+    }
+
+    // Find the direct child of the current line's block container (or the editor itself).
+    while (
+      node &&
+      node !== editor &&
+      node.parentNode !== editor &&
+      !/^(DIV|P|LI|BLOCKQUOTE)$/.test(node.parentNode?.nodeName ?? '')
+    ) {
+      node = node.parentNode
+    }
+
+    if (!node || node === editor || !node.parentNode) {
+      return false
+    }
+
+    // Walk backward to the start of the current line (editor/block start or after <br>).
+    let firstOnLine: Node | null = node
+
+    while (firstOnLine.previousSibling && firstOnLine.previousSibling.nodeName !== 'BR') {
+      firstOnLine = firstOnLine.previousSibling
+    }
+
+    while (
+      firstOnLine?.nodeType === Node.TEXT_NODE &&
+      (!(firstOnLine as Text).data || (firstOnLine as Text).data === CARET_ANCHOR)
+    ) {
+      firstOnLine = firstOnLine.nextSibling
+    }
+
+    if (!isMentionElement(firstOnLine)) {
+      return false
+    }
+
+    const leadingMention = firstOnLine as HTMLElement
+
+    // If the text after the chip wrapped onto a later visual line, let native Home stay on that line.
+    const mentionRect = leadingMention.getBoundingClientRect()
+    const rawCaretRect = range.getBoundingClientRect()
+    const caretRect =
+      rawCaretRect.height > 0 || rawCaretRect.width > 0
+        ? rawCaretRect
+        : (range.getClientRects()[0] ?? rawCaretRect)
+
+    if (
+      mentionRect.height > 0 &&
+      (caretRect.height > 0 || caretRect.width > 0) &&
+      caretRect.top >= mentionRect.bottom
+    ) {
+      return false
+    }
+
+    const anchor = ensureLeadingAnchor(leadingMention)
+
+    if (anchor) {
+      collapseCaret(anchor, 0)
+      return true
+    }
+
+    return false
+  }
+
+  function stepAcrossMention(direction: 'backward' | 'forward'): boolean {
+    const editor = editorRef.value
+    const selection = window.getSelection()
+
+    if (!editor || !selection || selection.rangeCount === 0 || !selection.isCollapsed) {
+      return false
+    }
+
+    const { startContainer, startOffset } = selection.getRangeAt(0)
+
+    if (!editor.contains(startContainer)) {
+      return false
+    }
+
+    if (startContainer.nodeType === Node.TEXT_NODE) {
+      const text = startContainer as Text
+
+      if (direction === 'backward') {
+        const prev = text.previousSibling
+        const leading = text.data.slice(0, startOffset)
+
+        if (isMentionElement(prev) && (leading === '' || leading === CARET_ANCHOR)) {
+          placeCaretBesideMention(prev as HTMLElement, 'before')
+          return true
+        }
+      } else {
+        const next = text.nextSibling
+        const trailing = text.data.slice(startOffset)
+
+        if (isMentionElement(next) && (trailing === '' || trailing === CARET_ANCHOR)) {
+          placeCaretBesideMention(next as HTMLElement, 'after')
+          return true
+        }
+      }
+
+      return false
+    }
+
+    if (startContainer.nodeType === Node.ELEMENT_NODE) {
+      const sibling =
+        startContainer.childNodes[direction === 'backward' ? startOffset - 1 : startOffset]
+
+      if (isMentionElement(sibling)) {
+        placeCaretBesideMention(sibling as HTMLElement, direction === 'backward' ? 'before' : 'after')
         return true
       }
     }
@@ -829,6 +1028,7 @@ export function useMention({
 
     const mention = createMentionElement(key, label, keyword, data)
     range.insertNode(mention)
+    ensureLeadingAnchor(mention)
 
     const sibling = mention.nextSibling
     const anchorText = CARET_ANCHOR + (needsSeparator(sibling) ? CHIP_SEPARATOR : '')
@@ -1010,6 +1210,20 @@ export function useMention({
         ev.preventDefault()
       } else if (ev.key === 'Delete' && tryDeleteMention('forward')) {
         ev.preventDefault()
+      } else if (
+        !suggestVisible.value &&
+        !ev.shiftKey &&
+        !ev.ctrlKey &&
+        !ev.metaKey &&
+        !ev.altKey
+      ) {
+        if (
+          (ev.key === 'Home' && moveHomeToLeadingAnchor()) ||
+          ((ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') &&
+            stepAcrossMention(ev.key === 'ArrowLeft' ? 'backward' : 'forward'))
+        ) {
+          ev.preventDefault()
+        }
       }
     }
   }

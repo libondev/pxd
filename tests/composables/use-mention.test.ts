@@ -1166,3 +1166,138 @@ describe('useMention — suggest', () => {
     expect(api.isPending.value).toBe(false)
   })
 })
+
+describe('caret navigation and leading anchor', () => {
+  it('places a leading text anchor before a chip at the start of the editor', () => {
+    const h = createHarness('<mention key="1">Alice</mention>')
+    const chip = h.editor.querySelector('mention')!
+
+    expect(chip.previousSibling?.nodeType).toBe(Node.TEXT_NODE)
+    expect(chip.previousSibling?.textContent).toBe(ZWSP)
+    expect(h.model.value).toBe('<mention key="1">Alice</mention>')
+  })
+
+  it('crosses a chip in one ArrowLeft and one ArrowRight keypress', () => {
+    const h = createHarness('<mention key="1">Alice</mention>\u00A0')
+    const chip = h.editor.querySelector('mention')!
+    const before = chip.previousSibling as Text
+    const after = chip.nextSibling as Text
+
+    // Caret right after ZWSP (just before the separator): one ArrowLeft crosses the chip
+    caretIn(after, 1)
+    const left = new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true })
+    h.api.onKeydown(left)
+
+    expect(left.defaultPrevented).toBe(true)
+    expect(getSelection()!.anchorNode).toBe(before)
+    expect(getSelection()!.anchorOffset).toBe(0)
+
+    // One ArrowRight from the leading anchor crosses back to after ZWSP
+    const right = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true })
+    h.api.onKeydown(right)
+
+    expect(right.defaultPrevented).toBe(true)
+    expect(getSelection()!.anchorNode).toBe(after)
+    expect(getSelection()!.anchorOffset).toBe(1)
+  })
+
+  it('moves the caret into the leading anchor when pressing Home after a leading chip', () => {
+    const h = createHarness('<mention key="1">Alice</mention>\u00A0hello')
+    const chip = h.editor.querySelector('mention')!
+    const before = chip.previousSibling as Text
+    const after = chip.nextSibling as Text
+
+    caretIn(after, after.data.length)
+    const home = new KeyboardEvent('keydown', { key: 'Home', cancelable: true })
+    h.api.onKeydown(home)
+
+    expect(home.defaultPrevented).toBe(true)
+    expect(getSelection()!.anchorNode).toBe(before)
+    expect(getSelection()!.anchorOffset).toBe(0)
+  })
+
+  it('adds a leading anchor when inserting a chip at the start of an empty editor', () => {
+    const h = createHarness('')
+    const text = document.createTextNode('')
+    h.editor.replaceChildren(text)
+    caretIn(text, 0)
+    typeMentionTrigger(h)
+
+    expect(h.api.insertMention('u1', 'Alice')).toBe(true)
+    h.api.closeSuggest()
+
+    const chip = h.editor.querySelector('mention')!
+    const before = chip.previousSibling as Text
+    const after = chip.nextSibling as Text
+
+    expect(before.nodeType).toBe(Node.TEXT_NODE)
+    expect(before.data).toBe(ZWSP)
+
+    caretIn(after, after.data.length)
+    const home = new KeyboardEvent('keydown', { key: 'Home', cancelable: true })
+    h.api.onKeydown(home)
+
+    expect(home.defaultPrevented).toBe(true)
+    expect(getSelection()!.anchorNode).toBe(before)
+    expect(getSelection()!.anchorOffset).toBe(0)
+  })
+
+  it('removes a leading chip on the first Delete from its leading anchor without leaving ZWSP', () => {
+    const h = createHarness('<mention key="1">Alice</mention>\u00A0')
+    const chip = h.editor.querySelector('mention')!
+    const before = chip.previousSibling as Text
+
+    caretIn(before, 0)
+    const del = new KeyboardEvent('keydown', { key: 'Delete', cancelable: true })
+    h.api.onKeydown(del)
+
+    expect(del.defaultPrevented).toBe(true)
+    expect(h.editor.querySelector('mention')).toBeNull()
+    expect(h.editor.textContent).not.toContain(ZWSP)
+    expect(h.model.value).toBe('')
+  })
+
+  it('lands before a trailing ZWSP when stepping left into text typed before a chip', () => {
+    const h = createHarness('<mention key="1">Alice</mention>\u00A0')
+    const chip = h.editor.querySelector('mention')!
+    const before = chip.previousSibling as Text
+    const after = chip.nextSibling as Text
+
+    // Simulate typing "hi" at offset 0 of the leading anchor
+    before.data = `hi${ZWSP}`
+
+    caretIn(after, 1)
+    const left = new KeyboardEvent('keydown', { key: 'ArrowLeft', cancelable: true })
+    h.api.onKeydown(left)
+
+    expect(left.defaultPrevented).toBe(true)
+    expect(getSelection()!.anchorNode).toBe(before)
+    expect(getSelection()!.anchorOffset).toBe(2)
+
+    // Delete from right before the trailing ZWSP still deletes the chip on the first press
+    const del = new KeyboardEvent('keydown', { key: 'Delete', cancelable: true })
+    h.api.onKeydown(del)
+
+    expect(del.defaultPrevented).toBe(true)
+    expect(h.editor.querySelector('mention')).toBeNull()
+    expect(h.model.value).toBe('hi')
+  })
+
+  it('keeps Home inside the current line block when the caret is on an element node', () => {
+    const h = createHarness('')
+    const line1 = document.createElement('div')
+    const line2 = document.createElement('div')
+    const chip = document.createElement('mention')
+    chip.setAttribute('key', '1')
+    chip.textContent = '@Alice'
+    line1.append(document.createTextNode(ZWSP), chip, document.createTextNode(`${ZWSP}a`))
+    line2.append(document.createTextNode('plain'))
+    h.editor.replaceChildren(line1, line2)
+
+    caretIn(line2, 1)
+    const home = new KeyboardEvent('keydown', { key: 'Home', cancelable: true })
+    h.api.onKeydown(home)
+
+    expect(home.defaultPrevented).toBe(false)
+  })
+})
