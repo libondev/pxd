@@ -7,9 +7,8 @@ import type {
   ActiveGraphTooltipInfo,
 } from './types'
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
-import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
-import { changeDetailsFor } from '../../composables/_internal/use-change-details.js'
+import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { useDelayChange } from '../../composables/use-delay-change.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getAllDatesBetween } from '../../utils/date.js'
@@ -53,7 +52,6 @@ const itemRadiusStyle = computed(() => {
   }
 })
 
-const selectedDate = shallowRef(props.defaultSelect)
 const computedColors = computed(() => {
   if (props.colors) {
     if (
@@ -114,7 +112,12 @@ const tableHeadList = computed(() => {
 })
 const tableBodyList = shallowRef<ActiveGraphRowData[]>([])
 
-const notify = useAgentChange(emits)
+const { modelValue, change } = useModelValue(props, emits, {
+  defaultValue: () => props.defaultSelect ?? '',
+})
+
+const selectedDate = computed(() => modelValue.value ?? '')
+
 const configProvider = useConfigProvider()
 useAgentNode({
   name: 'active-graph',
@@ -127,8 +130,7 @@ useAgentNode({
         return
       }
 
-      selectedDate.value = next
-      notify(next, changeDetailsFor({ reason: 'api' }))
+      change(next, { reason: 'api' })
     },
   },
 })
@@ -418,9 +420,9 @@ function onCellClick(event: MouseEvent) {
     return
   }
 
-  selectedDate.value = selectedDate.value === date ? '' : date
+  const next = selectedDate.value === date ? '' : date
 
-  notify(date, changeDetailsFor({ reason: 'item-press' }))
+  change(next, { reason: 'item-press' })
 }
 // when pointer leaves the table area, hide the tooltip
 function onPointerLeave() {

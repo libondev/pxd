@@ -19,10 +19,12 @@ export interface ActiveGraphProps {
   fieldNames?: FieldNames
   itemRadius?: string | number
   defaultSelect?: string
+  modelValue?: string
 }
 
 export interface ActiveGraphEmits {
   change: [string, details: ChangeDetails<ActiveGraphChangeReason>]
+  'update:model-value': [string]
 }
 
 export interface ActiveGraphCellData {
