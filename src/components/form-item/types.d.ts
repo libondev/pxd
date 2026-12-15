@@ -5,7 +5,6 @@ export interface FormItemProps {
   name?: FormPath
   label?: string
   description?: string
-  hint?: string
   required?: boolean
   errorMessage?: string | null
   errorPattern?: RegExp

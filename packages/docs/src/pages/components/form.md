@@ -406,7 +406,7 @@ function reset() {
       <PSelect v-model="model.role" :options="roles" />
     </PFormItem>
 
-    <PFormItem name="notifications" label="Notifications" hint="Email only">
+    <PFormItem name="notifications" label="Notifications">
       <PSegmented v-model="model.notifications" :options="notifications" />
     </PFormItem>
 
@@ -505,7 +505,6 @@ Set `pending` while the app-owned save is running so an agent waits for it.
 | name | `string \| (string \| number)[]` | - | Path in the form model, e.g. `email` or `address.city`; paths must be unique within a form |
 | label | `string` | - | Visible label; the slot `label` overrides it |
 | description | `string` | - | Helper text below the control |
-| hint | `string` | - | Right-aligned text beside the label |
 | required | `boolean` | `false` | Shows the asterisk and sets `required` / `aria-required` |
 | error-message | `string \| null` | - | Message override; also marks the control invalid without a form |
 | error-pattern | `RegExp` | - | Show errors whose path matches this pattern, e.g. `/^tags\./` for array items; works without `name` |
