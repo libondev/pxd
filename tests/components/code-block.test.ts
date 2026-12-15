@@ -65,6 +65,39 @@ describe('code-block', () => {
     wrapper.unmount()
   })
 
+  it('wraps long lines only when wrap is enabled', async () => {
+    const wrapper = mount(CodeBlock, { props: { content: 'a very long line' } })
+
+    expect(wrapper.get('code').classes()).not.toContain('whitespace-pre-wrap')
+    expect(wrapper.get('pre').classes()).toContain('w-max')
+
+    await wrapper.setProps({ wrap: true })
+
+    expect(wrapper.get('code').classes()).toContain('whitespace-pre-wrap')
+    expect(wrapper.get('pre').classes()).toContain('w-full')
+    expect(wrapper.get('pre').classes()).not.toContain('w-max')
+
+    wrapper.unmount()
+  })
+
+  it('wraps line rows from the top when wrap is enabled', () => {
+    const wrapper = mount(CodeBlock, {
+      props: { content: 'a long line\nb', lineNumbers: true, wrap: true },
+    })
+
+    const rows = wrapper.findAll('.pxd-code-block--line')
+
+    expect(rows.length).toBe(2)
+
+    for (const row of rows) {
+      expect(row.classes()).toContain('items-start')
+      expect(row.classes()).not.toContain('h-5')
+      expect(row.get('code').classes()).toContain('whitespace-pre-wrap')
+    }
+
+    wrapper.unmount()
+  })
+
   it('marks highlighted, added and removed lines', () => {
     const wrapper = mount(CodeBlock, {
       props: {

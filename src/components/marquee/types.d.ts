@@ -8,7 +8,7 @@ export interface MarqueeProps {
   delay?: number
   speed?: number
   scrollable?: boolean
-  wrapable?: boolean
+  wrap?: boolean
   pauseOnHover?: boolean
 }
 

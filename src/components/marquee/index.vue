@@ -19,7 +19,7 @@ const props = withDefaults(defineProps<MarqueeProps>(), {
   background: 'var(--color-amber-100)',
   delay: 1000,
   speed: 60,
-  wrapable: false,
+  wrap: false,
   scrollable: true,
   pauseOnHover: true,
 })
@@ -43,7 +43,7 @@ const contentStyle = shallowRef<Record<string, string>>()
 const delayMs = computed(() => toDelay(props.delay))
 const speed = computed(() => toSpeed(props.speed))
 
-const isWrapMode = computed(() => props.wrapable && props.scrollable === false)
+const isWrapMode = computed(() => props.wrap && props.scrollable === false)
 const isActive = computed(() => phase.value !== 'idle')
 
 const rootStyle = computed(() => ({
@@ -199,7 +199,7 @@ function onAnimationIteration(event: AnimationEvent) {
   emits('replay')
 }
 
-watch(() => [props.scrollable, props.wrapable, props.text, delayMs.value, speed.value], reset)
+watch(() => [props.scrollable, props.wrap, props.text, delayMs.value, speed.value], reset)
 
 onMounted(reset)
 onBeforeUnmount(() => {

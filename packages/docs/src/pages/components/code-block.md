@@ -227,6 +227,23 @@ const code = [
 </template>
 ```
 
+## Wrapping
+
+`wrap` breaks long lines to the container width instead of scrolling horizontally.
+
+```vue demo
+<script setup>
+const code = [
+  "const message = 'a line long enough that it would otherwise scroll the block sideways'",
+  'console.log(message)',
+].join('\n')
+</script>
+
+<template>
+  <PCodeBlock :content="code" language="ts" line-numbers wrap class="w-full max-w-[360px]" />
+</template>
+```
+
 ## Theme
 
 The palette reads `--syntax-*` variables, so a single token color can be overridden per block.
@@ -255,6 +272,7 @@ const code = ["const message = 'hello'", 'console.log(message)'].join('\n')
 | heading | `string` | - | Header filename, ignored when the `header` slot is used |
 | size | `'sm' \| 'md' \| 'lg'` | - | Font size, falls back to the config provider size |
 | line-numbers | `boolean` | `false` | Show a clickable line number gutter per line |
+| wrap | `boolean` | `false` | Wrap long lines to the container width instead of scrolling horizontally |
 | highlighted-lines | `number[]` | - | One-based numbers of lines to highlight |
 | added-lines | `number[]` | - | One-based numbers of lines rendered as diff additions |
 | removed-lines | `number[]` | - | One-based numbers of lines rendered as diff removals |

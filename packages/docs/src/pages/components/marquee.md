@@ -158,16 +158,16 @@ Set `scrollable` to `false` to disable the scrolling animation.
 </template>
 ```
 
-## Wrapable
+## Wrap
 
-Set `wrapable` to `true` to wrap the text to the next line.
+Set `wrap` to `true` to wrap the text to the next line.
 
 ```vue demo
 <template>
   <PMarquee
     text="This is a long text that will not scroll because scrollable is set to false. The text will be truncated with ellipsis."
     :scrollable="false"
-    wrapable
+    wrap
   />
 </template>
 ```
@@ -206,7 +206,7 @@ const marqueeRef = shallowRef()
 | delay | `number` | `1000` | Milliseconds to wait before the first scroll starts |
 | speed | `number` | `60` | Scrolling speed in pixels per second |
 | scrollable | `boolean` | `true` | Animate the content; `false` truncates it with an ellipsis |
-| wrapable | `boolean` | `false` | Let the text wrap onto multiple lines, requires `scrollable` to be `false` |
+| wrap | `boolean` | `false` | Let the text wrap onto multiple lines, requires `scrollable` to be `false` |
 | pause-on-hover | `boolean` | `true` | Pause the animation while the pointer is over the marquee |
 
 ## Events

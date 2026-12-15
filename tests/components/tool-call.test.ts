@@ -75,6 +75,22 @@ describe('tool-call', () => {
     wrapper.unmount()
   })
 
+  it('wraps payload code blocks instead of scrolling sideways', () => {
+    const wrapper = mount(ToolCall, {
+      props: { heading: 'log', input: { q: 1 }, output: 'not-json' },
+    })
+
+    const codes = wrapper.findAll('.pxd-tool-call--code code')
+
+    expect(codes).toHaveLength(2)
+
+    for (const code of codes) {
+      expect(code.classes()).toContain('whitespace-pre-wrap')
+    }
+
+    wrapper.unmount()
+  })
+
   it('hides input and output when omitted', () => {
     const wrapper = mount(ToolCall, {
       props: { heading: 'noop' },

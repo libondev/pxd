@@ -16,6 +16,7 @@ export interface CodeBlockProps {
   heading?: ComponentText
   size?: 'sm' | 'md' | 'lg'
   lineNumbers?: boolean
+  wrap?: boolean
   highlightedLines?: number[]
   addedLines?: number[]
   removedLines?: number[]

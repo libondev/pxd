@@ -21,6 +21,7 @@ defineOptions({
 const props = withDefaults(defineProps<CodeBlockProps>(), {
   copyBtn: 'hover',
   switcherMode: 'select',
+  wrap: false,
 })
 
 const emits = defineEmits<CodeBlockEmits>()
@@ -66,7 +67,13 @@ const activeSwitcherLabel = computed(() => {
 const configProvider = useConfigProvider()
 
 const resolvedSize = computed(() => props.size || configProvider.size)
-const lineRowClass = computed(() => (resolvedSize.value === 'lg' ? 'h-6' : 'h-5'))
+const lineRowClass = computed(() => {
+  if (props.wrap) {
+    return resolvedSize.value === 'lg' ? 'min-h-6 items-start' : 'min-h-5 items-start'
+  }
+
+  return resolvedSize.value === 'lg' ? 'h-6 items-center' : 'h-5 items-center'
+})
 const lineCodeClass = computed(() => (resolvedSize.value === 'lg' ? 'leading-6' : 'leading-5'))
 
 // A block without a language contributes no ranges, and a streaming block's text changes on every
@@ -225,7 +232,7 @@ watch(
 )
 
 watch(
-  () => [props.maxHeight, props.collapsible, expanded.value, props.content, props.size],
+  () => [props.maxHeight, props.collapsible, expanded.value, props.content, props.size, props.wrap],
   () => {
     measureOverflow()
   },
@@ -308,13 +315,7 @@ onUnmounted(() => {
           </select>
         </div>
 
-        <PCopyButton
-          v-if="copyBtn !== 'hidden'"
-          size="xs"
-          variant="ghost"
-          :content="content"
-          @copy="onCopy"
-        />
+        <PCopyButton v-if="copyBtn !== 'hidden'" size="xs" :content="content" @copy="onCopy" />
       </div>
     </div>
 
@@ -325,19 +326,20 @@ onUnmounted(() => {
       <div class="group/code-block relative">
         <div
           ref="bodyEl"
-          class="pxd-code-block--body overflow-auto self-focus-ring"
+          class="pxd-code-block--body overflow-auto outline-none"
           tabindex="0"
           :style="{ maxHeight: expanded ? undefined : maxHeight }"
         >
           <pre
             v-if="isLineMode"
-            class="pxd-code-block--pre py-4 notranslate w-max min-w-full font-mono"
+            class="pxd-code-block--pre py-4 notranslate font-mono"
+            :class="wrap ? 'w-full' : 'w-max min-w-full'"
             translate="no"
           ><div
               v-for="(line, index) in lines"
               :id="getLineAnchor(index + 1)"
               :key="index"
-              class="pxd-code-block--line relative ps-4 pe-4 flex items-center data-highlighted:bg-blue-300 data-highlighted:shadow-[inset_2px_0_0_0_var(--color-blue-900)] data-active:bg-amber-300 data-active:shadow-[inset_2px_0_0_0_var(--color-amber-900)] data-added:bg-green-300 data-added:shadow-[inset_2px_0_0_0_var(--color-green-900)] data-removed:bg-red-300 data-removed:shadow-[inset_2px_0_0_0_var(--color-red-900)]"
+              class="pxd-code-block--line relative ps-4 pe-4 flex data-highlighted:bg-blue-300 data-highlighted:shadow-[inset_2px_0_0_0_var(--color-blue-900)] data-active:bg-amber-300 data-active:shadow-[inset_2px_0_0_0_var(--color-amber-900)] data-added:bg-green-300 data-added:shadow-[inset_2px_0_0_0_var(--color-green-900)] data-removed:bg-red-300 data-removed:shadow-[inset_2px_0_0_0_var(--color-red-900)]"
               :class="lineRowClass"
               :data-highlighted="highlightedSet.has(index + 1) || undefined"
               :data-added="addedSet.has(index + 1) || undefined"
@@ -350,21 +352,31 @@ onUnmounted(() => {
                 tabindex="-1"
                 aria-hidden="true"
                 class="pxd-code-block--line-number w-8 pe-4 shrink-0 text-right text-gray-600 tabular-nums cursor-pointer select-none hover:text-gray-1000 motion-safe:transition-colors"
+                :class="lineCodeClass"
                 @click="toggleLineAnchor(index + 1)"
               >{{ index + 1 }}</button>
 
               <code
                 v-text="line"
-                class="pxd-code-block--line-code whitespace-pre bg-transparent! border-0! p-0! m-0!"
-                :class="[languageClass, lineCodeClass]"
+                class="pxd-code-block--line-code bg-transparent! border-0! p-0! m-0!"
+                :class="[
+                  languageClass,
+                  lineCodeClass,
+                  wrap ? 'min-w-0 flex-1 whitespace-pre-wrap wrap-anywhere' : 'whitespace-pre',
+                ]"
               />
             </div></pre>
 
           <pre
             v-else
-            class="pxd-code-block--pre p-3 notranslate w-max min-w-full font-mono"
+            class="pxd-code-block--pre p-3 notranslate font-mono"
+            :class="wrap ? 'w-full' : 'w-max min-w-full'"
             translate="no"
-          ><code v-text="content" class="bg-transparent! border-0! p-0! m-0!" :class="languageClass" /></pre>
+          ><code
+            v-text="content"
+            class="bg-transparent! border-0! p-0! m-0!"
+            :class="[languageClass, wrap ? 'whitespace-pre-wrap wrap-anywhere' : '']"
+          /></pre>
 
           <!-- Inside the scroller the scrollbar paints over the fade; the negative margin keeps the
                pinned band out of the scroll range. -->
@@ -379,7 +391,7 @@ onUnmounted(() => {
           class="end-3.5 top-1.75 max-sm:opacity-100 absolute focus-within:opacity-100 motion-safe:transition-opacity"
           :class="{ 'opacity-0 group-hover/code-block:opacity-100': copyBtn === 'hover' }"
         >
-          <PCopyButton size="xs" variant="ghost" :content="content" @copy="onCopy" />
+          <PCopyButton size="xs" :content="content" @copy="onCopy" />
         </div>
       </div>
 
@@ -388,7 +400,7 @@ onUnmounted(() => {
           variant="ghost"
           size="sm"
           full-width
-          shape="square"
+          class="focus-visible:-outline-offset-2"
           :text="configProvider.locale.codeBlock[expanded ? 'collapse' : 'expand']"
           @click="toggleExpanded"
         />
@@ -491,6 +503,11 @@ onUnmounted(() => {
 
 .pxd-code-block--fade {
   mask-image: linear-gradient(to top, black, transparent);
+}
+
+.pxd-code-block--content:has(.pxd-code-block--body:focus-visible) {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: 2px;
 }
 
 .pxd-code-block--line[data-added='true']::after,

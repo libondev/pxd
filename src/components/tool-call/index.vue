@@ -192,6 +192,7 @@ watch(isOpen, (value) => {
               :language="inputPayload.isJson ? 'json' : undefined"
               copy-btn="hidden"
               size="sm"
+              wrap
             />
           </slot>
         </div>
@@ -212,6 +213,7 @@ watch(isOpen, (value) => {
               :language="outputPayload.isJson ? 'json' : undefined"
               copy-btn="hidden"
               size="sm"
+              wrap
             />
           </slot>
         </div>
