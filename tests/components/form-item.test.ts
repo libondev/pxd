@@ -72,6 +72,22 @@ describe('form-item', () => {
     wrapper.unmount()
   })
 
+  it('merges label-class onto the label element', () => {
+    const model = reactive({ email: '' })
+    const wrapper = mountItem(
+      { name: 'email', label: 'Email', labelClass: 'font-semibold text-red-900' },
+      model,
+      inputSlot(model),
+    )
+    const label = wrapper.find('label')
+
+    expect(label.classes()).toContain('pxd-form-item--label')
+    expect(label.classes()).toContain('font-semibold')
+    expect(label.classes()).toContain('text-red-900')
+
+    wrapper.unmount()
+  })
+
   it('renders a manual error and marks the control invalid', () => {
     const model = reactive({ email: '' })
     const wrapper = mountItem(

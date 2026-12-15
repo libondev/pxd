@@ -504,6 +504,7 @@ Set `pending` while the app-owned save is running so an agent waits for it.
 | --- | --- | --- | --- |
 | name | `string \| (string \| number)[]` | - | Path in the form model, e.g. `email` or `address.city`; paths must be unique within a form |
 | label | `string` | - | Visible label; the slot `label` overrides it |
+| label-class | `string \| any[] \| object` | - | Additional classes merged onto the label element |
 | description | `string` | - | Helper text below the control |
 | required | `boolean` | `false` | Shows the asterisk and sets `required` / `aria-required` |
 | error-message | `string \| null` | - | Message override; also marks the control invalid without a form |

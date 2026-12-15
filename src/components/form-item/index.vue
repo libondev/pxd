@@ -7,7 +7,6 @@ import type {
 } from '../../types/shared/form'
 import type { FormItemProps } from './types'
 import { computed, onBeforeUnmount, onMounted, shallowRef, useSlots, watch } from 'vue'
-import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { provideFormItemContext, useFormContext } from '../../contexts/form.js'
 import { formatPath, getPath, setPath, slugifyPath } from '../../utils/_internal/form-path.js'
 import { getUniqueId } from '../../utils/helper.js'
@@ -208,10 +207,6 @@ const slotProps = computed(() => ({
 }))
 const showRequiredMark = computed(() => isRequired.value && (form?.requiredMark ?? true))
 
-const { attrs: rootAttrs, classes } = useTailwindVariant({
-  base: 'pxd-form-item gap-1 text-sm flex flex-col text-gray-900',
-})
-
 function setValue(next: unknown): void {
   value.value = next
 }
@@ -331,9 +326,9 @@ defineExpose({
     :data-label-position="position"
     role="group"
     :aria-labelledby="label || $slots.label ? labelId : undefined"
-    :class="classes"
+    class="pxd-form-item gap-1 flex flex-col"
     :style="itemStyle"
-    v-bind="rootAttrs"
+    v-bind="$attrs"
     @focusout="onFocusout"
   >
     <div v-if="label || $slots.label" class="pxd-form-item--head gap-2 flex items-baseline">
@@ -341,7 +336,8 @@ defineExpose({
         v-if="label || $slots.label"
         :id="labelId"
         :for="props.for ?? controlId"
-        class="pxd-form-item--label"
+        class="pxd-form-item--label text-sm text-gray-900"
+        :class="labelClass"
       >
         <slot name="label">{{ label }}</slot>
         <span
