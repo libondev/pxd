@@ -16,7 +16,7 @@ export interface FormProps<Output = unknown> {
   debounce?: number
   labelPosition?: FormLabelPosition
   labelWidth?: string
-  requiredMark?: boolean | 'optional'
+  requiredMark?: boolean
   size?: ComponentSizeWithXs
   disabled?: boolean
   readonly?: boolean

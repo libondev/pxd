@@ -7,7 +7,6 @@ import type {
 } from '../../types/shared/form'
 import type { FormItemProps } from './types'
 import { computed, onBeforeUnmount, onMounted, shallowRef, useSlots, watch } from 'vue'
-import { useConfigProvider } from '../../contexts/config-provider.js'
 import { provideFormItemContext, useFormContext } from '../../contexts/form.js'
 import { formatPath, getPath, setPath, slugifyPath } from '../../utils/_internal/form-path.js'
 import { getUniqueId } from '../../utils/helper.js'
@@ -68,6 +67,7 @@ const autoProps = computed<Record<string, unknown>>(() => {
   }
 })
 const autoSlots = computed(() => (isNative.value ? {} : (props.componentSlots ?? {})))
+const resolvedHint = computed(() => props.hint)
 
 const slots = useSlots()
 
@@ -206,16 +206,7 @@ const slotProps = computed(() => ({
   validate,
   reset,
 }))
-
-const configProvider = useConfigProvider()
-
-const resolvedHint = computed(
-  () =>
-    props.hint ??
-    (form?.requiredMark === 'optional' && !isRequired.value
-      ? configProvider.locale.form.optional
-      : undefined),
-)
+const showRequiredMark = computed(() => isRequired.value && (form?.requiredMark ?? true))
 
 function setValue(next: unknown): void {
   value.value = next
@@ -352,7 +343,11 @@ defineExpose({
         class="pxd-form-item--label text-sm text-gray-900"
       >
         <slot name="label">{{ label }}</slot>
-        <span v-if="isRequired" class="pxd-form-item--required text-red-900" aria-hidden="true">
+        <span
+          v-if="showRequiredMark"
+          class="pxd-form-item--required text-red-900"
+          aria-hidden="true"
+        >
           *
         </span>
       </label>

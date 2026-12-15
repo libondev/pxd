@@ -98,10 +98,7 @@ const model = reactive({ name: '', email: '' })
 </template>
 ```
 
-## Optional fields
-
-Set `required-mark="optional"` when most fields are required: the item hint then marks the optional
-ones instead.
+## Required mark
 
 ```vue demo
 <script setup>
@@ -111,7 +108,7 @@ const model = reactive({ name: '', email: '' })
 </script>
 
 <template>
-  <PForm :model="model" required-mark="optional" class="gap-3 flex flex-col">
+  <PForm :model="model" :required-mark="false" class="gap-3 flex flex-col">
     <PFormItem name="name" label="Name" required>
       <PInput v-model="model.name" />
     </PFormItem>
@@ -485,7 +482,7 @@ Set `pending` while the app-owned save is running so an agent waits for it.
 | debounce | `number` | `300` | Debounce for `change` validation in milliseconds |
 | label-position | `'top' \| 'left' \| 'right' \| 'inline'` | `top` | Label placement inherited by items |
 | label-width | `string` | - | Label column width for `left` and `right` |
-| required-mark | `boolean \| 'optional'` | `true` | Show a required asterisk, or mark optional fields instead |
+| required-mark | `boolean` | `true` | Show the required asterisk |
 | size | `'xs' \| 'sm' \| 'md' \| 'lg'` | - | Size inherited by controls through the item context |
 | disabled | `boolean` | - | Disable controls that read the item context |
 | readonly | `boolean` | - | Make controls read-only where supported |
@@ -508,7 +505,7 @@ Set `pending` while the app-owned save is running so an agent waits for it.
 | name | `string \| (string \| number)[]` | - | Path in the form model, e.g. `email` or `address.city`; paths must be unique within a form |
 | label | `string` | - | Visible label; the slot `label` overrides it |
 | description | `string` | - | Helper text below the control |
-| hint | `string` | - | Right-aligned text beside the label; defaults to the optional marker |
+| hint | `string` | - | Right-aligned text beside the label |
 | required | `boolean` | `false` | Shows the asterisk and sets `required` / `aria-required` |
 | error-message | `string \| null` | - | Message override; also marks the control invalid without a form |
 | error-pattern | `RegExp` | - | Show errors whose path matches this pattern, e.g. `/^tags\./` for array items; works without `name` |

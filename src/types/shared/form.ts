@@ -82,7 +82,7 @@ export interface FormContext {
   size?: ComponentSizeWithXs
   labelPosition: FormLabelPosition
   labelWidth?: string
-  requiredMark: boolean | 'optional'
+  requiredMark: boolean
 }
 
 export interface FormControlAttrs {

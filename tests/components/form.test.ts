@@ -141,4 +141,24 @@ describe('form', () => {
 
     wrapper.unmount()
   })
+
+  it('hides required asterisks when required-mark is false', () => {
+    const model = reactive({ email: '' })
+    const item = () =>
+      h(
+        PFormItem,
+        { name: 'email', label: 'Email', required: true },
+        { default: () => h(PInput, { modelValue: model.email }) },
+      )
+
+    const visible = formWith(item, {}, model)
+    const hidden = formWith(item, { requiredMark: false }, model)
+
+    expect(visible.find('.pxd-form-item--required').exists()).toBe(true)
+    expect(hidden.find('.pxd-form-item--required').exists()).toBe(false)
+    expect(hidden.find('input').attributes('required')).toBe('')
+
+    visible.unmount()
+    hidden.unmount()
+  })
 })
