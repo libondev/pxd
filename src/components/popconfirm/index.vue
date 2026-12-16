@@ -135,7 +135,7 @@ watch(
     :disabled="disabled"
     :initial-focus="true"
     :trigger-selector="triggerSelector"
-    :content-class="POPOVER_PANEL_CLASS"
+    :content-class="[POPOVER_PANEL_CLASS, contentClass]"
     :close-on-press-escape="!isPending"
     @update:model-value="onVisibleChange"
     @trigger-click="onTriggerClick"
@@ -153,7 +153,10 @@ watch(
             {{ heading }}
           </h3>
 
-          <p v-if="description" class="m-0 text-xs break-all text-foreground-secondary">
+          <p
+            v-if="description"
+            class="mx-0 mbe-0 mbs-1 text-xs break-all text-foreground-secondary"
+          >
             {{ description }}
           </p>
         </slot>

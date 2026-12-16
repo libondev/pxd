@@ -2,7 +2,7 @@ import type { Nullable } from '../types/shared/utils'
 import type { MaybeRefOrGetter, ShallowRef } from 'vue'
 import { onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { getElement } from '../utils/dom.js'
-import { caf, cachedOn, raf, throttleByRaf } from '../utils/event.js'
+import { caf, cachedOn, raf } from '../utils/event.js'
 import { isServer } from '../utils/is.js'
 import { useMutationObserver } from './use-mutation-observer.js'
 import { useResizeObserver } from './use-resize-observer.js'
@@ -661,14 +661,14 @@ export function useStickToBottom(
   }
 
   if (!isServer()) {
-    const scheduleStick = throttleByRaf(stickIfNeeded)
-
-    useResizeObserver(() => [getContentEl(), getContainerEl()], scheduleStick)
+    useResizeObserver(() => [getContentEl(), getContainerEl()], stickIfNeeded)
 
     useMutationObserver(() => getContentEl(), stickIfNeeded, {
       childList: true,
       subtree: true,
       characterData: true,
+      attributes: true,
+      attributeFilter: ['style', 'class', 'hidden'],
     })
 
     useMutationObserver(
@@ -699,7 +699,6 @@ export function useStickToBottom(
         cancelJudge()
         cancelSettle()
         clearUpwardGesture()
-        scheduleStick.cancel()
         quietUntil = 0
         userIntentUntil = 0
         lastTouchY = null
@@ -761,7 +760,6 @@ export function useStickToBottom(
       cancelJudge()
       cancelSettle()
       clearUpwardGesture()
-      scheduleStick.cancel()
       lastTouchY = null
       unbindAll()
       stopContainerWatch()

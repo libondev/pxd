@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { nextTick, shallowRef } from 'vue'
 import { useStickToBottom } from '../../src/composables/use-stick-to-bottom'
-import { runWithScope } from '../helpers/setup'
+import { installResizeObserverMock, runWithScope } from '../helpers/setup'
 
 interface ScrollMetrics {
   scrollHeight: number
@@ -554,5 +554,54 @@ describe('useStickToBottom', () => {
     containerRef.value = null
     stop()
     expect(removeSpy).toHaveBeenCalledWith('scroll', expect.any(Function), { passive: true })
+  })
+
+  it('sticks in the frame a resize is observed, without waiting for rAF', async () => {
+    const resize = installResizeObserverMock()
+    const { el, metrics, scrollTo } = createScrollContainer({
+      scrollHeight: 2000,
+      clientHeight: 800,
+      scrollTop: 0,
+    })
+
+    const { stop } = runWithScope(() => useStickToBottom(el))
+    await nextTick()
+    expect(metrics.scrollTop).toBe(1200)
+    scrollTo.mockClear()
+
+    metrics.scrollHeight = 2100
+    resize.fireAll()
+
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    expect(metrics.scrollTop).toBe(1300)
+
+    stop()
+  })
+
+  it('watches attribute changes on the content so class-driven layout changes stick', async () => {
+    const observed: MutationObserverInit[] = []
+
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        observe(_el: Element, options?: MutationObserverInit) {
+          observed.push(options ?? {})
+        }
+
+        disconnect() {}
+      },
+    )
+
+    const { el } = createScrollContainer({ scrollHeight: 1000, clientHeight: 400, scrollTop: 0 })
+    const { stop } = runWithScope(() => useStickToBottom(el))
+    await nextTick()
+
+    expect(
+      observed.some((options) => {
+        return options.attributes === true && options.attributeFilter?.includes('class')
+      }),
+    ).toBe(true)
+
+    stop()
   })
 })

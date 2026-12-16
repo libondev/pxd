@@ -26,6 +26,12 @@ a comment beside the fix.
 
 <!-- Add new entries below this line -->
 
+### A focus ring on a child inside an overflow-hidden box is clipped
+
+- **Symptom**: `PCodeBlock`'s scroll area showed only one horizontal line as its focus ring, and a full-width button flush with the rounded border lost its sides.
+- **Cause**: `self-focus-ring` paints `outline` outside the element (`outline-offset: 2px`), so any ancestor with `overflow-hidden` clips it; and because `@utility self-focus-ring` nests `&:focus-visible`, composing it with `has-focus-visible:` yields `…:has(…):focus-visible`, which requires the ancestor itself to be focus-visible and never matches.
+- **Fix**: Put the ring on the bordered/rounded box with a component CSS rule `.box:has(.scroller:focus-visible) { outline: 2px solid hsl(var(--ring)); outline-offset: 2px }` and `outline-none` on the scroller; for a full-width child flush with the clip boundary, add `focus-visible:-outline-offset-2` beside `self-focus-ring`. Verify with keyboard Tab: the ring must be a complete rounded loop.
+
 ### Programmatic `behavior: 'smooth'` breaks JS scroll-position tracking
 
 - **Symptom**: Auto-follow, active-row sync, or jump-to-index inside managed scroll containers (`useStickToBottom`, `PBubbleGroup`, virtualized lists) misread the scroll state: `isAtBottom` flips off mid-animation, a jump gets fought or cancelled by subsequent content growth, or state sync called right after `scrollTo` reads the pre-scroll offset.

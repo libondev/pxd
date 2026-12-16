@@ -926,6 +926,32 @@ describe('tree', () => {
     wrapper.unmount()
   })
 
+  it('should draw the active focus ring only after keyboard interaction', async () => {
+    const wrapper = mount(Tree, { attachTo: document.body, props: { data } })
+
+    const tree = () => wrapper.find('.pxd-tree')
+    const activeNode = () => wrapper.find('[data-key=src]')
+
+    await tree().trigger('focus')
+    await tree().trigger('keydown', { key: 'ArrowDown' })
+
+    expect(activeNode().classes()).toEqual(expect.arrayContaining(['ring-1', 'ring-primary']))
+
+    await tree().trigger('blur')
+    await tree().trigger('focus')
+
+    expect(activeNode().attributes('data-active')).toBe('true')
+    expect(activeNode().classes()).not.toContain('ring-1')
+
+    await tree().trigger('keydown', { key: 'ArrowDown' })
+
+    expect(wrapper.find('[data-key=readme]').classes()).toEqual(
+      expect.arrayContaining(['ring-1', 'ring-primary']),
+    )
+
+    wrapper.unmount()
+  })
+
   it('should size the content for the virtual layout', async () => {
     const many = Array.from({ length: 1000 }, (_, index) => ({
       value: 'node-' + index,

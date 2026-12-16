@@ -53,6 +53,7 @@ const containerRef = shallowRef<HTMLElement>()
 const dragPreviewRef = shallowRef<HTMLElement>()
 const internalSearchValue = shallowRef(props.defaultSearchValue ?? '')
 const focused = shallowRef(false)
+const focusVisible = shallowRef(false)
 const transitionSuppressed = shallowRef(false)
 const nodeSlots = shallowRef<
   Record<'switcher' | 'icon' | 'content' | 'suffix', ReturnType<typeof useSlots>[string]>
@@ -191,7 +192,10 @@ const { activeIndex, dispatch, setActiveIndex } = useListNavigation({
 const { onKeydown } = useListKeyboardController({
   keymap: KEYMAP,
   enabled: () => !props.disabled && !props.loading,
-  onCommand: (command) => dispatch(command),
+  onCommand: (command) => {
+    focusVisible.value = true
+    return dispatch(command)
+  },
 })
 
 const {
@@ -237,6 +241,16 @@ useAgentNode({
     focus: () => containerRef.value?.focus(),
   },
 })
+
+function onFocus(): void {
+  focused.value = true
+  focusVisible.value = containerRef.value?.matches(':focus-visible') ?? false
+}
+
+function onBlur(): void {
+  focused.value = false
+  focusVisible.value = false
+}
 
 function onCheck(row: TreeFlatNode, event?: MouseEvent): void {
   if (props.disabled || !isSelectable(row.key)) {
@@ -421,8 +435,8 @@ defineExpose({
       :aria-activedescendant="focused ? activeDescendant : undefined"
       v-bind="$attrs"
       @keydown="onKeydown"
-      @focus="focused = true"
-      @blur="focused = false"
+      @focus="onFocus"
+      @blur="onBlur"
     >
       <TransitionGroup
         tag="div"
@@ -453,6 +467,7 @@ defineExpose({
             :checked="checked.has(row.key)"
             :indeterminate="indeterminate.has(row.key)"
             :active="focused && activeIndex === row.index"
+            :focus-visible="focusVisible"
             :selectable="isSelectable(row.key)"
             :dragging="row.key === dragValue"
             :drop-position="dropTarget?.targetValue === row.key ? dropTarget.position : undefined"

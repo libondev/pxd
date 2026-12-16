@@ -326,7 +326,7 @@ defineExpose({
     :data-label-position="position"
     role="group"
     :aria-labelledby="label || $slots.label ? labelId : undefined"
-    class="pxd-form-item gap-1 flex flex-col"
+    class="pxd-form-item gap-1 text-sm flex flex-col text-gray-900"
     :style="itemStyle"
     v-bind="$attrs"
     @focusout="onFocusout"
@@ -336,7 +336,7 @@ defineExpose({
         v-if="label || $slots.label"
         :id="labelId"
         :for="props.for ?? controlId"
-        class="pxd-form-item--label text-sm text-gray-900"
+        class="pxd-form-item--label"
         :class="labelClass"
       >
         <slot name="label">{{ label }}</slot>

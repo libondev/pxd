@@ -24,6 +24,7 @@ const props = defineProps<{
   checked: boolean
   indeterminate: boolean
   active: boolean
+  focusVisible: boolean
   selectable: boolean
   dragging: boolean
   dropPosition?: TreeDropPosition
@@ -121,7 +122,7 @@ function onSwitcherClick(event: MouseEvent): void {
       ctx.props.itemClass,
       {
         'bg-gray-alpha-200!': checked,
-        'z-1 ring-primary data-[active=true]:ring-1': active,
+        'z-1 ring-1 ring-primary': active && focusVisible,
         'data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-gray-500': disabled,
         'opacity-40': dragging,
         'bg-gray-300 ring-1 ring-primary': dropPosition === 'inside',

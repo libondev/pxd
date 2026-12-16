@@ -139,7 +139,7 @@ function onGenerate() {
       aria-valuemax="100"
       :aria-valuenow="progressNow"
       aria-live="off"
-      class="pxd-image-generate--progress bottom-2.5 left-2.5 h-5.5 min-w-7 px-2 font-medium backdrop-blur-sm pointer-events-none absolute z-2 inline-flex items-center justify-center rounded-full bg-background-200 text-[11px] text-foreground tabular-nums"
+      class="pxd-image-generate--progress bottom-2 left-2 h-5.5 min-w-7 px-2 font-medium backdrop-blur-sm pointer-events-none absolute z-2 inline-flex items-center justify-center rounded-md border bg-background-200 text-[11px] text-foreground tabular-nums shadow-tooltip"
     >
       <template v-if="progressNow !== undefined">{{ progressNow }}%</template>
       <PLoadingDots v-else />

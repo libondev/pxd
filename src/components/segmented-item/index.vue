@@ -88,7 +88,7 @@ function onInputKeydown(event: KeyboardEvent) {
     data-segmented-item
     :data-disabled="isDisabled"
     :data-readonly="isReadonly"
-    class="pxd-segmented-item relative flex-1 shrink-0 cursor-pointer data-[readonly=true]:cursor-default"
+    class="pxd-segmented-item relative min-w-0 flex-1 cursor-pointer data-[readonly=true]:cursor-default"
     :for="uniqueId"
     v-bind="$attrs"
   >
