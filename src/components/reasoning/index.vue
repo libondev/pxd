@@ -39,7 +39,7 @@ watch(isOpen, (value) => {
   <details
     data-reasoning
     class="pxd-reasoning w-full max-w-full"
-    :class="{ 'overflow-hidden rounded-xl border bg-background-100': variant === 'default' }"
+    :class="{ 'overflow-hidden rounded-lg border bg-background-100': variant === 'default' }"
     v-bind="$attrs"
     :open="detailsOpen"
     @toggle="onDetailsToggle"
@@ -47,7 +47,7 @@ watch(isOpen, (value) => {
     <summary
       class="pxd-reasoning--trigger group gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none focus-visible:-outline-offset-2"
       :class="{
-        'ps-3 p-2.5 font-medium rounded-xl text-foreground': variant === 'default',
+        'ps-3 p-2.5 font-medium rounded-lg text-foreground': variant === 'default',
         'w-max text-foreground-secondary hover:text-foreground motion-safe:transition-colors':
           variant === 'simple',
       }"
