@@ -180,8 +180,6 @@ export default defineConfig(({ mode }) => {
     },
 
     optimizeDeps: {
-      // Microlighter loads grammars with a template-literal dynamic import the dep optimizer cannot rewrite.
-      exclude: ['microlighter'],
       include: [
         '@tabler/icons-vue',
         '@vue/shared',

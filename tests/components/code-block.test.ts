@@ -1,13 +1,15 @@
 import { flushPromises, mount } from '@vue/test-utils'
-import { highlightAll } from 'microlighter'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import CodeBlock from '../../src/components/code-block/index.vue'
+import { highlightAll } from '../../src/composables/_internal/highlight.js'
 import {
   HIGHLIGHT_DELAY,
   MAX_HIGHLIGHT_LENGTH,
 } from '../../src/composables/_internal/use-code-highlight.js'
 
-vi.mock('microlighter', () => ({ highlightAll: vi.fn(() => Promise.resolve()) }))
+vi.mock('../../src/composables/_internal/highlight.js', () => ({
+  highlightAll: vi.fn(() => Promise.resolve()),
+}))
 
 describe('code-block', () => {
   it('renders the code as the only node inside pre > code', () => {

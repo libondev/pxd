@@ -1,6 +1,6 @@
 # Code Block
 
-Display multi-line source code with syntax highlighting, line numbers and a copy button. Highlighting uses the CSS Custom Highlight API, so unsupported browsers fall back to plain text; blocks over 20,000 characters always stay plain to keep the token scan cheap. In Vite, add `microlighter` to `optimizeDeps.exclude` — the dep optimizer cannot resolve the grammar loader's dynamic imports.
+Display multi-line source code with syntax highlighting, line numbers and a copy button. Highlighting uses the CSS Custom Highlight API, so unsupported browsers fall back to plain text; blocks over 20,000 characters always stay plain to keep the token scan cheap.
 
 ## Default
 

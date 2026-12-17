@@ -9,7 +9,7 @@ export const MAX_HIGHLIGHT_LENGTH = 20000
  */
 export const HIGHLIGHT_DELAY = 150
 
-type HighlightModule = typeof import('microlighter')
+type HighlightModule = typeof import('./highlight.js')
 
 const IMPORT_RETRY_DELAY = 30_000
 const MAX_IMPORT_ATTEMPTS = 3
@@ -39,7 +39,7 @@ function loadModule(): Promise<HighlightModule | null> {
 
   importAttempts++
 
-  modulePromise = import('microlighter').catch(() => {
+  modulePromise = import('./highlight.js').catch(() => {
     modulePromise = null
     retryAfter = Date.now() + IMPORT_RETRY_DELAY
 
