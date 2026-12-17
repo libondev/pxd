@@ -2,7 +2,11 @@
 import type { HintEmits, HintProps, HintStatus } from './types'
 import IconX from '@tabler/icons-vue/icons/IconX'
 import { computed, onBeforeUnmount, shallowRef, watch, watchEffect } from 'vue'
-import { TOOLTIP_CONTENT_CLASS, TOOLTIP_VARIANTS } from '../../constants/tooltip-variants.js'
+import {
+  TOOLTIP_VARIANTS,
+  TOOLTIP_CONTENT_CLASS,
+  TOOLTIP_WRAPPER_CLASS,
+} from '../../constants/tooltip-variants.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import PPopover from '../popover/index.vue'
 
@@ -194,7 +198,7 @@ onBeforeUnmount(() => {
     :model-value="visible"
     :position="position"
     :toggle-on-trigger="false"
-    wrapper-class="max-sm:data-[position^=top]:px-1 max-sm:data-[position^=bottom]:px-1 max-sm:data-[position^=left]:ps-1 max-sm:data-[position^=right]:pe-1"
+    :wrapper-class="TOOLTIP_WRAPPER_CLASS"
     :arrow-color="computedVariant.bg"
     :content-class="contentClassComputed"
     v-bind="$attrs"

@@ -1,7 +1,11 @@
 <script lang="ts" setup>
 import type { TooltipProps } from './types'
 import { computed } from 'vue'
-import { TOOLTIP_CONTENT_CLASS, TOOLTIP_VARIANTS } from '../../constants/tooltip-variants.js'
+import {
+  TOOLTIP_VARIANTS,
+  TOOLTIP_CONTENT_CLASS,
+  TOOLTIP_WRAPPER_CLASS,
+} from '../../constants/tooltip-variants.js'
 import { getFallbackValue } from '../../utils/helper.js'
 import { isTouchDevice } from '../../utils/is.js'
 import PPopover from '../popover/index.vue'
@@ -26,7 +30,7 @@ const isDisabled = computed(() => {
 
 const contentClassComputed = computed(() => {
   const classes = [
-    'px-3 py-2',
+    'px-2.5 py-2',
     TOOLTIP_CONTENT_CLASS,
     computedVariant.value.base,
     props.contentClass,
@@ -39,6 +43,7 @@ const contentClassComputed = computed(() => {
 <template>
   <PPopover
     data-tooltip
+    show-arrow
     class="pxd-tooltip"
     :trigger="['hover', 'focus']"
     content-role="tooltip"
@@ -47,7 +52,7 @@ const contentClassComputed = computed(() => {
     :disabled="isDisabled"
     :show-delay="showDelay"
     :hide-delay="hideDelay"
-    wrapper-class="max-sm:data-[position^=top]:px-1 max-sm:data-[position^=bottom]:px-1 max-sm:data-[position^=left]:ps-1 max-sm:data-[position^=right]:pe-1"
+    :wrapper-class="TOOLTIP_WRAPPER_CLASS"
     :arrow-color="computedVariant.bg"
     :content-class="contentClassComputed"
     v-bind="$attrs"
