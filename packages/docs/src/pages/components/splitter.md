@@ -64,8 +64,9 @@ const sizes = ref([25, 75])
 </template>
 ```
 
-A `model-value` is rendered as given, even when the pair does not add up to 100 or sits outside
-`min-size`.
+A percent `model-value` is rendered as given, even when the pair does not add up to 100 or sits
+outside `min-size`. A pixel group clamps its rendered sizes into the bounds without rewriting
+`v-model`.
 
 ## Pixel sizes
 
@@ -88,7 +89,9 @@ the leading size is read from `default-value` / `v-model`.
 ## Bounds
 
 `min-size` floors each panel in `unit`; because the pair fills the group, each floor is also the
-other panel's ceiling. Floors that cannot fit are ignored.
+other panel's ceiling. Floors that cannot fit are ignored, and a fold point stays at half of the
+floor or half the group, whichever is smaller; a group too narrow for both floors folds at that
+capped point instead of stopping at either floor.
 
 ```vue demo
 <template>
@@ -107,7 +110,7 @@ other panel's ceiling. Floors that cannot fit are ignored.
 
 Dragging stops at `min-size`; another half of it past that folds the panel to 0, and coming back
 past the same point unfolds it — all inside the gesture, committed on release. `collapsed` makes
-the fold controllable.
+the fold controllable, hiding or showing the panel without rewriting `v-model`.
 
 ```vue demo
 <script setup>

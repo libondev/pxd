@@ -54,6 +54,7 @@ function stubFrames() {
 describe('splitter', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
+    setContainerSize(CONTAINER_SIZE)
   })
 
   it('renders both panel slots', () => {
@@ -700,15 +701,29 @@ describe('splitter', () => {
     wrapper.unmount()
   })
 
-  it('ignores a min-size that no split fits', async () => {
+  it('ignores min-size clamping when no split fits', async () => {
+    const wrapper = mountSplitter({ minSize: [60, 60] })
+    await flush()
+
+    drag(wrapper.find('.pxd-splitter--handle').element, 500, 400)
+    await flush()
+
+    // 40% is below the 60% floor but above the 30% fold point.
+    expect(readSizes(wrapper)).toEqual([40, 60])
+
+    wrapper.unmount()
+  })
+
+  it('folds at half the floor the group can fit', async () => {
     const wrapper = mountSplitter({ minSize: [60, 60] })
     await flush()
 
     drag(wrapper.find('.pxd-splitter--handle').element, 500, 200)
     await flush()
 
-    // 300px of 1000 is 30%, and nothing constrains the pair any more.
-    expect(readSizes(wrapper)).toEqual([20, 80])
+    // Floors that cannot fit still fold at half of the floor the 100% group can hold.
+    expect(readSizes(wrapper)).toEqual([0, 100])
+    expect(wrapper.find('.pxd-splitter--handle').attributes('data-collapsed')).toBe('true')
 
     wrapper.unmount()
   })
@@ -765,7 +780,7 @@ describe('splitter', () => {
     observers.fireAll()
     await flush()
 
-    expect(exposed.value.getPanelSizes()).toEqual([320, 0])
+    expect(exposed.value.getPanelSizes()).toEqual([200, 0])
 
     setContainerSize(CONTAINER_SIZE)
     wrapper.unmount()
@@ -851,6 +866,35 @@ describe('splitter', () => {
     wrapper.unmount()
   })
 
+  it('clamps rendered pixel sizes without rewriting the model-value', async () => {
+    const sizes = ref([0, 680])
+
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          Splitter,
+          {
+            unit: 'px',
+            reverse: true,
+            minSize: [420, 320],
+            modelValue: sizes.value,
+            'onUpdate:modelValue': (value: number[]) => (sizes.value = value),
+          },
+          slots('mid', 'right'),
+        ),
+    })
+
+    const wrapper = mount(Host)
+    await flush()
+
+    expect(wrapper.findAll('.pxd-splitter--panel')[1].attributes('style')).toContain(
+      'flex-basis: 580px',
+    )
+    expect(sizes.value).toEqual([0, 680])
+
+    wrapper.unmount()
+  })
+
   it('clamps pixel sizes to their pixel min-size', async () => {
     const exposed = ref<any>()
     const wrapper = mountSplitter(
@@ -877,16 +921,25 @@ describe('splitter', () => {
   it('ignores pixel min-sizes that no split fits', async () => {
     const exposed = ref<any>()
     const wrapper = mountSplitter(
-      { unit: 'px', defaultValue: [320, 680], minSize: [600, 600] },
+      { unit: 'px', defaultValue: [400], minSize: [600, 600] },
       slots(),
       exposed,
     )
     await flush()
 
-    drag(wrapper.find('.pxd-splitter--handle').element, 500, 0)
+    const handle = wrapper.find('.pxd-splitter--handle').element
+
+    drag(handle, 500, 450)
+    await flush()
+
+    expect(exposed.value.getPanelSizes()).toEqual([350, 650])
+    expect(wrapper.find('.pxd-splitter--handle').attributes('data-collapsed')).toBeUndefined()
+
+    drag(handle, 500, 200)
     await flush()
 
     expect(exposed.value.getPanelSizes()).toEqual([0, 1000])
+    expect(wrapper.find('.pxd-splitter--handle').attributes('data-collapsed')).toBe('true')
 
     wrapper.unmount()
   })
@@ -1006,7 +1059,7 @@ describe('splitter', () => {
     await flush()
 
     expect(wrapper.emitted('change')).toBeUndefined()
-    expect(wrapper.emitted('update:model-value')?.at(-1)).toEqual([[0, 1000]])
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
 
     handle.dispatchEvent(createPointerEvent('pointerup', { x: 320 }))
     await flush()
@@ -1114,6 +1167,301 @@ describe('splitter', () => {
     expect(handle.attributes('tabindex')).toBe('0')
     expect(handle.attributes('aria-valuemin')).toBe('180')
     expect(handle.attributes('aria-valuetext')).toBe('256px')
+
+    wrapper.unmount()
+  })
+
+  it('toggles a controlled collapse without rewriting the model sizes', async () => {
+    setContainerSize(400)
+
+    const sizes = ref([0, 680])
+    const collapsed = ref(true)
+
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          Splitter,
+          {
+            unit: 'px',
+            reverse: true,
+            minSize: [420, 320],
+            modelValue: sizes.value,
+            'onUpdate:modelValue': (value: number[]) => (sizes.value = value),
+            collapsed: collapsed.value,
+            'onUpdate:collapsed': (value: boolean) => (collapsed.value = value),
+          },
+          slots('mid', 'right'),
+        ),
+    })
+
+    const wrapper = mount(Host)
+    await flush()
+
+    collapsed.value = false
+    await flush()
+
+    expect(sizes.value).toEqual([0, 680])
+    expect(wrapper.findAll('.pxd-splitter--panel')[1].attributes('style')).toContain(
+      'flex-basis: 400px',
+    )
+    expect(wrapper.find('.pxd-splitter--handle').attributes('data-collapsed')).toBeUndefined()
+
+    collapsed.value = true
+    await flush()
+
+    expect(sizes.value).toEqual([0, 680])
+    expect(wrapper.find('.pxd-splitter--handle').attributes('data-collapsed')).toBe('true')
+
+    wrapper.unmount()
+    setContainerSize(CONTAINER_SIZE)
+  })
+
+  it('folds a trailing panel at half its floor when the group is narrower than both floors', async () => {
+    setContainerSize(400)
+
+    const wrapper = mountSplitter(
+      { unit: 'px', reverse: true, defaultValue: [0, 320], minSize: [420, 320] },
+      slots('mid', 'right'),
+    )
+    await flush()
+
+    const handle = wrapper.find('.pxd-splitter--handle').element
+    const frames = stubFrames()
+
+    handle.dispatchEvent(createPointerEvent('pointerdown', { x: 500 }))
+    handle.dispatchEvent(createPointerEvent('pointermove', { x: 620 }))
+    frames.run()
+    await flush()
+
+    // 400 - 200 = 200 left for the trailing panel is above its 160px capped threshold.
+    expect(wrapper.find('.pxd-splitter--handle').attributes('data-collapsed')).toBeUndefined()
+
+    handle.dispatchEvent(createPointerEvent('pointermove', { x: 760 }))
+    frames.run()
+    await flush()
+
+    expect(wrapper.find('.pxd-splitter--handle').attributes('data-collapsed')).toBe('true')
+    expect(wrapper.emitted('update:collapsed')).toEqual([[true]])
+
+    frames.restore()
+    wrapper.unmount()
+    setContainerSize(CONTAINER_SIZE)
+  })
+
+  it('expands a drag-folded pair when the controlled collapsed flag turns false', async () => {
+    const sizes = ref([40, 60])
+    const collapsed = ref(false)
+
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          Splitter,
+          {
+            minSize: [20, 0],
+            modelValue: sizes.value,
+            'onUpdate:modelValue': (value: number[]) => (sizes.value = value),
+            collapsed: collapsed.value,
+            'onUpdate:collapsed': (value: boolean) => (collapsed.value = value),
+          },
+          slots(),
+        ),
+    })
+
+    const wrapper = mount(Host)
+    await flush()
+
+    drag(wrapper.find('.pxd-splitter--handle').element, 500, 200)
+    await flush()
+
+    expect(collapsed.value).toBe(true)
+    expect(sizes.value).toEqual([40, 60])
+    expect(readSizes(wrapper)).toEqual([0, 100])
+
+    collapsed.value = false
+    await flush()
+
+    expect(readSizes(wrapper)).toEqual([40, 60])
+    expect(sizes.value).toEqual([40, 60])
+
+    wrapper.unmount()
+  })
+
+  it('expands a drag-folded trailing panel in a narrow reverse pixel group', async () => {
+    setContainerSize(400)
+
+    const sizes = ref([0, 680])
+    const collapsed = ref(false)
+
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          Splitter,
+          {
+            unit: 'px',
+            reverse: true,
+            minSize: [420, 320],
+            modelValue: sizes.value,
+            'onUpdate:modelValue': (value: number[]) => (sizes.value = value),
+            collapsed: collapsed.value,
+            'onUpdate:collapsed': (value: boolean) => (collapsed.value = value),
+          },
+          slots('mid', 'right'),
+        ),
+    })
+
+    const wrapper = mount(Host)
+    await flush()
+
+    drag(wrapper.find('.pxd-splitter--handle').element, 500, 740)
+    await flush()
+
+    expect(collapsed.value).toBe(true)
+    expect(sizes.value).toEqual([0, 680])
+    expect(readSizes(wrapper)[1]).toBe(0)
+
+    collapsed.value = false
+    await flush()
+
+    expect(sizes.value).toEqual([0, 680])
+    expect(wrapper.findAll('.pxd-splitter--panel')[1].attributes('style')).toContain(
+      'flex-basis: 400px',
+    )
+    expect(wrapper.findAll('.pxd-splitter--panel')[1].element.hasAttribute('inert')).toBe(false)
+
+    wrapper.unmount()
+    setContainerSize(CONTAINER_SIZE)
+  })
+
+  it('expands a drag-folded trailing panel from a double click in a narrow reverse group', async () => {
+    setContainerSize(400)
+
+    const exposed = ref<any>()
+    const wrapper = mountSplitter(
+      {
+        unit: 'px',
+        reverse: true,
+        defaultValue: [0, 320],
+        minSize: [420, 320],
+        dblclickAction: 'fold',
+      },
+      slots('mid', 'right'),
+      exposed,
+    )
+    await flush()
+
+    const handle = wrapper.find('.pxd-splitter--handle')
+
+    drag(handle.element, 500, 680)
+    await flush()
+
+    expect(handle.attributes('data-collapsed')).toBe('true')
+    expect(exposed.value.getPanelSizes()).toEqual([400, 0])
+
+    handle.element.dispatchEvent(createPointerEvent('dblclick'))
+    await flush()
+
+    expect(handle.attributes('data-collapsed')).toBeUndefined()
+    expect(exposed.value.getPanelSizes()).toEqual([80, 320])
+
+    wrapper.unmount()
+  })
+
+  it('keeps the pinned width when a folded group resizes before a double click expands it', async () => {
+    const observers = installResizeObserverMock()
+    const exposed = ref<any>()
+    const wrapper = mountSplitter(
+      {
+        unit: 'px',
+        reverse: true,
+        defaultValue: [0, 320],
+        minSize: [240, 200],
+        dblclickAction: 'fold',
+      },
+      slots('mid', 'right'),
+      exposed,
+    )
+    await flush()
+
+    const handle = wrapper.find('.pxd-splitter--handle')
+
+    drag(handle.element, 500, 720)
+    await flush()
+
+    expect(handle.attributes('data-collapsed')).toBe('true')
+
+    setContainerSize(600)
+    observers.fireAll()
+    await flush()
+
+    handle.element.dispatchEvent(createPointerEvent('dblclick'))
+    await flush()
+
+    expect(exposed.value.getPanelSizes()).toEqual([280, 320])
+
+    wrapper.unmount()
+  })
+
+  it('steps the keyboard from the fitted pixel position and ignores a step into the bound', async () => {
+    const sizes = ref([0, 680])
+    const updates: number[][] = []
+
+    const Host = defineComponent({
+      setup: () => () =>
+        h(
+          Splitter,
+          {
+            unit: 'px',
+            reverse: true,
+            minSize: [420, 320],
+            modelValue: sizes.value,
+            'onUpdate:modelValue': (value: number[]) => {
+              updates.push(value)
+              sizes.value = value
+            },
+          },
+          slots('mid', 'right'),
+        ),
+    })
+
+    const wrapper = mount(Host)
+    await flush()
+
+    const handle = wrapper.find('.pxd-splitter--handle')
+
+    expect(readSizes(wrapper)).toEqual([0, 580])
+
+    await handle.trigger('keydown', { key: 'ArrowLeft' })
+
+    expect(updates).toEqual([])
+    expect(sizes.value).toEqual([0, 680])
+    expect(readSizes(wrapper)).toEqual([0, 580])
+
+    await handle.trigger('keydown', { key: 'ArrowRight' })
+
+    expect(updates).toEqual([[421, 579]])
+    expect(sizes.value).toEqual([421, 579])
+    expect(readSizes(wrapper)).toEqual([0, 579])
+
+    wrapper.unmount()
+  })
+
+  it('does not rewrite model-value when a drag stays at the bound', async () => {
+    const exposed = ref<any>()
+    const wrapper = mountSplitter(
+      { unit: 'px', minSize: [180, 0], modelValue: [100, 0] },
+      slots(),
+      exposed,
+    )
+    await flush()
+
+    expect(exposed.value.getPanelSizes()).toEqual([180, 820])
+
+    drag(wrapper.find('.pxd-splitter--handle').element, 500, 490)
+    await flush()
+
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+    expect(wrapper.emitted('change')).toBeUndefined()
+    expect(exposed.value.getPanelSizes()).toEqual([180, 820])
 
     wrapper.unmount()
   })

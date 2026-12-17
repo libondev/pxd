@@ -56,8 +56,6 @@ const innerCollapsed = shallowRef(false)
 // Pointer position in `unit` during a drag; unclamped so a leftward overshoot is not swallowed.
 const dragPointer = shallowRef<number | null>(null)
 const dragCollapsed = shallowRef(false)
-// Leading size to restore when a folded panel is expanded without dragging.
-const foldedFrom = shallowRef<number | null>(null)
 const isControlled = computed(() => !isNil(props.modelValue))
 const isPixel = computed(() => props.unit === 'px')
 const isHorizontal = computed(() => props.direction === 'horizontal')
@@ -94,19 +92,30 @@ const bounds = computed<{ min: number; max: number }>(() => {
 const collapsed = computed(() =>
   dragPointer.value === null ? (props.collapsed ?? innerCollapsed.value) : dragCollapsed.value,
 )
-// The bound the divider parks against while folded.
-const foldedLeading = computed(() => (isReversed.value ? bounds.value.max : bounds.value.min))
-// Half of the pinned floor; a panel without a floor has nothing to fold past.
-const foldThreshold = computed(
-  () => (isReversed.value ? totalSize.value - bounds.value.max : bounds.value.min) / 2,
-)
+// Half of the pinned floor, capped by the container: a group too narrow for both floors still
+// folds at half the floor it can fit instead of losing its fold point.
+const foldThreshold = computed(() => {
+  const [leading, trailing] = toPair(props.minSize)
+  const floor = isReversed.value ? trailing : leading
+
+  return Math.min(floor, totalSize.value) / 2
+})
+// Pixel sizes render inside the bounds without rewriting the caller's model; percent groups keep
+// the pair exactly as given.
+const fittedSizes = computed<Pair>(() => {
+  if (!isPixel.value || totalSize.value <= 0) {
+    return sizes.value
+  }
+
+  return pairFrom(clampValue(sizes.value[0], bounds.value.min, bounds.value.max))
+})
 const renderedSizes = computed<Pair>(() => {
   if (collapsed.value) {
     return foldedPair()
   }
 
   if (dragPointer.value === null) {
-    return sizes.value
+    return fittedSizes.value
   }
 
   const { min, max } = bounds.value
@@ -142,7 +151,7 @@ useAgentNode({
   name: 'splitter',
   pressable: () => false,
   pressRoots: () => [],
-  state: () => ({ value: sizes.value }),
+  state: () => ({ value: renderedSizes.value }),
   actions: {
     setValue: (value) => {
       const pair = Array.isArray(value) ? value : []
@@ -206,38 +215,16 @@ function setSizes([leading, trailing]: Pair) {
   return true
 }
 
-function foldLeading(from: number): boolean {
-  foldedFrom.value = from
-
-  if (isNil(props.collapsed)) {
-    innerCollapsed.value = true
-  }
-
-  emits('update:collapsed', true)
-
-  return setSizes(foldedPair())
-}
-
-function clearFold(wasCollapsed: boolean) {
-  foldedFrom.value = null
-
-  if (isNil(props.collapsed)) {
-    innerCollapsed.value = false
-  }
-
-  if (wasCollapsed) {
-    emits('update:collapsed', false)
-  }
-}
-
-function expandLeading(): boolean {
+function setCollapsed(next: boolean) {
   const wasCollapsed = collapsed.value
-  const { min, max } = bounds.value
-  const changed = setSizes(pairFrom(clampValue(foldedFrom.value ?? sizes.value[0], min, max)))
 
-  clearFold(wasCollapsed)
+  if (isNil(props.collapsed)) {
+    innerCollapsed.value = next
+  }
 
-  return changed
+  if (next !== wasCollapsed) {
+    emits('update:collapsed', next)
+  }
 }
 
 function reset() {
@@ -248,39 +235,37 @@ function reset() {
   const next = pairFrom(clampValue(target, min, max))
   const changed = setSizes(next)
 
-  clearFold(wasCollapsed)
+  setCollapsed(false)
 
-  if (!changed) {
-    if (!wasCollapsed) {
-      return
-    }
-
-    writeSizes(next)
+  if (!changed && !wasCollapsed) {
+    return
   }
 
   emits('reset', next)
 }
 
 function toggleFold() {
-  const changed = collapsed.value ? expandLeading() : foldLeading(sizes.value[0])
+  const next = !collapsed.value
 
-  if (changed) {
-    commit(sizes.value.slice(), { reason: 'trigger-press' })
-  }
+  setCollapsed(next)
+  commit(next ? foldedPair() : fittedSizes.value.slice(), { reason: 'trigger-press' })
 }
 
-function applyDelta(delta: number) {
-  const [leading, trailing] = sizes.value
+function applyDelta(delta: number): Pair | null {
+  const [leading, trailing] = fittedSizes.value
   const { min, max } = bounds.value
   const applied = clampValue(delta, min - leading, max - leading)
 
   if (applied === 0) {
-    return false
+    return null
   }
 
   const nextLeading = roundSize(leading + applied)
+  const next: Pair = isPixel.value
+    ? pairFrom(nextLeading)
+    : [nextLeading, roundSize(leading + trailing - nextLeading)]
 
-  return setSizes([nextLeading, roundSize(leading + trailing - nextLeading)])
+  return setSizes(next) ? next : null
 }
 
 function syncContainerSize() {
@@ -318,6 +303,8 @@ function flushPointer() {
     return
   }
 
+  const prevRendered = renderedSizes.value
+
   dragPointer.value = pointer
 
   const threshold = foldThreshold.value
@@ -327,11 +314,18 @@ function flushPointer() {
 
   if (folded !== dragCollapsed.value) {
     dragCollapsed.value = folded
-    foldedFrom.value = folded ? foldedLeading.value : null
     emits('update:collapsed', folded)
   }
 
-  modelValue.value = renderedSizes.value.slice()
+  if (folded) {
+    return
+  }
+
+  const nextRendered = renderedSizes.value
+
+  if (nextRendered[0] !== prevRendered[0] || nextRendered[1] !== prevRendered[1]) {
+    modelValue.value = nextRendered.slice()
+  }
 }
 
 function axisOf(event: PointerEvent) {
@@ -420,13 +414,13 @@ function finishDrag(reportChange: boolean) {
     return
   }
 
-  foldedFrom.value = folded ? foldedLeading.value : null
-
   if (isNil(props.collapsed)) {
     innerCollapsed.value = folded
   }
 
-  setSizes(settled)
+  if (!folded) {
+    setSizes(settled)
+  }
 
   if (reportChange) {
     commit(settled, { reason: 'settle' })
@@ -482,11 +476,11 @@ function handleKeydown(event: KeyboardEvent) {
   const wasCollapsed = collapsed.value
 
   if (wasCollapsed) {
-    expandLeading()
+    setCollapsed(false)
   }
 
   const step = event.shiftKey ? KEYBOARD_STEP_LARGE : KEYBOARD_STEP
-  const leading = sizes.value[0]
+  const leading = fittedSizes.value[0]
   let delta = event.key === back ? -step : step
 
   if (event.key === 'Home') {
@@ -495,8 +489,10 @@ function handleKeydown(event: KeyboardEvent) {
     delta = bounds.value.max - leading
   }
 
-  if (applyDelta(delta) || wasCollapsed) {
-    commit(sizes.value.slice(), { reason: 'step', event })
+  const next = applyDelta(delta)
+
+  if (next || wasCollapsed) {
+    commit((next ?? fittedSizes.value).slice(), { reason: 'step', event })
   }
 }
 
@@ -521,21 +517,6 @@ watch(
   (value) => {
     if (dragPointer.value === null) {
       settledSizes.value = value
-    }
-  },
-)
-
-watch(
-  () => props.collapsed,
-  (next, prev) => {
-    if (isNil(props.collapsed) || dragPointer.value !== null) {
-      return
-    }
-
-    if (next === true && sizes.value[0] !== 0) {
-      foldLeading(sizes.value[0])
-    } else if (prev === true) {
-      expandLeading()
     }
   },
 )
