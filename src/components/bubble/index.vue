@@ -22,9 +22,9 @@ const { attrs, classes } = useTailwindVariant(
     base: 'pxd-bubble group/bubble pbs-4 text-sm gap-2 flex max-w-full cursor-default',
     variants: {
       role: {
-        user: 'ps-10 flex-row-reverse',
-        system: 'pe-10',
-        assistant: 'pe-10',
+        user: 'ps-12 flex-row-reverse',
+        system: 'pe-12',
+        assistant: 'pe-12',
       },
     },
   },
