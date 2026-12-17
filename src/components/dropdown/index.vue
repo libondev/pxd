@@ -8,7 +8,6 @@ import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { changeDetailsFor } from '../../composables/_internal/use-change-details.js'
 import { useListKeyboardController } from '../../composables/_internal/use-list-keyboard-controller.js'
 import { useListSelection } from '../../composables/_internal/use-list-selection.js'
-import { POPOVER_PANEL_CLASS } from '../../constants/popover-panel.js'
 import { getElement } from '../../utils/dom.js'
 import { isNil } from '../../utils/is.js'
 import PList from '../list/index.vue'
@@ -124,7 +123,6 @@ watch(popoverVisible, async (visible) => {
     :disabled="disabled"
     :position="position"
     match-width
-    :content-class="POPOVER_PANEL_CLASS"
     v-bind="$attrs"
     @wrapper-keydown="onKeydown"
   >

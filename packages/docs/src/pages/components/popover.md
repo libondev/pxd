@@ -1,6 +1,6 @@
 # Popover
 
-A pop-up box with no style, used to show some information.
+A pop-up panel with a built-in surface, used to show some information.
 
 ## Default
 
@@ -11,10 +11,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
 
 <template>
   <PStack justify="center" class="w-lg">
-    <PPopover
-      content-class="p-4 bg-background-100 shadow-sm border rounded-md"
-      position="top-start"
-    >
+    <PPopover content-class="p-4" position="top-start">
       <PButton> Top start </PButton>
 
       <template #content>
@@ -22,7 +19,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
       </template>
     </PPopover>
 
-    <PPopover content-class="p-4 bg-background-100 shadow-sm border rounded-md" position="top">
+    <PPopover content-class="p-4" position="top">
       <PButton> Top </PButton>
 
       <template #content>
@@ -30,7 +27,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
       </template>
     </PPopover>
 
-    <PPopover content-class="p-4 bg-background-100 shadow-sm border rounded-md" position="top-end">
+    <PPopover content-class="p-4" position="top-end">
       <PButton> Top end </PButton>
 
       <template #content>
@@ -41,10 +38,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
 
   <PStack justify="between" class="w-lg my-2">
     <PStack direction="vertical" class="w-auto">
-      <PPopover
-        content-class="p-4 bg-background-100 shadow-sm border rounded-md"
-        position="left-start"
-      >
+      <PPopover content-class="p-4" position="left-start">
         <PButton> Left start </PButton>
 
         <template #content>
@@ -52,7 +46,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
         </template>
       </PPopover>
 
-      <PPopover content-class="p-4 bg-background-100 shadow-sm border rounded-md" position="left">
+      <PPopover content-class="p-4" position="left">
         <PButton> Left </PButton>
 
         <template #content>
@@ -60,10 +54,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
         </template>
       </PPopover>
 
-      <PPopover
-        content-class="p-4 bg-background-100 shadow-sm border rounded-md"
-        position="left-end"
-      >
+      <PPopover content-class="p-4" position="left-end">
         <PButton> Left end </PButton>
 
         <template #content>
@@ -73,10 +64,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
     </PStack>
 
     <PStack direction="vertical" align="end" class="w-auto">
-      <PPopover
-        content-class="p-4 bg-background-100 shadow-sm border rounded-md"
-        position="right-start"
-      >
+      <PPopover content-class="p-4" position="right-start">
         <PButton> Right start </PButton>
 
         <template #content>
@@ -84,7 +72,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
         </template>
       </PPopover>
 
-      <PPopover content-class="p-4 bg-background-100 shadow-sm border rounded-md" position="right">
+      <PPopover content-class="p-4" position="right">
         <PButton> Right </PButton>
 
         <template #content>
@@ -92,10 +80,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
         </template>
       </PPopover>
 
-      <PPopover
-        content-class="p-4 bg-background-100 shadow-sm border rounded-md"
-        position="right-end"
-      >
+      <PPopover content-class="p-4" position="right-end">
         <PButton> Right end </PButton>
 
         <template #content>
@@ -106,10 +91,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
   </PStack>
 
   <PStack justify="center" class="w-lg">
-    <PPopover
-      content-class="p-4 bg-background-100 shadow-sm border rounded-md"
-      position="bottom-start"
-    >
+    <PPopover content-class="p-4" position="bottom-start">
       <PButton> Bottom start </PButton>
 
       <template #content>
@@ -117,7 +99,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
       </template>
     </PPopover>
 
-    <PPopover content-class="p-4 bg-background-100 shadow-sm border rounded-md" position="bottom">
+    <PPopover content-class="p-4" position="bottom">
       <PButton> Bottom </PButton>
 
       <template #content>
@@ -125,10 +107,7 @@ const content = 'The hymn of humanity is the hymn of courage.'
       </template>
     </PPopover>
 
-    <PPopover
-      content-class="p-4 bg-background-100 shadow-sm border rounded-md"
-      position="bottom-end"
-    >
+    <PPopover content-class="p-4" position="bottom-end">
       <PButton> Bottom end </PButton>
 
       <template #content>
@@ -152,7 +131,7 @@ const content =
 
 <template>
   <PStack>
-    <PPopover content-class="p-4 bg-background-100 shadow-sm border rounded-md" trigger="hover">
+    <PPopover content-class="p-4" trigger="hover">
       <PButton> Hover to active </PButton>
 
       <template #content>
@@ -160,7 +139,7 @@ const content =
       </template>
     </PPopover>
 
-    <PPopover content-class="p-4 bg-background-100 shadow-sm border rounded-md" trigger="click">
+    <PPopover content-class="p-4" trigger="click">
       <PButton> Click to active </PButton>
 
       <template #content>
@@ -168,10 +147,7 @@ const content =
       </template>
     </PPopover>
 
-    <PPopover
-      content-class="p-4 bg-background-100 shadow-sm border rounded-md"
-      trigger="contextmenu"
-    >
+    <PPopover content-class="p-4" trigger="contextmenu">
       <PButton> Contextmenu to active </PButton>
 
       <template #content>
@@ -179,10 +155,7 @@ const content =
       </template>
     </PPopover>
 
-    <PPopover
-      content-class="p-4 bg-background-100 shadow-sm border rounded-md"
-      :trigger="['hover', 'click']"
-    >
+    <PPopover content-class="p-4" :trigger="['hover', 'click']">
       <PButton> Hover/Click to active </PButton>
 
       <template #content>
@@ -193,7 +166,7 @@ const content =
     <PPopover
       v-model="visible"
       trigger="manual"
-      content-class="p-4 bg-background-100 shadow-sm border rounded-md"
+      content-class="p-4"
     >
       <PButton @click="visible = !visible"> Manual to active </PButton>
 
@@ -224,7 +197,7 @@ const actions = [
   <PPopover
     trigger="hover"
     trigger-selector="[data-popover-trigger]"
-    content-class="p-3 bg-background-100 shadow-sm border rounded-md text-sm"
+    content-class="p-3 text-sm"
   >
     <div class="flex">
       <button
@@ -272,7 +245,7 @@ const toggleButtonOptions = [
       :trigger="trigger"
       class="w-full"
       :interactive="false"
-      content-class="p-3 bg-background-100 shadow-sm border rounded-md text-sm"
+      content-class="p-3 text-sm"
     >
       <div class="flex h-48 w-full items-center justify-center rounded-md border border-dashed text-sm">
         Move, click, or right-click in this area
@@ -323,7 +296,7 @@ function hide() {
     ref="popoverRef"
     trigger="manual"
     position="bottom-start"
-    content-class="p-1 bg-background-100 shadow-sm border rounded-md"
+    content-class="p-1"
     @outside-click="hide"
     @escape="hide"
   >
@@ -345,7 +318,7 @@ const content =
 </script>
 
 <template>
-  <PPopover content-class="p-4 bg-background-100 shadow-sm border rounded-md" :offset="30">
+  <PPopover content-class="p-4" :offset="30">
     <PButton> Hover to active </PButton>
 
     <template #content>
@@ -363,7 +336,7 @@ const content = 'Do not go gentle into that good night, rage, rage against the d
 </script>
 
 <template>
-  <PPopover content-class="p-4 bg-background-100 shadow-sm border rounded-md" :max-width="200">
+  <PPopover content-class="p-4" :max-width="200">
     <PButton> Hover to active </PButton>
 
     <template #content>
@@ -385,7 +358,7 @@ const content = 'Do not go gentle into that good night, rage, rage against the d
 <template>
   <PPopover
     match-width
-    content-class="p-4 bg-background-100 shadow-sm border rounded-md"
+    content-class="p-4"
     :max-width="200"
   >
     <PButton> Hover to active </PButton>
@@ -405,7 +378,7 @@ const content = 'Do not go gentle into that good night, rage, rage against the d
 </script>
 
 <template>
-  <PPopover close-on-press-escape content-class="p-4 bg-background-100 shadow-sm border rounded-md" :max-width="200">
+  <PPopover close-on-press-escape content-class="p-4" :max-width="200">
     <PButton> Hover to active </PButton>
 
     <template #content>
@@ -431,7 +404,7 @@ const rows = [
   <PPopover
     trigger="click"
     trigger-selector="[data-row]"
-    content-class="p-3 bg-background-100 shadow-sm border rounded-md text-sm"
+    content-class="p-3 text-sm"
   >
     <PStack direction="vertical" class="w-64 gap-1">
       <div
@@ -443,7 +416,7 @@ const rows = [
       >
         {{ row.label }}
 
-        <PPopover trigger="click" content-class="p-2 bg-background-100 shadow-sm border rounded-md text-sm">
+        <PPopover trigger="click" content-class="p-2 text-sm">
           <PButton size="sm" variant="ghost"> Actions </PButton>
 
           <template #content> Actions for {{ row.label }} </template>
@@ -475,7 +448,7 @@ const chips = [
   <PPopover
     trigger="hover"
     trigger-selector="[data-chip]"
-    content-class="p-3 bg-background-100 shadow-sm border rounded-md text-sm"
+    content-class="p-3 text-sm"
   >
     <PStack class="w-64 gap-1">
       <button
@@ -508,7 +481,7 @@ const content = 'The button is the trigger, without a wrapper element.'
 </script>
 
 <template>
-  <PPopover as-child content-class="p-4 bg-background-100 shadow-sm border rounded-md">
+  <PPopover as-child content-class="p-4">
     <PButton aria-label="Open details"> As child </PButton>
 
     <template #content>

@@ -301,7 +301,7 @@
   },
   "/components/popover": {
     "title": "Popover",
-    "description": "A pop-up box with no style, used to show some information."
+    "description": "A pop-up panel with a built-in surface, used to show some information."
   },
   "/components/progress": {
     "title": "Progress",

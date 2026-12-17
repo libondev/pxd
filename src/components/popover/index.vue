@@ -291,7 +291,7 @@ defineExpose({
             :data-leave-motion="configProvider.leaveMotion"
           >
             <div
-              class="pxd-popover--content h-full max-h-inherit max-w-inherit overflow-auto"
+              class="pxd-popover--content bg-background-100 shadow-border-menu rounded-xl h-full max-h-inherit max-w-inherit overflow-auto"
               :class="contentClass"
             >
               <slot

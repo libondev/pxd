@@ -118,9 +118,6 @@ const customProperties = [
   },
 ] satisfies CustomProperty[]
 
-// The surface the library's list-style panels use; the popover owns the layout around it.
-const PANEL_CLASS = 'bg-background-100 shadow-border-menu rounded-xl'
-
 function updatePrimaryForeground() {
   const rootEl = document.documentElement
   const rootElStyle = rootEl.style
@@ -220,7 +217,6 @@ onBeforeUnmount(() => {
     trigger="click"
     class="h-inherit"
     position="bottom-end"
-    :content-class="PANEL_CLASS"
   >
     <slot />
 

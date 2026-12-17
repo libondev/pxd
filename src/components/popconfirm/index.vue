@@ -1,7 +1,6 @@
 <script lang="ts" setup>
 import type { PopconfirmEmits, PopconfirmProps } from './types'
 import { computed, shallowRef, watch } from 'vue'
-import { POPOVER_PANEL_CLASS } from '../../constants/popover-panel.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getUniqueId } from '../../utils/helper.js'
 import PButton from '../button/index.vue'
@@ -135,7 +134,7 @@ watch(
     :disabled="disabled"
     :initial-focus="true"
     :trigger-selector="triggerSelector"
-    :content-class="[POPOVER_PANEL_CLASS, contentClass]"
+    :content-class="contentClass"
     :close-on-press-escape="!isPending"
     @update:model-value="onVisibleChange"
     @trigger-click="onTriggerClick"

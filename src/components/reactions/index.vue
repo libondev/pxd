@@ -125,7 +125,7 @@ defineExpose({
     :position="position"
     :disabled="disabled"
     :aria-labelledby="labelId"
-    content-class="pxd-reactions--picker p-1 gap-0.5 shadow-lg flex items-center rounded-lg border border-gray-alpha-300 bg-background-100"
+    content-class="pxd-reactions--picker p-1 gap-0.5 flex rounded-lg! items-center"
     v-bind="$attrs"
   >
     <slot />

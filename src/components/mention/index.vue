@@ -13,7 +13,6 @@ import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { useListKeyboardController } from '../../composables/_internal/use-list-keyboard-controller.js'
 import { useMention } from '../../composables/_internal/use-mention.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
-import { POPOVER_PANEL_CLASS } from '../../constants/popover-panel.js'
 import { BASIC_MIN_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { isCompositionKeydown } from '../../utils/event.js'
@@ -388,7 +387,7 @@ defineExpose({
     :close-on-press-escape="closeOnPressEscape"
     v-bind="$attrs"
     :wrapper-class="wrapperClass"
-    :content-class="[POPOVER_PANEL_CLASS, contentClass]"
+    :content-class="contentClass"
     @show="onPopoverShow"
     @outside-click="onPopoverOutsideClick"
     @hide="onPopoverHide"

@@ -16,7 +16,6 @@ import { useFieldAttrs } from '../../composables/_internal/use-field-attrs.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { PRESET_MEDIA_QUERIES, useMediaQuery } from '../../composables/use-media-query.js'
-import { POPOVER_PANEL_CLASS } from '../../constants/popover-panel.js'
 import { dayjs } from '../../utils/date.js'
 import { getElement } from '../../utils/dom.js'
 import { isNil } from '../../utils/is.js'
@@ -453,7 +452,6 @@ watch([() => props.modelValue, () => props.mode], ([value]) => updateDayjsState(
     :disabled="isDisabled"
     v-bind="popoverAttrs"
     :toggle-on-trigger="false"
-    :content-class="POPOVER_PANEL_CLASS"
     @outside-click="onOutsideClick"
   >
     <PInput

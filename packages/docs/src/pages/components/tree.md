@@ -510,7 +510,6 @@ function onSelect(value) {
       trigger="manual"
       position="bottom-start"
       class="w-full"
-      content-class="bg-background-100 shadow-sm border rounded-xl"
       @outside-click="menu?.hide()"
       @escape="menu?.hide()"
     >

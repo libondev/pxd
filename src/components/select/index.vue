@@ -21,7 +21,6 @@ import {
   resolveOptionByValue,
   useSelectedListItems,
 } from '../../composables/_internal/use-selected-list-item.js'
-import { POPOVER_PANEL_CLASS } from '../../constants/popover-panel.js'
 import { SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getElement } from '../../utils/dom.js'
@@ -393,7 +392,6 @@ defineExpose({
       :shrink-width="!filterable"
       :initial-focus="filterable"
       :disabled="isDisabled"
-      :content-class="POPOVER_PANEL_CLASS"
       @wrapper-keydown="onKeydown"
     >
       <PButton

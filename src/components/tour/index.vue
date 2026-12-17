@@ -319,7 +319,7 @@ defineExpose({
         :wrapper-class="isCentered ? 'pxd-tour--popover-centered' : undefined"
         :z-index="zIndex + 1"
         class="pxd-tour--popover pointer-events-auto"
-        content-class="pxd-tour--content bg-background-100 p-3 shadow-border-menu rounded-xl"
+        content-class="pxd-tour--content p-3"
       >
         <span
           data-tour-anchor
