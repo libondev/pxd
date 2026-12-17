@@ -719,6 +719,47 @@ describe('useMention — editor', () => {
     )
   })
 
+  it('leaves the editor and selection alone when an image-only paste has no text', () => {
+    const h = createHarness('')
+    const sel = getSelection()!
+    const html = h.editor.innerHTML
+    const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(ev, 'clipboardData', {
+      value: {
+        getData: (type: string) =>
+          type === 'text/html' ? '<img src="data:image/png;base64,AAAA">' : '',
+      },
+    })
+
+    h.editor.dispatchEvent(ev)
+
+    expect(ev.defaultPrevented).toBe(true)
+    expect(h.editor.innerHTML).toBe(html)
+    expect(sel.isCollapsed).toBe(true)
+    expect(h.updates).toHaveLength(0)
+  })
+
+  it('keeps an existing selection when a paste sanitizes to nothing', () => {
+    const h = createHarness('Hello')
+    const range = document.createRange()
+    range.selectNodeContents(h.editor)
+    const sel = getSelection()!
+    sel.removeAllRanges()
+    sel.addRange(range)
+    const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
+    Object.defineProperty(ev, 'clipboardData', {
+      value: {
+        getData: (type: string) =>
+          type === 'text/html' ? '<img src="data:image/png;base64,AAAA">' : '',
+      },
+    })
+
+    h.editor.dispatchEvent(ev)
+
+    expect(h.model.value).toBe('Hello')
+    expect(sel.isCollapsed).toBe(false)
+  })
+
   it('pastes over the placeholder <br> instead of leaving it as a blank line', () => {
     const h = createHarness('')
     expect(h.editor.querySelector('br')).not.toBeNull()
@@ -1281,6 +1322,26 @@ describe('caret navigation and leading anchor', () => {
     expect(del.defaultPrevented).toBe(true)
     expect(h.editor.querySelector('mention')).toBeNull()
     expect(h.model.value).toBe('hi')
+  })
+
+  it('places the caret beside a clicked chip instead of inside it', () => {
+    const h = createHarness('<mention key="1">Alice</mention> hello')
+    const chip = h.editor.querySelector('mention')!
+    const after = chip.nextSibling as Text
+    const before = chip.previousSibling as Text
+
+    caretInsideChip(h.editor, 2)
+    chip.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: 100 }))
+
+    expect(h.clicks).toHaveLength(1)
+    expect(getSelection()!.anchorNode).toBe(after)
+    expect(getSelection()!.anchorOffset).toBe(2)
+
+    caretInsideChip(h.editor, 2)
+    chip.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: -100 }))
+
+    expect(getSelection()!.anchorNode).toBe(before)
+    expect(getSelection()!.anchorOffset).toBe(0)
   })
 
   it('keeps Home inside the current line block when the caret is on an element node', () => {

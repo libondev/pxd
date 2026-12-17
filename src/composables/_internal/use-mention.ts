@@ -278,6 +278,10 @@ export function useMention({
     filterKeyword.value = ''
     void runFilter('', keyword)
     suggestVisible.value = true
+
+    if (toValue(inlineQuery)) {
+      editorRef.value?.focus({ preventScroll: true })
+    }
   }
 
   function closeSuggest() {
@@ -1142,6 +1146,12 @@ export function useMention({
       ),
     )
 
+    // An image-only or empty clipboard has nothing this editor can insert; touching the range
+    // would select the empty placeholder and leave it that way
+    if (!fragment.childNodes.length) {
+      return
+    }
+
     insertFragment(range, fragment)
     ensureCaretAnchors()
     emitHTML()
@@ -1295,6 +1305,50 @@ export function useMention({
     }
   }
 
+  /** A chip is contenteditable=false, so a native click would park the caret inside its markup. */
+  function placeCaretBesideClickedMention(mention: HTMLElement, ev: MouseEvent) {
+    const editor = editorRef.value
+    const selection = window.getSelection()
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null
+
+    if (!editor || !selection || !range) {
+      return
+    }
+
+    if (!mention.contains(range.startContainer) && !mention.contains(range.endContainer)) {
+      return
+    }
+
+    const rect = mention.getBoundingClientRect()
+    const after = ev.clientX >= rect.left + rect.width / 2
+    const sibling = after ? mention.nextSibling : mention.previousSibling
+
+    editor.focus({ preventScroll: true })
+
+    if (sibling?.nodeType === Node.TEXT_NODE) {
+      const text = sibling as Text
+      const offset = after
+        ? chipPrefixLength(text)
+        : text.data.endsWith(CARET_ANCHOR)
+          ? text.data.length - 1
+          : text.data.length
+
+      collapseCaret(text, Math.max(0, Math.min(offset, text.data.length)))
+      return
+    }
+
+    const caret = document.createRange()
+
+    if (after) {
+      caret.setStartAfter(mention)
+    } else {
+      caret.setStartBefore(mention)
+    }
+
+    caret.collapse(true)
+    setSelection(caret)
+  }
+
   function onClick(ev: MouseEvent) {
     const mention = closestMention(ev.target as Node | null)
 
@@ -1302,6 +1356,7 @@ export function useMention({
       return
     }
 
+    placeCaretBesideClickedMention(mention, ev)
     onMentionClick?.({
       key: mention.getAttribute('key') ?? '',
       label: getMentionLabel(mention),

@@ -549,6 +549,26 @@ describe('mention', () => {
     wrapper.unmount()
   })
 
+  it('focuses the editor when openSuggest opens an inline-query popover from outside', async () => {
+    const button = document.createElement('button')
+    document.body.appendChild(button)
+    const wrapper = mount(Mention, {
+      attachTo: document.body,
+      props: { options, inlineQuery: true },
+    })
+
+    button.focus()
+    expect(document.activeElement).toBe(button)
+
+    wrapper.vm.openSuggest('/')
+    await flushPopover()
+
+    expect(document.activeElement).toBe(editor())
+
+    button.remove()
+    wrapper.unmount()
+  })
+
   it('does not re-render the component while typing plain characters', async () => {
     const wrapper = mount(Mention, {
       attachTo: document.body,
