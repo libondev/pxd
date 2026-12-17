@@ -5,7 +5,7 @@ import { Fragment, cloneVNode, defineComponent, h, isVNode, mergeProps } from 'v
 // A render function rather than a template: the as-child branch clones the single slot child and
 // keeps the panel as its sibling, which an SFC template cannot express.
 const WRAPPER_CLASS =
-  'pxd-popover inline-flex max-w-full touch-manipulation active:select-none data-[disabled=true]:pointer-events-none data-[visible=true]:pointer-events-auto'
+  'pxd-popover inline-flex max-w-full touch-manipulation data-[disabled=true]:pointer-events-none data-[visible=true]:pointer-events-auto'
 const TRIGGER_CLASS = 'pxd-popover'
 
 // Slot children arrive as nested arrays and fragments; text, comments and anything else that
