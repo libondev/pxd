@@ -46,7 +46,7 @@ describe('segmented', () => {
       },
     })
 
-    expect(wrapper.props('modelValue')).toBe('1')
+    expect(wrapper.props()).toMatchObject({ modelValue: '1' })
 
     wrapper.unmount()
   })
@@ -70,7 +70,7 @@ describe('segmented', () => {
       },
     })
 
-    expect(wrapper.props('fullWidth')).toBe(true)
+    expect(wrapper.props()).toMatchObject({ fullWidth: true })
 
     wrapper.unmount()
   })
