@@ -24,7 +24,12 @@ vi.mock('../../src/components/list/index.vue', () => ({
       itemClass: { type: null, default: undefined },
     },
     emits: ['change', 'update:model-value', 'retry'],
-    setup() {
+    setup(_, { expose }) {
+      expose({
+        focus: vi.fn(),
+        setFirstAsActive: vi.fn(),
+      })
+
       return () => {
         renders++
 
