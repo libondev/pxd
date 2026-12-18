@@ -154,7 +154,7 @@
   "peerDependencies": {
     "vue": ">=3.3.0"
   },
-  "packageManager": "pnpm@10.34.9",
+  "packageManager": "pnpm@10.34.10",
   "pnpm": {
     "patchedDependencies": {
       "mkdist": "patches/mkdist.patch"
