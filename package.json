@@ -150,6 +150,7 @@
     "typescript": "catalog:default",
     "unbuild": "catalog:default",
     "unplugin-vue-components": "catalog:default",
+    "vite": "catalog:",
     "vite-plus": "catalog:",
     "vue": "catalog:default",
     "vue-sfc-transformer": "catalog:default",
