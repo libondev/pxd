@@ -47,8 +47,10 @@ export const DEFAULT_TRIGGER = '@'
  * A collapsed selection sitting right after a `contenteditable=false` element is
  * not representable; Android resolves it *into* the element, the IME then finds
  * no editable context and hides the keyboard. A zero-width space after every chip
- * gives the caret a real text node to live in. It is stripped on serialize, so it
- * never reaches the public HTML, the v-model or the server.
+ * gives the caret a real text node to live in. It also anchors the empty editor and
+ * any empty trailing line: unlike a `<br>`, nothing is removed mid-composition when
+ * the first IME commit lands. It is stripped on serialize, so it never reaches the
+ * public HTML, the v-model or the server.
  */
 export const CARET_ANCHOR = '\u200B'
 
@@ -82,6 +84,11 @@ export function isMentionElement(node: Node | null | undefined): boolean {
  */
 export function queryMentionElements(root: ParentNode): HTMLElement[] {
   return Array.from(root.querySelectorAll(MENTION_TAG_LOWER)) as HTMLElement[]
+}
+
+/** True for the block containers that own a line the caret can enter. */
+export function isBlockElement(node: Node | null | undefined): node is Element {
+  return !!node && node.nodeType === Node.ELEMENT_NODE && BLOCK_TAGS.has((node as Element).tagName)
 }
 
 export function getMentionLabel(el: HTMLElement): string {
@@ -156,12 +163,18 @@ interface MentionTreeHandlers {
 
 /** A block holds lines when it carries text or a chip; `<br>`s mark them otherwise. */
 function blockHoldsContent(el: Element): boolean {
-  return !!(el.textContent || el.querySelector(MENTION_TAG_LOWER))
+  const text = (el.textContent ?? '').replace(/\u200B/g, '')
+  return !!(text || el.querySelector(MENTION_TAG_LOWER))
 }
 
-/** The first `<br>` of a content-less block is the line its boundary opened. */
+/** The first `<br>` of a content-less block is the line its boundary opened; a trailing caret
+ * anchor takes that placeholder's role so the following `<br>`s all count as real breaks. */
 function blockOwnBreaks(el: Element): number {
-  return Math.max(0, el.getElementsByTagName('br').length - 1)
+  const breaks = el.getElementsByTagName('br').length
+  const last = el.lastChild
+  const anchored =
+    !!last && last.nodeType === Node.TEXT_NODE && (last.textContent ?? '').includes(CARET_ANCHOR)
+  return anchored ? breaks : Math.max(0, breaks - 1)
 }
 
 /**
@@ -288,8 +301,8 @@ export function serializeMentionHtml(root: HTMLElement): string {
     },
   })
 
-  // The editor keeps a single <br> so an empty field still has a line box. That
-  // placeholder is not a line break, so an empty value stays empty.
+  // A lone <br> (typed, pasted, or inserted by the browser) is not content of its
+  // own, so an empty value stays empty.
   return result === '\n' ? '' : result
 }
 
@@ -384,13 +397,134 @@ function appendPlainText(target: Node, text: string) {
   }
 }
 
+function isBreakNode(node: Node | null): boolean {
+  return !!node && node.nodeType === Node.ELEMENT_NODE && (node as Element).tagName === 'BR'
+}
+
+function isAnchorOnlyText(node: Node): boolean {
+  return (
+    node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').replaceAll(CARET_ANCHOR, '') === ''
+  )
+}
+
+function collapseTo(anchor: Text) {
+  const selection = window.getSelection()
+
+  if (!selection || selection.rangeCount === 0) {
+    return
+  }
+
+  const range = document.createRange()
+  range.setStart(anchor, anchor.data.length)
+  range.collapse(true)
+  selection.removeAllRanges()
+  selection.addRange(range)
+}
+
+function collapsedRangeIn(el: HTMLElement): Range | null {
+  const selection = window.getSelection()
+  const range = selection?.rangeCount ? selection.getRangeAt(0) : null
+
+  if (!range?.collapsed) {
+    return null
+  }
+
+  return range.startContainer === el || el.contains(range.startContainer) ? range : null
+}
+
+/** Replaces Blink's trailing placeholder `<br>` or an empty container with a caret anchor. */
+function normalizeContainer(el: HTMLElement) {
+  const range = collapsedRangeIn(el)
+  let tail = el.lastChild
+
+  while (tail && tail.nodeType === Node.TEXT_NODE && (tail.textContent ?? '') === '') {
+    tail = tail.previousSibling
+  }
+
+  if (tail && isBreakNode(tail)) {
+    const anchor = createCaretAnchor()
+    const index = Array.prototype.indexOf.call(el.childNodes, tail)
+    el.replaceChild(anchor, tail)
+
+    if (
+      range &&
+      ((range.startContainer === el && range.startOffset >= index) || range.startContainer === tail)
+    ) {
+      collapseTo(anchor)
+    }
+
+    return
+  }
+
+  if (Array.from(el.childNodes).some((node) => !isAnchorOnlyText(node))) {
+    return
+  }
+
+  const only = el.childNodes.length === 1 ? el.firstChild : null
+
+  if (only && only.nodeType === Node.TEXT_NODE && only.textContent === CARET_ANCHOR) {
+    return
+  }
+
+  const anchor = createCaretAnchor()
+  el.replaceChildren(anchor)
+
+  if (range) {
+    collapseTo(anchor)
+  }
+}
+
+/**
+ * Keeps every editable line end in a real text node. Blink treats a trailing or
+ * lone `<br>` as a placeholder and removes it on the next edit; when that edit is
+ * an IME composition it aborts the composition and the IME submits the text a
+ * second time. The placeholder is swapped for the caret anchor instead.
+ */
+export function normalizeMentionCaretAnchors(root: HTMLElement) {
+  normalizeContainer(root)
+
+  const elements = Array.from(root.querySelectorAll('*'))
+
+  for (let i = elements.length - 1; i >= 0; i--) {
+    const el = elements[i]!
+
+    if (!BLOCK_TAGS.has(el.tagName) || el.closest(MENTION_TAG_LOWER)) {
+      continue
+    }
+
+    normalizeContainer(el as HTMLElement)
+  }
+
+  if (serializeMentionHtml(root) !== '') {
+    return
+  }
+
+  const only = root.childNodes.length === 1 ? root.firstChild : null
+
+  if (only?.nodeType === Node.TEXT_NODE && only.textContent === CARET_ANCHOR) {
+    return
+  }
+
+  const range = collapsedRangeIn(root)
+  const anchor = createCaretAnchor()
+  root.replaceChildren(anchor)
+
+  if (range) {
+    collapseTo(anchor)
+  }
+}
+
 export function setMentionEditorContent(root: HTMLElement, html: string) {
   root.replaceChildren()
   root.appendChild(parseMentionFragment(html))
 
-  if (!root.childNodes.length) {
-    root.appendChild(document.createElement('br'))
+  // Public value newlines are real breaks with an editable empty line after them;
+  // the parser's trailing `<br>` would otherwise read as Blink's placeholder.
+  if (isBreakNode(root.lastChild) && serializeMentionHtml(root) !== '') {
+    root.appendChild(createCaretAnchor())
   }
+
+  normalizeMentionCaretAnchors(root)
 }
 
 /**

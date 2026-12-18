@@ -19,7 +19,9 @@ import {
   escapePlainTextAsHtml,
   getMentionData,
   getMentionLabel,
+  isBlockElement,
   isMentionElement,
+  normalizeMentionCaretAnchors,
   sanitizeMentionClipboardHtml,
   serializeMentionHtml,
   setMentionEditorContent,
@@ -377,6 +379,22 @@ export function useMention({
     }
   }
 
+  function pureCaretAnchor(node: Node | null | undefined): Text | null {
+    return node?.nodeType === Node.TEXT_NODE && (node as Text).data === CARET_ANCHOR
+      ? (node as Text)
+      : null
+  }
+
+  function trailingLineContainer(editor: HTMLElement): Node {
+    let container: Node = editor
+
+    while (container.lastChild && isBlockElement(container.lastChild)) {
+      container = container.lastChild
+    }
+
+    return container
+  }
+
   function emitHTML() {
     const editor = editorRef.value
 
@@ -384,6 +402,7 @@ export function useMention({
       return
     }
 
+    normalizeMentionCaretAnchors(editor)
     const html = serializeMentionHtml(editor)
     isEmpty.value = html === ''
     lastEmittedHtml = html
@@ -403,6 +422,7 @@ export function useMention({
 
     setMentionEditorContent(editor, html)
     ensureCaretAnchors()
+    normalizeMentionCaretAnchors(editor)
     const serialized = serializeMentionHtml(editor)
     isEmpty.value = serialized === ''
     lastEmittedHtml = serialized
@@ -835,6 +855,105 @@ export function useMention({
     return false
   }
 
+  function isAtEditorEnd(editor: HTMLElement, range: Range): boolean {
+    let node: Node | null = range.startContainer
+
+    if (node.nodeType === Node.TEXT_NODE) {
+      if (range.startOffset < (node as Text).data.length) {
+        return false
+      }
+    } else if (range.startOffset < node.childNodes.length) {
+      return false
+    }
+
+    while (node && node !== editor) {
+      if (node.nextSibling) {
+        return false
+      }
+
+      node = node.parentNode
+    }
+
+    return node === editor
+  }
+
+  function isBreakOnlyBlock(block: Element, anchor: Text): boolean {
+    for (const child of Array.from(block.childNodes)) {
+      if (child === anchor || child.nodeName === 'BR') {
+        continue
+      }
+
+      if (child.nodeType === Node.TEXT_NODE && (child as Text).data === '') {
+        continue
+      }
+
+      return false
+    }
+
+    return true
+  }
+
+  /** Backspace on the trailing caret anchor removes the line break of the empty last line. */
+  function tryDeleteTrailingLineBreak(): boolean {
+    const editor = editorRef.value
+    const selection = window.getSelection()
+
+    if (!editor || !selection || selection.rangeCount === 0 || !selection.isCollapsed) {
+      return false
+    }
+
+    const range = selection.getRangeAt(0)
+
+    if (!editor.contains(range.startContainer)) {
+      return false
+    }
+
+    const container = trailingLineContainer(editor)
+    const anchor = pureCaretAnchor(container.lastChild)
+
+    if (!anchor || isMentionElement(anchor.previousSibling)) {
+      return false
+    }
+
+    if (range.startContainer !== anchor && !isAtEditorEnd(editor, range)) {
+      return false
+    }
+
+    const parent = anchor.parentNode
+
+    if (!parent) {
+      return false
+    }
+
+    const block = parent !== editor && isBlockElement(parent) ? parent : null
+    const previous = anchor.previousSibling
+
+    if (block && isBreakOnlyBlock(block, anchor)) {
+      const breaks = Array.from(block.childNodes).filter((child) => child.nodeName === 'BR')
+
+      if (breaks.length > 1 && previous?.nodeName === 'BR') {
+        previous.remove()
+      } else {
+        const host = block.parentNode
+
+        if (!host) {
+          return false
+        }
+
+        host.insertBefore(anchor, block)
+        block.remove()
+      }
+    } else if (previous?.nodeName === 'BR') {
+      previous.remove()
+    } else {
+      return false
+    }
+
+    collapseCaret(anchor, 0)
+    emitHTML()
+    return true
+  }
+
   function placeCaretBesideMention(mention: HTMLElement, side: 'before' | 'after') {
     const sibling = side === 'before' ? mention.previousSibling : mention.nextSibling
 
@@ -992,7 +1111,10 @@ export function useMention({
         startContainer.childNodes[direction === 'backward' ? startOffset - 1 : startOffset]
 
       if (isMentionElement(sibling)) {
-        placeCaretBesideMention(sibling as HTMLElement, direction === 'backward' ? 'before' : 'after')
+        placeCaretBesideMention(
+          sibling as HTMLElement,
+          direction === 'backward' ? 'before' : 'after',
+        )
         return true
       }
     }
@@ -1182,7 +1304,7 @@ export function useMention({
 
     if (
       (ev.inputType === 'deleteEntireSoftLine' || ev.inputType.endsWith('Backward')) &&
-      tryDeleteMention('backward')
+      (tryDeleteMention('backward') || tryDeleteTrailingLineBreak())
     ) {
       ev.preventDefault()
     } else if (ev.inputType.endsWith('Forward') && tryDeleteMention('forward')) {
@@ -1216,7 +1338,10 @@ export function useMention({
     }
 
     if (!ev.isComposing) {
-      if (ev.key === 'Backspace' && tryDeleteMention('backward')) {
+      if (
+        ev.key === 'Backspace' &&
+        (tryDeleteMention('backward') || tryDeleteTrailingLineBreak())
+      ) {
         ev.preventDefault()
       } else if (ev.key === 'Delete' && tryDeleteMention('forward')) {
         ev.preventDefault()

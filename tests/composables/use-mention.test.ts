@@ -358,6 +358,131 @@ describe('useMention — editor', () => {
     expect(h.model.value).toBe('')
   })
 
+  it('replaces the lone <br> Chromium restores after deleting everything', () => {
+    const h = createHarness('')
+    h.editor.innerHTML = '<br>'
+    caretIn(h.editor, 0)
+    h.editor.dispatchEvent(
+      new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
+    )
+
+    expect(h.editor.querySelector('br')).toBeNull()
+    expect(h.editor.firstChild?.nodeType).toBe(Node.TEXT_NODE)
+    expect(h.editor.firstChild?.textContent).toBe(ZWSP)
+    expect(h.model.value).toBe('')
+  })
+
+  it('normalizes a lone line break into the caret anchor', () => {
+    const h = createHarness('\n')
+
+    expect(h.editor.querySelector('br')).toBeNull()
+    expect(h.editor.firstChild?.textContent).toBe(ZWSP)
+  })
+
+  it('anchors the editable last line after a trailing line break', () => {
+    const h = createHarness('a\n')
+
+    expect(h.editor.querySelector('br')).not.toBeNull()
+    expect(h.editor.lastChild?.nodeType).toBe(Node.TEXT_NODE)
+    expect(h.editor.lastChild?.textContent).toBe(ZWSP)
+    expect(h.model.value).toBe('a\n')
+  })
+
+  it('anchors an empty trailing block without changing its line break', () => {
+    const h = createHarness('')
+    h.editor.innerHTML = 'a<div><br></div>'
+    h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+
+    const block = h.editor.querySelector('div')!
+    expect(block.lastChild?.textContent).toBe(ZWSP)
+    expect(h.model.value).toBe('a\n')
+  })
+
+  it('replaces the placeholder of a soft line break instead of adding a line', () => {
+    const h = createHarness('')
+    h.editor.innerHTML = 'a<br><br>'
+    h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+
+    expect(h.editor.querySelectorAll('br')).toHaveLength(1)
+    expect(h.editor.lastChild?.nodeType).toBe(Node.TEXT_NODE)
+    expect(h.editor.lastChild?.textContent).toBe(ZWSP)
+    expect(h.model.value).toBe('a\n')
+  })
+
+  it('replaces the placeholder of a soft line break inside a block', () => {
+    const h = createHarness('')
+    h.editor.innerHTML = '<div>a<br><br></div>'
+    h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+
+    const block = h.editor.querySelector('div')!
+    expect(block.querySelectorAll('br')).toHaveLength(1)
+    expect(block.lastChild?.textContent).toBe(ZWSP)
+    expect(h.model.value).toBe('a\n')
+  })
+
+  it('leaves the placeholder alone while an IME composition is active', () => {
+    const h = createHarness('')
+    h.editor.innerHTML = '<br>'
+    h.api.onCompositionStart()
+    h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+
+    expect(h.editor.innerHTML).toBe('<br>')
+  })
+
+  it('replaces the placeholder of an empty middle block without changing its break', () => {
+    const h = createHarness('')
+    h.editor.innerHTML = 'a<div><br></div>b'
+    h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+
+    const block = h.editor.querySelector('div')!
+    expect(block.querySelector('br')).toBeNull()
+    expect(block.textContent).toBe(ZWSP)
+    expect(h.model.value).toBe('a\nb')
+  })
+
+  it('replaces only the placeholder of a multi-line empty block', () => {
+    const h = createHarness('')
+    h.editor.innerHTML = 'a<div><br><br></div>'
+    h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+
+    const block = h.editor.querySelector('div')!
+    expect(block.querySelectorAll('br')).toHaveLength(1)
+    expect(block.lastChild?.textContent).toBe(ZWSP)
+    expect(h.model.value).toBe('a\n\n')
+  })
+
+  it('removes the trailing line break on backspace instead of the caret anchor', () => {
+    const h = createHarness('a\n')
+    caretIn(h.editor, h.editor.childNodes.length)
+    const ev = new InputEvent('beforeinput', {
+      inputType: 'deleteContentBackward',
+      bubbles: true,
+      cancelable: true,
+    })
+    h.editor.dispatchEvent(ev)
+
+    expect(ev.defaultPrevented).toBe(true)
+    expect(h.editor.querySelector('br')).toBeNull()
+    expect(h.model.value).toBe('a')
+  })
+
+  it('removes an empty trailing block on backspace instead of leaving its placeholder', () => {
+    const h = createHarness('')
+    h.editor.innerHTML = 'a<div><br></div>'
+    h.editor.dispatchEvent(new InputEvent('input', { bubbles: true }))
+    caretIn(h.editor, h.editor.childNodes.length)
+    const ev = new InputEvent('beforeinput', {
+      inputType: 'deleteContentBackward',
+      bubbles: true,
+      cancelable: true,
+    })
+    h.editor.dispatchEvent(ev)
+
+    expect(ev.defaultPrevented).toBe(true)
+    expect(h.editor.querySelector('div')).toBeNull()
+    expect(h.model.value).toBe('a')
+  })
+
   it('separates two chips picked back to back', () => {
     const h = createHarness('')
     caretIn(h.editor, 0)
@@ -760,9 +885,9 @@ describe('useMention — editor', () => {
     expect(sel.isCollapsed).toBe(false)
   })
 
-  it('pastes over the placeholder <br> instead of leaving it as a blank line', () => {
+  it('pastes over the empty placeholder instead of leaving it as a blank line', () => {
     const h = createHarness('')
-    expect(h.editor.querySelector('br')).not.toBeNull()
+    expect(h.editor.textContent).toBe(ZWSP)
 
     const ev = new ClipboardEvent('paste', { bubbles: true, cancelable: true })
     Object.defineProperty(ev, 'clipboardData', {
@@ -773,7 +898,7 @@ describe('useMention — editor', () => {
     })
     h.editor.dispatchEvent(ev)
 
-    expect(h.editor.querySelector('br')).toBeNull()
+    expect(h.editor.textContent).toBe('hello')
     expect(h.model.value).toBe('hello')
   })
 
@@ -1294,7 +1419,9 @@ describe('caret navigation and leading anchor', () => {
 
     expect(del.defaultPrevented).toBe(true)
     expect(h.editor.querySelector('mention')).toBeNull()
-    expect(h.editor.textContent).not.toContain(ZWSP)
+    expect(h.editor.querySelector('br')).toBeNull()
+    expect(h.editor.childNodes).toHaveLength(1)
+    expect(h.editor.textContent).toBe(ZWSP)
     expect(h.model.value).toBe('')
   })
 

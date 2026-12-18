@@ -5,6 +5,7 @@ import {
   getMentionData,
   getMentionLabel,
   mentionHtmlToText,
+  normalizeMentionCaretAnchors,
   parseMentionHtml,
   queryMentionElements,
   sanitizeMentionClipboardHtml,
@@ -97,10 +98,41 @@ describe('mention-html public contract', () => {
     expect(out).toBe('<mention key="a&quot;b&amp;c">&lt;script&gt;</mention>')
   })
 
-  it('gives an empty editor a <br> so it keeps a line box', () => {
+  it('keeps the newline as a real break followed by the caret anchor', () => {
+    const root = build('a\n')
+    expect(root.childNodes).toHaveLength(3)
+    expect(root.childNodes[1]?.nodeName).toBe('BR')
+    expect(root.lastChild?.nodeType).toBe(Node.TEXT_NODE)
+    expect(root.lastChild?.textContent).toBe(ZWSP)
+    expect(serializeMentionHtml(root)).toBe('a\n')
+  })
+
+  it('keeps a non-collapsed selection when replacing a trailing placeholder', () => {
+    const root = document.createElement('div')
+    root.setAttribute('contenteditable', 'true')
+    root.append(
+      document.createTextNode('a'),
+      document.createTextNode('b'),
+      document.createElement('br'),
+    )
+    const range = document.createRange()
+    range.setStart(root.childNodes[0]!, 0)
+    range.setEnd(root.childNodes[1]!, 1)
+    const selection = getSelection()!
+    selection.removeAllRanges()
+    selection.addRange(range)
+
+    normalizeMentionCaretAnchors(root)
+    expect(selection.isCollapsed).toBe(false)
+    expect(root.lastChild?.textContent).toBe(ZWSP)
+  })
+
+  it('gives an empty editor a caret anchor so it keeps a line box', () => {
     const root = build('')
     expect(root.childNodes.length).toBe(1)
-    expect(root.firstElementChild?.tagName).toBe('BR')
+    expect(root.firstChild?.nodeType).toBe(Node.TEXT_NODE)
+    expect(root.firstChild?.textContent).toBe(ZWSP)
+    expect(root.querySelector('br')).toBeNull()
     expect(serializeMentionHtml(root)).toBe('')
   })
 })
@@ -166,8 +198,8 @@ describe('block content created by pressing Enter', () => {
   })
 
   it('normalizes a lone line break to an empty value', () => {
-    // The editor keeps one <br> so an empty field still has a line box, so "" and
-    // "\n" are the same DOM. The empty form is the one the contract publishes.
+    // A lone <br> is the DOM's way of spelling one empty line, so "" and
+    // "\n" are the same value. The empty form is the one the contract publishes.
     expect(serializeMentionHtml(build('\n'))).toBe('')
     expect(serializeMentionHtml(build(''))).toBe('')
   })

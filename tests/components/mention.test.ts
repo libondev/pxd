@@ -523,7 +523,7 @@ describe('mention', () => {
     await flushPopover()
 
     expect(wrapper.findComponent(Popover).props('modelValue')).toBe(false)
-    expect(el.textContent).toBe('Hello @ali ')
+    expect(el.textContent).toBe('\u200BHello @ali ')
 
     wrapper.unmount()
   })
