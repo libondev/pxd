@@ -56,23 +56,36 @@ export default defineConfig(({ mode }) => {
       cssCodeSplit: false,
       chunkSizeWarningLimit: 700,
       assetsDir,
-      rolldownOptions: {
-        output: {
-          chunkFileNames: (chunk) => {
-            const isIconSet = chunk.facadeModuleId
-              ?.replace(/\\/g, '/')
-              .includes('@tabler/icons-vue')
+    },
 
-            return `${assetsDir}/${isIconSet ? 'icon-set' : '[name]'}-[hash].js`
-          },
-          codeSplitting: {
-            minShareCount: 3,
-            groups: [
-              {
-                name: 'vendor',
-                test: /node_modules/,
+    // vite-ssg also builds the SSR entry; inlining applies to the browser output only.
+    environments: {
+      client: {
+        build: {
+          rolldownOptions: {
+            preserveEntrySignatures: false,
+            output: {
+              chunkFileNames: (chunk) => {
+                const isIconSet = chunk.facadeModuleId
+                  ?.replace(/\\/g, '/')
+                  .includes('@tabler/icons-vue')
+
+                return `${assetsDir}/${isIconSet ? 'icon-set' : '[name]'}-[hash].js`
               },
-            ],
+              codeSplitting: {
+                minShareCount: 3,
+                groups: [
+                  {
+                    name: 'vendor',
+                    test: /node_modules/,
+                  },
+                ],
+                inlineChunks: {
+                  maxSize: 40 * 1024,
+                  maxDuplicatedSize: 4 * 1024,
+                },
+              },
+            },
           },
         },
       },
