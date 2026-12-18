@@ -326,7 +326,7 @@ defineExpose({
     :data-label-position="position"
     role="group"
     :aria-labelledby="label || $slots.label ? labelId : undefined"
-    class="pxd-form-item gap-1 text-sm flex flex-col text-gray-900"
+    class="pxd-form-item gap-1 text-sm flex flex-col"
     :style="itemStyle"
     v-bind="$attrs"
     @focusout="onFocusout"
