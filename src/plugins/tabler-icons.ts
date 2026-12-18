@@ -1,0 +1,53 @@
+import type { Plugin } from 'vite'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+
+const ICON_IMPORT_PREFIX = '@tabler/icons-vue/icons/'
+const VIRTUAL_PREFIX = 'virtual:pxd-tabler-icons/'
+const CREATE_VUE_COMPONENT = `${VIRTUAL_PREFIX}createVueComponent`
+const DEFAULT_ATTRIBUTES = `${VIRTUAL_PREFIX}defaultAttributes`
+
+const esmDir = join(
+  dirname(createRequire(import.meta.url).resolve('@tabler/icons-vue/package.json')),
+  'dist/esm',
+)
+
+function readEsm(file: string) {
+  return readFileSync(join(esmDir, file), 'utf8')
+}
+
+export default function tablerIcons(): Plugin {
+  return {
+    name: 'pxd:tabler-icons',
+    enforce: 'pre',
+    resolveId(id) {
+      if (id.startsWith(ICON_IMPORT_PREFIX)) {
+        return `${VIRTUAL_PREFIX}${id.slice(ICON_IMPORT_PREFIX.length)}`
+      }
+
+      if (id === CREATE_VUE_COMPONENT || id === DEFAULT_ATTRIBUTES) {
+        return id
+      }
+    },
+    load(id) {
+      if (id === CREATE_VUE_COMPONENT) {
+        return readEsm('createVueComponent.mjs').replaceAll(
+          './defaultAttributes.mjs',
+          DEFAULT_ATTRIBUTES,
+        )
+      }
+
+      if (id === DEFAULT_ATTRIBUTES) {
+        return readEsm('defaultAttributes.mjs')
+      }
+
+      if (id.startsWith(VIRTUAL_PREFIX)) {
+        return readEsm(`icons/${id.slice(VIRTUAL_PREFIX.length)}.mjs`).replaceAll(
+          '../createVueComponent.mjs',
+          CREATE_VUE_COMPONENT,
+        )
+      }
+    },
+  }
+}

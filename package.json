@@ -52,6 +52,10 @@
       "types": "./dist/plugins/resolver.d.ts",
       "default": "./dist/plugins/resolver.js"
     },
+    "./tabler-icons": {
+      "types": "./dist/plugins/tabler-icons.d.ts",
+      "default": "./dist/plugins/tabler-icons.js"
+    },
     "./agent": {
       "types": "./dist/agent/index.d.ts",
       "default": "./dist/agent/index.js"

@@ -30,6 +30,20 @@ Import from an icon's own path, never from the package root: the root entry carr
 </template>
 ```
 
+## Dev reloads
+
+In dev, Vite treats every `@tabler/icons-vue/icons/*` path as a separate dependency, so the first visit to a lazily loaded page that imports a new icon re-optimizes dependencies and reloads the page. Add the PXD plugin to serve icons as virtual modules instead:
+
+```js
+// vite.config.ts
+import { defineConfig } from 'vite'
+import tablerIcons from 'pxd/tabler-icons'
+
+export default defineConfig({
+  plugins: [tablerIcons()],
+})
+```
+
 ## Sizing
 
 Tabler icons carry `width="24" height="24"` unless told otherwise, so size one at its call site: `size-em` makes it follow the text around it, and any other `size-*` utility sets it outright.
