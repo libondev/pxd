@@ -510,7 +510,7 @@ onBeforeUnmount(() => {
     width: var(--p-size);
     height: var(--p-size);
     border-radius: 50%;
-    background-color: var(--color-background-100);
+    background-color: #fff;
     transform: translate(-50%, -50%);
     opacity: var(--p-opacity);
   }
