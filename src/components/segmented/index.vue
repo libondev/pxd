@@ -1,6 +1,6 @@
 <script lang="ts" setup>
-import type { SegmentedProps, SegmentedEmits } from './types'
-import { computed } from 'vue'
+import type { SegmentedProps, SegmentedEmits, SegmentedChangeValue } from './types'
+import { computed, watch } from 'vue'
 import { optionItems } from '../../agent/items.js'
 import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
@@ -9,6 +9,7 @@ import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { BASIC_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { provideSegmentedContext } from '../../contexts/segmented.js'
+import { runBeforeAction } from '../../utils/_internal/before-action.js'
 import { getUniqueId, getFallbackValue } from '../../utils/helper.js'
 import PSegmentedItem from '../segmented-item/index.vue'
 
@@ -29,6 +30,8 @@ const SIZES = {
   md: `${BASIC_HEIGHTS.md} ${SIZE_TEXT_CLASS.md}`,
   lg: `${BASIC_HEIGHTS.lg} ${SIZE_TEXT_CLASS.lg}`,
 }
+
+let changeToken = 0
 
 const notify = useAgentChange(emits)
 const configProvider = useConfigProvider()
@@ -53,17 +56,50 @@ useAgentNode({
   items: () => optionItems(props.options, props.modelValue),
   state: () => ({ value: props.modelValue ?? null }),
   actions: {
-    setValue: (value) => {
+    setValue: async (value) => {
+      const next = value as SegmentedChangeValue
+
+      if (next === props.modelValue) {
+        return
+      }
+
+      if (!(await allowChange(next))) {
+        return
+      }
+
       const details = cancelableChangeDetailsFor({ reason: 'api' })
 
-      notify(value, details)
+      notify(next, details)
 
       if (!details.canceled) {
-        emits('update:model-value', value)
+        emits('update:model-value', next)
       }
     },
   },
 })
+
+function allowChange(next: SegmentedChangeValue) {
+  const token = ++changeToken
+
+  if (!props.beforeChange) {
+    return true
+  }
+
+  const result = runBeforeAction(props.beforeChange, next, props.modelValue ?? '')
+
+  if (typeof result === 'boolean') {
+    return result
+  }
+
+  return result.then((allowed) => allowed && token === changeToken)
+}
+
+watch(
+  () => props.modelValue,
+  () => {
+    changeToken += 1
+  },
+)
 
 provideSegmentedContext({
   props,
@@ -75,6 +111,7 @@ provideSegmentedContext({
   get readonly() {
     return props.readonly
   },
+  allowChange,
 })
 </script>
 

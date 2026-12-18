@@ -117,6 +117,40 @@ const modelValue = ref('1')
 </template>
 ```
 
+## Before change
+
+Use `before-change` to decide whether a selection may continue. It receives the target and current
+values; return `false` or reject to keep the current selection.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const modelValue = ref('1')
+const allowChange = ref(false)
+
+const options = [
+  { label: 'Source', value: '1' },
+  { label: 'Output', value: '2' },
+]
+
+function onBeforeChange() {
+  return allowChange.value
+}
+</script>
+
+<template>
+  <PStack direction="vertical" align="start">
+    <PSegmented
+      v-model="modelValue"
+      :options="options"
+      :before-change="onBeforeChange"
+    />
+    <PSwitch v-model="allowChange" active-label="Guard on" inactive-label="Guard off" />
+  </PStack>
+</template>
+```
+
 ## Props
 
 | Name | Type | Default | Description |
@@ -128,6 +162,7 @@ const modelValue = ref('1')
 | size | `'sm' \| 'md' \| 'lg'` | - | Height of the group, falls back to the config provider size |
 | options | `{ label, value, disabled? }[]` | `() => []` | Rendered as `SegmentedItem` when the default slot is empty |
 | model-value | `string \| number` | `` | Value of the currently selected item |
+| before-change | `ComponentBeforeChange<SegmentedChangeValue>` | - | Receives the target and current values; return `false` or reject to cancel the change |
 
 ## Events
 

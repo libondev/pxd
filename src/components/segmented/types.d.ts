@@ -1,5 +1,9 @@
 import type { ChangeDetails, ChangeReason } from '../../types/shared/change'
-import type { ComponentOption, ComponentSize } from '../../types/shared/props'
+import type {
+  ComponentBeforeChange,
+  ComponentOption,
+  ComponentSize,
+} from '../../types/shared/props'
 
 export type SegmentedChangeReason = Extract<ChangeReason, 'api' | 'item-press'>
 
@@ -12,6 +16,7 @@ export interface SegmentedProps {
   size?: ComponentSize
   options?: ComponentOption[]
   modelValue?: string | number
+  beforeChange?: ComponentBeforeChange<SegmentedChangeValue>
 }
 
 export type SegmentedChangeValue = string | number

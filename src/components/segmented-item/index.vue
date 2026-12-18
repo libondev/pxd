@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { SegmentedItemProps, SegmentedItemEmits } from './types'
-import { computed } from 'vue'
+import { computed, onScopeDispose } from 'vue'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { useFormItem } from '../../composables/use-form-item.js'
@@ -14,6 +14,8 @@ defineOptions({
 
 const props = defineProps<SegmentedItemProps>()
 const emits = defineEmits<SegmentedItemEmits>()
+
+let alive = true
 
 const uniqueId = getUniqueId()
 
@@ -51,20 +53,59 @@ const { classes } = useTailwindVariant(
   },
 )
 
-function onInputChange(event: Event) {
+function restoreSelection(input: HTMLInputElement | null) {
+  if (!input) {
+    return
+  }
+
+  const root = input.closest('[data-segmented]')
+  const current = modelValue.value
+
+  if (!root) {
+    input.checked = isChecked.value
+    return
+  }
+
+  for (const radio of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+    radio.checked = String(radio.value) === String(current)
+  }
+}
+
+async function onInputChange(event: Event) {
   if (isDisabled.value) {
     return
   }
 
-  if (isReadonly.value) {
-    if (event.target instanceof HTMLInputElement) {
-      event.target.checked = isChecked.value
-    }
+  const input = event.target instanceof HTMLInputElement ? event.target : null
 
+  if (isReadonly.value) {
+    restoreSelection(input)
     return
   }
 
-  change(props.value, { reason: 'item-press', event })
+  const next = props.value
+
+  if (next === modelValue.value) {
+    restoreSelection(input)
+    return
+  }
+
+  const allow = segmentedGroupContext?.allowChange(next)
+
+  if (typeof allow === 'boolean' && !allow) {
+    restoreSelection(input)
+    return
+  }
+
+  if (allow && typeof allow !== 'boolean') {
+    restoreSelection(input)
+
+    if (!(await allow) || !alive) {
+      return
+    }
+  }
+
+  change(next, { reason: 'item-press', event })
 }
 
 function onInputClick(event: MouseEvent) {
@@ -81,6 +122,10 @@ function onInputKeydown(event: KeyboardEvent) {
     event.preventDefault()
   }
 }
+
+onScopeDispose(() => {
+  alive = false
+})
 </script>
 
 <template>

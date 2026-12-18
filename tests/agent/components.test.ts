@@ -1760,6 +1760,45 @@ describe('agent components', () => {
     expect(value.value).toBe('on')
   })
 
+  it('should gate a segmented agent change with beforeChange', async () => {
+    let allowed = false
+    const beforeChange = vi.fn((next: unknown, current: unknown) => {
+      expect(current).toBe('')
+      return next !== 'off' && allowed
+    })
+    const bound = mountBound(
+      Segmented,
+      {
+        'aria-label': 'Mode',
+        options: [
+          { label: 'On', value: 'on' },
+          { label: 'Off', value: 'off' },
+        ],
+        beforeChange,
+      },
+      '',
+    )
+    const agent = createAgent()
+
+    const denied = await agent.act({
+      steps: [{ ref: 'Mode', action: 'setValue', args: ['off'] }],
+    })
+
+    expect(denied.ok).toBe(true)
+    expect(beforeChange).toHaveBeenLastCalledWith('off', '')
+    expect(bound.value).toBe('')
+
+    allowed = true
+
+    const allowedResult = await agent.act({
+      steps: [{ ref: 'Mode', action: 'setValue', args: ['on'] }],
+    })
+
+    expect(allowedResult.ok).toBe(true)
+    expect(beforeChange).toHaveBeenLastCalledWith('on', '')
+    expect(bound.value).toBe('on')
+  })
+
   it('should leave a closed dialog shut, and press inside it once it opens', async () => {
     const open = ref(false)
     const removed = ref(false)
