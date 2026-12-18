@@ -314,4 +314,31 @@ describe('useDialogLayer', () => {
 
     unmount()
   })
+
+  it('should close when beforeClose returns nothing and cancel when it throws', () => {
+    const onClose = vi.fn()
+    const allowing = useSetupWrapper(() =>
+      useDialogLayer({ visible: true, beforeClose: () => {}, onClose }),
+    )
+
+    expect(allowing.closeIfAllowed('close-press')).toBe(true)
+    expect(onClose).toHaveBeenCalledWith('close-press')
+    allowing.unmount()
+
+    onClose.mockClear()
+
+    const throwing = useSetupWrapper(() =>
+      useDialogLayer({
+        visible: true,
+        beforeClose: () => {
+          throw new Error('abort')
+        },
+        onClose,
+      }),
+    )
+
+    expect(throwing.closeIfAllowed('close-press')).toBe(false)
+    expect(onClose).not.toHaveBeenCalled()
+    throwing.unmount()
+  })
 })

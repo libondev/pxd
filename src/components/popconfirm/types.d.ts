@@ -1,8 +1,12 @@
 import type { ButtonVariant } from '../../types/components/button'
-import type { ComponentClass, ComponentPosition, ComponentText } from '../../types/shared/props'
-import type { Awaitable } from '../../types/shared/utils'
+import type {
+  ComponentBeforeAction,
+  ComponentClass,
+  ComponentPosition,
+  ComponentText,
+} from '../../types/shared/props'
 
-export type PopconfirmBeforeConfirm = () => Awaitable<boolean | void>
+export type PopconfirmBeforeConfirm = ComponentBeforeAction
 
 export interface PopconfirmProps {
   modelValue?: boolean

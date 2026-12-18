@@ -272,6 +272,28 @@ describe('mention', () => {
     wrapper.unmount()
   })
 
+  it('skips the chip insertion when beforeInsert throws', async () => {
+    const wrapper = mount(Mention, {
+      attachTo: document.body,
+      props: {
+        options,
+        beforeInsert: () => {
+          throw new Error('blocked')
+        },
+      },
+    })
+    wrapper.vm.openSuggest()
+    await flushPopover()
+
+    document.body.querySelectorAll<HTMLElement>('[data-list-item]')[0]!.click()
+    await nextTick()
+
+    expect(wrapper.emitted('select')).toHaveLength(1)
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
   it('keeps the suggest pending while an async resolver is in flight', async () => {
     let resolveOptions: (() => void) | null = null
     const wrapper = mount(Mention, {

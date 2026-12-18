@@ -7,6 +7,7 @@ import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
+import { runBeforeAction } from '../../utils/_internal/before-action.js'
 import { getUniqueId } from '../../utils/helper.js'
 
 defineOptions({
@@ -59,8 +60,8 @@ useAgentNode({
         return
       }
 
-      if (typeof props.beforeChange === 'function') {
-        const allowed = await props.beforeChange(modelValue.value)
+      if (props.beforeChange) {
+        const allowed = await runBeforeAction(props.beforeChange, value, modelValue.value)
 
         if (!allowed) {
           return
@@ -91,16 +92,16 @@ async function onCheckboxChange(e: Event) {
     return
   }
 
-  if (typeof props.beforeChange === 'function') {
+  const changedValue = rawValue ? props.activeValue : props.inactiveValue
+
+  if (props.beforeChange) {
     input.checked = !rawValue
-    const isAllowed = await props.beforeChange(modelValue.value)
+    const isAllowed = await runBeforeAction(props.beforeChange, changedValue, modelValue.value)
 
     if (!isAllowed) {
       return
     }
   }
-
-  const changedValue = rawValue ? props.activeValue : props.inactiveValue
 
   change(changedValue, { reason: 'trigger-press', event: e })
 }

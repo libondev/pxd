@@ -235,7 +235,7 @@ async function beforeClose() {
 | close-on-click | `boolean` | `true` | Close the cell when clicking the content while it is open. |
 | exclusive | `boolean` | `true` | Close other cells in the same `group` when this one opens. |
 | group | `string` | `'default'` | Exclusive group id. |
-| before-close | `(trigger: 'prefix' \| 'suffix' \| 'content' \| 'outside') => boolean \| PromiseLike<boolean>` | - | Return `false` to prevent closing and to block swipe while open. |
+| before-close | `(trigger: 'prefix' \| 'suffix' \| 'content' \| 'outside') => boolean \| void \| Promise<boolean \| void>` | - | Return `false` or reject to prevent closing and to block swipe while open. |
 | content-class | `ComponentClass` | - | Class applied to the content element. |
 | prefix-class | `ComponentClass` | - | Class applied to the prefix action wrapper. |
 | suffix-class | `ComponentClass` | - | Class applied to the suffix action wrapper. |

@@ -137,7 +137,7 @@ Replace the buttons with the `actions` slot — for example a hold button that o
 | position | `'top' \| 'right' \| 'bottom' \| 'left' \| ...` | `top` | Preferred placement, flipped when there is no room; `-start` and `-end` align to the edge |
 | disabled | `boolean` | - | Ignore every trigger event so the popover cannot be shown |
 | trigger-selector | `string` | - | Selector for multiple DOM triggers inside the default slot; every matched element shares this popover |
-| before-confirm | `() => Awaitable<boolean \| void>` | - | Ran before confirming; return `false` or reject to keep the popover open |
+| before-confirm | `() => Awaitable<boolean \| void>` | - | Ran before confirming; return `false` or reject to keep the popover open, and `true` or nothing to continue |
 
 ## Events
 

@@ -1,10 +1,9 @@
-import type { ComponentAs, ComponentClass } from '../../types/shared/props'
-import type { Awaitable } from '../../types/shared/utils'
+import type { ComponentAs, ComponentBeforeAction, ComponentClass } from '../../types/shared/props'
 
 export type SwipeCellSide = 'prefix' | 'suffix'
 export type SwipeCellDirection = 'left' | 'right'
 export type SwipeCellCloseTrigger = SwipeCellSide | 'content' | 'outside'
-export type SwipeCellBeforeClose = (trigger: SwipeCellCloseTrigger) => Awaitable<boolean>
+export type SwipeCellBeforeClose = ComponentBeforeAction<[SwipeCellCloseTrigger]>
 
 export interface SwipeCellOverSwipeState {
   side: SwipeCellSide

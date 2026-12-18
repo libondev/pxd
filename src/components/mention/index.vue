@@ -15,6 +15,7 @@ import { useMention } from '../../composables/_internal/use-mention.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { BASIC_MIN_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
+import { runBeforeAction } from '../../utils/_internal/before-action.js'
 import { isCompositionKeydown } from '../../utils/event.js'
 import { getUniqueId } from '../../utils/helper.js'
 import {
@@ -338,7 +339,7 @@ function onOptionSelect(item: ListOptionSelected) {
 
   emits('select', payload)
 
-  if (props.beforeInsert?.(payload) === false) {
+  if (runBeforeAction(props.beforeInsert, payload) === false) {
     closeSuggest()
     return
   }

@@ -2,6 +2,7 @@
 import type { PopconfirmEmits, PopconfirmProps } from './types'
 import { computed, shallowRef, watch } from 'vue'
 import { useConfigProvider } from '../../contexts/config-provider.js'
+import { runBeforeAction } from '../../utils/_internal/before-action.js'
 import { getUniqueId } from '../../utils/helper.js'
 import PButton from '../button/index.vue'
 import PPopover from '../popover/index.vue'
@@ -88,17 +89,14 @@ async function onConfirm() {
   isPending.value = true
 
   try {
-    const isAllowed = await props.beforeConfirm?.()
+    const isAllowed = await runBeforeAction(props.beforeConfirm)
 
-    if (isAllowed === false || session !== sessionId) {
+    if (!isAllowed || session !== sessionId) {
       return
     }
 
     close()
     emits('confirm')
-  } catch {
-    // A throwing beforeConfirm is deliberately treated as a cancel; finally resets isPending.
-    return
   } finally {
     isPending.value = false
   }

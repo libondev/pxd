@@ -12,6 +12,7 @@ import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useSwipeGesture } from '../../composables/_internal/use-swipe-gesture.js'
 import { useOutsideClick } from '../../composables/use-outside-click.js'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
+import { runBeforeAction } from '../../utils/_internal/before-action.js'
 import { exclusiveOpen, registerSwipeCell } from '../../utils/_internal/swipe-cell-instances.js'
 import { getElement } from '../../utils/dom.js'
 
@@ -81,7 +82,7 @@ useSwipeGesture(rootRef, {
       return true
     }
 
-    return Promise.resolve(props.beforeClose(side)).then(
+    return Promise.resolve(runBeforeAction(props.beforeClose, side)).then(
       (allowed) => allowed && alive && !props.disabled,
     )
   },
@@ -269,7 +270,7 @@ async function setOpen(side: SwipeCellSide | false, trigger?: SwipeCellCloseTrig
   }
 
   if (!side && trigger && props.beforeClose) {
-    const allowed = await props.beforeClose(trigger)
+    const allowed = await runBeforeAction(props.beforeClose, trigger)
 
     if (!alive || token !== openToken) {
       return false

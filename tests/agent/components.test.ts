@@ -2,7 +2,7 @@ import type { AgentChange } from '../../src/agent'
 import type { ListOption } from '../../src/components/list/types'
 import type { Component } from 'vue'
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { defineComponent, h, nextTick, ref } from 'vue'
 import { createAgent } from '../../src/agent'
 import { inspectAgent } from '../../src/agent/testing'
@@ -363,6 +363,30 @@ describe('agent components', () => {
     expect(result.ok).toBe(true)
     expect(bound.value).toBe(true)
     expect(find(agent.snapshot(), 'switch')).toMatchObject({ value: true, checked: true })
+  })
+
+  it('should gate a switch agent change with beforeChange', async () => {
+    let allowed = false
+    const beforeChange = vi.fn(() => allowed)
+    const bound = mountBound(Switch, { 'aria-label': 'Notifications', beforeChange }, false)
+    const agent = createAgent()
+
+    const blocked = await agent.act({
+      steps: [{ ref: 'Notifications', action: 'setValue', args: [true] }],
+    })
+
+    expect(blocked.ok).toBe(true)
+    expect(beforeChange).toHaveBeenCalledWith(true, false)
+    expect(bound.value).toBe(false)
+
+    allowed = true
+
+    const result = await agent.act({
+      steps: [{ ref: 'Notifications', action: 'setValue', args: [true] }],
+    })
+
+    expect(result.ok).toBe(true)
+    expect(bound.value).toBe(true)
   })
 
   it('should move an effort slider to one of its options', async () => {

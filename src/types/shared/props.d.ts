@@ -45,6 +45,10 @@ export interface ComponentOptionWithDescription extends ComponentOption {
   description?: ComponentText
 }
 
-export type ComponentBeforeChange<T> = (value: T) => Awaitable<T>
+export type ComponentBeforeAction<Args extends unknown[] = []> = (
+  ...args: Args
+) => Awaitable<boolean | void>
+
+export type ComponentBeforeChange<T> = ComponentBeforeAction<[next: T, current: T]>
 
 export type ComponentDateTimeValue = number | string | Date | null

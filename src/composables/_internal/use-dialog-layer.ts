@@ -1,6 +1,7 @@
-import type { Awaitable } from '../../types/shared/utils'
+import type { ComponentBeforeAction } from '../../types/shared/props'
 import type { ComponentPublicInstance, MaybeRefOrGetter } from 'vue'
 import { onScopeDispose, shallowRef, toValue, watch } from 'vue'
+import { runBeforeAction } from '../../utils/_internal/before-action.js'
 import { isTruthyProp } from '../../utils/format.js'
 import { useFocusScope } from './use-focus-scope.js'
 import { useOverlayManager } from './use-overlay-manager.js'
@@ -13,7 +14,7 @@ interface DialogLayerOptions {
   visible: MaybeRefOrGetter<boolean>
   loading?: MaybeRefOrGetter<boolean | undefined>
   initialFocus?: MaybeRefOrGetter<string | boolean | undefined>
-  beforeClose?: (reason: OverlayCloseReason) => Awaitable<boolean>
+  beforeClose?: ComponentBeforeAction<[OverlayCloseReason]>
   closeOnPressEscape?: MaybeRefOrGetter<boolean | undefined>
   closeOnOutsideClick?: MaybeRefOrGetter<boolean | undefined>
   onClose: (reason: OverlayCloseReason, event?: Event) => boolean | void
@@ -47,16 +48,10 @@ export function useDialogLayer(options: DialogLayerOptions) {
     }
 
     if (typeof options.beforeClose === 'function') {
-      let result: Awaitable<boolean>
+      const result = runBeforeAction(options.beforeClose, reason)
 
-      try {
-        result = options.beforeClose(reason)
-      } catch {
-        return false
-      }
-
-      if (result && typeof (result as PromiseLike<boolean>).then === 'function') {
-        const promise = Promise.resolve(result)
+      if (typeof result !== 'boolean') {
+        const promise = result
           .then((allowed) => (allowed ? finishClose(reason, event) : false))
           .catch(() => false)
           .finally(() => {

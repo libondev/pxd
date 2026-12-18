@@ -1,5 +1,5 @@
-import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vite-plus/test'
+import { flushPromises, mount } from '@vue/test-utils'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import Switch from '../../src/components/switch/index.vue'
 
 describe('switch', () => {
@@ -80,6 +80,58 @@ describe('switch', () => {
     expect(labels.length).toBe(2)
     expect(labels[0].text()).toBe('off')
     expect(labels[1].text()).toBe('on')
+
+    wrapper.unmount()
+  })
+
+  it('should guard changes with beforeChange and pass next and current values', async () => {
+    let allowed = false
+    const beforeChange = vi.fn((next: unknown, current: unknown) => {
+      expect(current).toBe(false)
+      return next === true && allowed
+    })
+    const wrapper = mount(Switch, {
+      props: { modelValue: false, beforeChange },
+    })
+    const input = wrapper.find('input[type="checkbox"]')
+
+    await input.setValue(true)
+
+    expect(beforeChange).toHaveBeenLastCalledWith(true, false)
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+    expect((input.element as HTMLInputElement).checked).toBe(false)
+
+    allowed = true
+    await input.setValue(true)
+
+    expect(wrapper.emitted('update:model-value')).toEqual([[true]])
+
+    wrapper.unmount()
+  })
+
+  it('should continue when beforeChange returns nothing', async () => {
+    const wrapper = mount(Switch, {
+      props: { modelValue: false, beforeChange: () => {} },
+    })
+
+    await wrapper.find('input[type="checkbox"]').setValue(true)
+
+    expect(wrapper.emitted('update:model-value')).toEqual([[true]])
+
+    wrapper.unmount()
+  })
+
+  it('should cancel when beforeChange rejects', async () => {
+    const wrapper = mount(Switch, {
+      props: { modelValue: false, beforeChange: () => Promise.reject(new Error('blocked')) },
+    })
+    const input = wrapper.find('input[type="checkbox"]')
+
+    await input.setValue(true)
+    await flushPromises()
+
+    expect(wrapper.emitted('update:model-value')).toBeUndefined()
+    expect((input.element as HTMLInputElement).checked).toBe(false)
 
     wrapper.unmount()
   })

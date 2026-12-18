@@ -543,6 +543,49 @@ describe('swipe-cell', () => {
     wrapper.unmount()
   })
 
+  it('should close when beforeClose returns nothing and stay open when it rejects', async () => {
+    prefixWidth = 64
+    const allowing = mount(SwipeCell, {
+      props: {
+        exclusive: false,
+        modelValue: 'prefix',
+        beforeClose: () => {},
+      },
+      slots: {
+        default: 'Content',
+        prefix: '<button>Done</button>',
+      },
+    })
+    await nextTick()
+    await nextTick()
+
+    await allowing.find('.pxd-swipe-cell--prefix').trigger('click')
+    await flushPromises()
+
+    expect(allowing.emitted('close')).toHaveLength(1)
+    allowing.unmount()
+
+    const rejecting = mount(SwipeCell, {
+      props: {
+        exclusive: false,
+        modelValue: 'prefix',
+        beforeClose: () => Promise.reject(new Error('blocked')),
+      },
+      slots: {
+        default: 'Content',
+        prefix: '<button>Done</button>',
+      },
+    })
+    await nextTick()
+    await nextTick()
+
+    await rejecting.find('.pxd-swipe-cell--prefix').trigger('click')
+    await flushPromises()
+
+    expect(rejecting.emitted('close')).toBeUndefined()
+    rejecting.unmount()
+  })
+
   it('should close other cells in the same exclusive group when opening', async () => {
     prefixWidth = 64
     const wrapper = mount(

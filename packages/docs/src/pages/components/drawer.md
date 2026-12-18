@@ -222,9 +222,9 @@ const isVisible = ref(false)
 ## Confirm Before Closing
 
 `before-close` runs before every dismissal and receives its reason: `escape-key`, `outside-press`,
-`close-press` or `swipe`. Return `false` to keep the drawer open, or a Promise resolving to one. You
-can allow the header close button while still blocking Escape and the backdrop. Changing `v-model`
-directly is programmatic control and does not call the guard.
+`close-press` or `swipe`. Return `false` or reject to keep the drawer open; return `true` or nothing
+to continue. You can allow the header close button while still blocking Escape and the backdrop.
+Changing `v-model` directly is programmatic control and does not call the guard.
 
 ```vue demo
 <script setup>
@@ -598,7 +598,7 @@ const isVisible = ref(false)
 | wrapper-class | `string \| any[] \| object` | - | Class applied to the drawer panel |
 | content-class | `string \| any[] \| object` | - | Class applied to the scrollable content area |
 | initial-focus | `string \| boolean` | `false` | Focus the first tabbable element on open, or the element matching a CSS selector |
-| before-close | `(reason: 'escape-key' \| 'outside-press' \| 'close-press' \| 'swipe') => boolean \| Promise<boolean>` | - | Return `false` to keep the drawer open |
+| before-close | `(reason: 'escape-key' \| 'outside-press' \| 'close-press' \| 'swipe') => boolean \| void \| Promise<boolean \| void>` | - | Return `false` or reject to keep the drawer open |
 | default-header-style | `boolean` | `false` | Apply the default header padding, border and background |
 | default-footer-style | `boolean` | `true` | Apply the default footer padding, border and background |
 | close-on-press-escape | `boolean` | `true` | Close the drawer when the `Esc` key is pressed |
