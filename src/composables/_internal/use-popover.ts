@@ -608,18 +608,18 @@ export function usePopover(options: UsePopoverOptions): {
       lockedWidth = 0
     }
 
-    if (needReveal) {
-      const seq = ++showSeq
-      isRender.value = true
-      const framesPromise = revealFrames.wait(2)
-      await syncPosition()
+    const seq = ++showSeq
+    isRender.value = true
+    const framesPromise = needReveal ? revealFrames.wait(2) : null
+    await syncPosition()
 
-      if (seq !== showSeq) {
-        return
-      }
+    if (seq !== showSeq) {
+      return
+    }
 
-      positionReady.value = true
+    positionReady.value = true
 
+    if (framesPromise) {
       const ready = await framesPromise
 
       if (!ready || seq !== showSeq) {
@@ -628,16 +628,6 @@ export function usePopover(options: UsePopoverOptions): {
 
       isVisible.value = true
       notifyVisibility(true)
-    } else {
-      const seq = ++showSeq
-      isRender.value = true
-      await syncPosition()
-
-      if (seq !== showSeq) {
-        return
-      }
-
-      positionReady.value = true
     }
 
     if (point && wasRevealed) {
