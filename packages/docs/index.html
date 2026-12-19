@@ -8,7 +8,7 @@
     <script>
       ;(() => {
         try {
-          const stored = localStorage.getItem('fe.system.color-scheme') || 'auto'
+          const stored = localStorage.getItem('pxd.color-scheme') || 'auto'
           const prefersDark = matchMedia('(prefers-color-scheme: dark)').matches
 
           if (stored === 'dark' || (stored === 'auto' && prefersDark)) {

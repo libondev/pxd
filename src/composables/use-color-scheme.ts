@@ -26,7 +26,7 @@ const SCHEME_CYCLE: Record<ColorPreference, ColorPreference> = {
 export function useColorScheme(options: Options = {}) {
   const uniqueId = getUniqueId()
   const EVENT_NAME = '#toggle-color-scheme'
-  const STORAGE_KEY = 'fe.system.color-scheme'
+  const STORAGE_KEY = 'pxd.color-scheme'
 
   const colorScheme = shallowRef<ColorPreference>('auto')
   const preferredDark = useMediaQuery(PRESET_MEDIA_QUERIES.COLOR_SCHEME_DARK)

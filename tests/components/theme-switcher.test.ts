@@ -108,7 +108,7 @@ describe('theme-switcher', () => {
 
   it('should not emit change when the system scheme changes in a fixed mode', async () => {
     const system = stubSystemScheme(true)
-    localStorage.setItem('fe.system.color-scheme', 'light')
+    localStorage.setItem('pxd.color-scheme', 'light')
     const wrapper = mount(ThemeSwitcher)
 
     system.setDark(false)
@@ -146,7 +146,7 @@ describe('theme-switcher', () => {
   })
 
   it('should show the moon icon when inverted on a light system', () => {
-    localStorage.setItem('fe.system.color-scheme', 'inverted')
+    localStorage.setItem('pxd.color-scheme', 'inverted')
     const wrapper = mount(ThemeSwitcher)
 
     expect(wrapper.findComponent(IconMoon).exists()).toBe(true)
@@ -156,7 +156,7 @@ describe('theme-switcher', () => {
 
   it('should show the sun icon when inverted on a dark system', () => {
     stubSystemScheme(true)
-    localStorage.setItem('fe.system.color-scheme', 'inverted')
+    localStorage.setItem('pxd.color-scheme', 'inverted')
     const wrapper = mount(ThemeSwitcher)
 
     expect(wrapper.findComponent(IconSun).exists()).toBe(true)
