@@ -1,9 +1,8 @@
 <script lang="ts" setup>
 import type { ChoiceboxEmits, ChoiceboxProps } from './types'
 import { optionItems } from '../../agent/items.js'
-import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
+import { emitAgentValue, useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
-import { cancelableChangeDetailsFor } from '../../composables/_internal/use-change-details.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { provideChoiceboxContext } from '../../contexts/choicebox.js'
 import { getUniqueId } from '../../utils/helper.js'
@@ -29,15 +28,7 @@ useAgentNode({
   items: () => optionItems(props.options, props.modelValue),
   state: () => ({ value: props.modelValue ?? (props.multiple ? [] : null) }),
   actions: {
-    setValue: (value) => {
-      const details = cancelableChangeDetailsFor({ reason: 'api' })
-
-      notify(value, details)
-
-      if (!details.canceled) {
-        emits('update:model-value', value)
-      }
-    },
+    setValue: (value) => emitAgentValue(value, notify, emits),
   },
 })
 

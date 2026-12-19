@@ -1,6 +1,7 @@
 import type { ChangeDetails } from '../../types/shared/change'
 import { getCurrentInstance } from 'vue'
 import { notifyAgentChange } from '../../agent/report.js'
+import { cancelableChangeDetailsFor } from './use-change-details.js'
 
 type Emit = (event: any, ...args: any[]) => void
 
@@ -16,5 +17,20 @@ export function useAgentChange<E extends Emit>(emits: E) {
     if (instance) {
       notifyAgentChange(instance, value, rest.at(-1) as ChangeDetails | undefined)
     }
+  }
+}
+
+/** Writes a value from the agent API: announces it, then emits the model update unless canceled. */
+export function emitAgentValue(
+  value: unknown,
+  notify: (value: unknown, details: ChangeDetails) => void,
+  emits: Emit,
+) {
+  const details = cancelableChangeDetailsFor({ reason: 'api' })
+
+  notify(value, details)
+
+  if (!details.canceled) {
+    emits('update:model-value', value)
   }
 }

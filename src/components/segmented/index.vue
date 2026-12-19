@@ -2,9 +2,8 @@
 import type { SegmentedProps, SegmentedEmits, SegmentedChangeValue } from './types'
 import { computed, watch } from 'vue'
 import { optionItems } from '../../agent/items.js'
-import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
+import { emitAgentValue, useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
-import { cancelableChangeDetailsFor } from '../../composables/_internal/use-change-details.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { BASIC_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -67,13 +66,7 @@ useAgentNode({
         return
       }
 
-      const details = cancelableChangeDetailsFor({ reason: 'api' })
-
-      notify(next, details)
-
-      if (!details.canceled) {
-        emits('update:model-value', next)
-      }
+      emitAgentValue(next, notify, emits)
     },
   },
 })

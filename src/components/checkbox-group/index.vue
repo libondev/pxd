@@ -1,9 +1,8 @@
 <script lang="ts" setup>
 import type { CheckboxGroupChangeValue, CheckboxGroupEmits, CheckboxGroupProps } from './types'
 import { optionItems } from '../../agent/items.js'
-import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
+import { emitAgentValue, useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
-import { cancelableChangeDetailsFor } from '../../composables/_internal/use-change-details.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { provideCheckboxGroupContext } from '../../contexts/checkbox.js'
 import { getUniqueId } from '../../utils/helper.js'
@@ -48,13 +47,7 @@ useAgentNode({
 })
 
 function setValue(value: CheckboxGroupChangeValue) {
-  const details = cancelableChangeDetailsFor({ reason: 'api' })
-
-  notify(value, details)
-
-  if (!details.canceled) {
-    emits('update:model-value', value)
-  }
+  emitAgentValue(value, notify, emits)
 }
 
 function selectAll(): void {
