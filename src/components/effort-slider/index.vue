@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { EffortSliderEmits, EffortSliderProps } from './types'
-import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { computed, onMounted, shallowRef, watch } from 'vue'
 import { optionItems } from '../../agent/items.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useModelCommit } from '../../composables/_internal/use-model-commit.js'
@@ -8,9 +8,9 @@ import {
   createTailwindVariant,
   useTailwindVariant,
 } from '../../composables/_internal/use-tailwind-variant.js'
+import { useTrackDrag } from '../../composables/_internal/use-track-drag.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getLabelShift, getPercentage, getRelativePosition } from '../../utils/_internal/slider.js'
-import { cachedOn, off, once, throttleByRaf } from '../../utils/event.js'
 import { clampValue } from '../../utils/format.js'
 import { getColorByThreshold } from '../../utils/helper.js'
 
@@ -38,10 +38,8 @@ const thumbClasses = createTailwindVariant({
 })
 
 let trackRect: DOMRect | null = null
-let lastClientX: number | null = null
 let dragStartValue: string | number | null = null
 let lastUpdatedValue: string | number | null = null
-let stopMoveListener: (() => void) | null = null
 
 const PARTICLE_COUNT = 16
 const PARTICLE_DURATION = 2
@@ -50,14 +48,6 @@ const PARTICLE_DURATION = 2
 const HASH_X = 127.1
 const HASH_Y = 311.7
 const HASH_SCALE = 43758.5453
-const scheduleUpdate = throttleByRaf(() => {
-  if (lastClientX === null) {
-    return
-  }
-
-  dragPosition.value = relativePosition(lastClientX)
-  updateFromPosition(lastClientX)
-})
 
 const trackRef = shallowRef<HTMLElement>()
 const labelRef = shallowRef<HTMLElement>()
@@ -196,6 +186,35 @@ useAgentNode({
     },
   },
 })
+const { start: startDragging } = useTrackDrag({
+  disabled: () => props.disabled,
+  dragging: () => dragging.value,
+  onStart: (event) => {
+    trackRect = trackRef.value?.getBoundingClientRect() ?? null
+    dragStartValue = activeValue.value ?? null
+    lastUpdatedValue = null
+    dragging.value = true
+    measureLabel()
+    dragPosition.value = relativePosition(event.clientX)
+    updateFromPosition(event.clientX)
+  },
+  onMove: (clientX) => {
+    dragPosition.value = relativePosition(clientX)
+    updateFromPosition(clientX)
+  },
+  onEnd: (event) => {
+    if (lastUpdatedValue !== null && lastUpdatedValue !== dragStartValue) {
+      commit(lastUpdatedValue, { reason: 'settle', event })
+    }
+  },
+  onStop: () => {
+    dragging.value = false
+    dragPosition.value = null
+    trackRect = null
+    dragStartValue = null
+    lastUpdatedValue = null
+  },
+})
 
 function particleSeed(index: number, salt: number) {
   const value = Math.sin(index * HASH_X + salt * HASH_Y) * HASH_SCALE
@@ -263,26 +282,6 @@ function updateFromPosition(clientX: number) {
   // what this drag emitted, not against `modelValue`.
   lastUpdatedValue = setValue(index)
 }
-function onTrackPointerdown(ev: PointerEvent) {
-  if (props.disabled || dragging.value) {
-    return
-  }
-
-  trackRect = trackRef.value?.getBoundingClientRect() ?? null
-  dragStartValue = activeValue.value ?? null
-  lastUpdatedValue = null
-  lastClientX = ev.clientX
-  dragging.value = true
-  measureLabel()
-  dragPosition.value = relativePosition(ev.clientX)
-
-  updateFromPosition(ev.clientX)
-
-  stopMoveListener = cachedOn(document, 'pointermove', handleMove, { passive: false })
-  once(document, 'pointerup', endDragging)
-  once(document, 'pointercancel', stopDragging)
-}
-
 function onThumbKeydown(ev: KeyboardEvent) {
   if (props.disabled) {
     return
@@ -320,43 +319,6 @@ function onThumbKeydown(ev: KeyboardEvent) {
   }
 }
 
-function handleMove(ev: PointerEvent) {
-  if (!dragging.value || props.disabled) {
-    return
-  }
-
-  ev.preventDefault()
-  lastClientX = ev.clientX
-  scheduleUpdate()
-}
-
-function endDragging(ev: PointerEvent) {
-  lastClientX = ev.clientX
-
-  updateFromPosition(ev.clientX)
-
-  if (lastUpdatedValue !== null && lastUpdatedValue !== dragStartValue) {
-    commit(lastUpdatedValue, { reason: 'settle', event: ev })
-  }
-
-  stopDragging()
-}
-
-function stopDragging() {
-  dragging.value = false
-  dragPosition.value = null
-  trackRect = null
-  lastClientX = null
-  dragStartValue = null
-  lastUpdatedValue = null
-
-  scheduleUpdate.cancel()
-  stopMoveListener?.()
-  stopMoveListener = null
-  off(document, 'pointerup', endDragging)
-  off(document, 'pointercancel', stopDragging)
-}
-
 function initModelValue() {
   const option = optionList.value[0]
 
@@ -377,10 +339,6 @@ watch([currentOptionLabel, labelVisible], measureLabel, { flush: 'post' })
 initModelValue()
 
 onMounted(measureLabel)
-
-onBeforeUnmount(() => {
-  stopDragging()
-})
 </script>
 
 <template>
@@ -389,7 +347,7 @@ onBeforeUnmount(() => {
       ref="trackRef"
       :class="classes"
       :aria-disabled="disabled"
-      @pointerdown.prevent="onTrackPointerdown"
+      @pointerdown.prevent="startDragging($event)"
       @pointerenter="measureLabel"
     >
       <div

@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { SliderEmits, SliderProps } from './types'
-import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { computed, onMounted, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFormControl } from '../../composables/_internal/use-form-control.js'
 import { useModelCommit } from '../../composables/_internal/use-model-commit.js'
@@ -8,10 +8,10 @@ import {
   createTailwindVariant,
   useTailwindVariant,
 } from '../../composables/_internal/use-tailwind-variant.js'
+import { useTrackDrag } from '../../composables/_internal/use-track-drag.js'
 import { VARIANT_COLORS } from '../../constants/variant-colors.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getLabelShift, getPercentage, getRelativePosition } from '../../utils/_internal/slider.js'
-import { cachedOn, once, throttleByRaf } from '../../utils/event.js'
 import { clampValue } from '../../utils/format.js'
 import { getFallbackValue, getUniqueId } from '../../utils/helper.js'
 
@@ -70,15 +70,8 @@ const activeMarkClasses = sliderMarkClasses({ active: true })
 const inactiveMarkClasses = sliderMarkClasses({ active: false })
 
 let sliderRect: DOMRect | null = null
-let lastClientX: number | null = null
 let lastUpdatedValue: number | [number, number] | null = null
-let stopMoveListener: (() => void) | null = null
 const labelRefList = [shallowRef<HTMLElement>(), shallowRef<HTMLElement>()]
-const scheduleUpdate = throttleByRaf(() => {
-  if (lastClientX !== null) {
-    updateValueFromPosition(lastClientX)
-  }
-})
 
 const sliderRef = shallowRef<HTMLElement>()
 const activeThumb = shallowRef<ThumbIndex | null>(null)
@@ -270,6 +263,28 @@ useAgentNode({
   },
 })
 
+const { start: startDragging } = useTrackDrag<ThumbIndex>({
+  disabled: () => isDisabled.value || !sliderRef.value,
+  dragging: () => activeThumb.value !== null,
+  onStart: (event, index) => {
+    activeThumb.value = index ?? (props.range ? nearestThumbIndex(event.clientX) : 1)
+    sliderRect = sliderRef.value?.getBoundingClientRect() ?? null
+    lastUpdatedValue = null
+    updateValueFromPosition(event.clientX)
+  },
+  onMove: (clientX) => updateValueFromPosition(clientX),
+  onEnd: (event) => {
+    if (lastUpdatedValue !== null) {
+      commit(lastUpdatedValue, { reason: 'settle', event })
+    }
+  },
+  onStop: () => {
+    activeThumb.value = null
+    sliderRect = null
+    lastUpdatedValue = null
+  },
+})
+
 function setValue(range: [number, number]) {
   const value = props.range ? range : range[1]
 
@@ -368,55 +383,6 @@ function updateValueFromPosition(clientX: number) {
     lastUpdatedValue = setValue(next)
   }
 }
-function handleMove(ev: PointerEvent) {
-  if (activeThumb.value === null || isDisabled.value) {
-    return
-  }
-
-  ev.preventDefault()
-  lastClientX = ev.clientX
-  scheduleUpdate()
-}
-
-function startDragging(ev: PointerEvent, index: ThumbIndex) {
-  if (!sliderRef.value || isDisabled.value || activeThumb.value !== null) {
-    return
-  }
-
-  sliderRect = sliderRef.value.getBoundingClientRect()
-  activeThumb.value = index
-  lastClientX = ev.clientX
-
-  updateValueFromPosition(ev.clientX)
-
-  once(document, 'pointerup', endDragging)
-  once(document, 'pointercancel', stopDragging)
-  stopMoveListener = cachedOn(document, 'pointermove', handleMove, { passive: false })
-}
-
-function stopDragging() {
-  activeThumb.value = null
-  sliderRect = null
-  lastClientX = null
-  lastUpdatedValue = null
-
-  scheduleUpdate.cancel()
-  stopMoveListener?.()
-  stopMoveListener = null
-  document.removeEventListener('pointerup', endDragging)
-  document.removeEventListener('pointercancel', stopDragging)
-}
-
-function endDragging(ev: PointerEvent) {
-  updateValueFromPosition(ev.clientX)
-
-  if (lastUpdatedValue !== null) {
-    commit(lastUpdatedValue, { reason: 'settle', event: ev })
-  }
-
-  stopDragging()
-}
-
 function nearestThumbIndex(clientX: number): ThumbIndex {
   const rect = sliderRef.value?.getBoundingClientRect()
   const position = rect ? (clientX - rect.left) / rect.width : 0
@@ -425,10 +391,6 @@ function nearestThumbIndex(clientX: number): ThumbIndex {
     Math.abs(position - endPercentage.value / 100)
     ? 0
     : 1
-}
-
-function onTrackPointerdown(ev: PointerEvent) {
-  startDragging(ev, props.range ? nearestThumbIndex(ev.clientX) : 1)
 }
 
 function isSameValue(a: unknown, b: unknown) {
@@ -521,8 +483,6 @@ watch(
 initModelValue()
 
 onMounted(measureLabels)
-
-onBeforeUnmount(stopDragging)
 </script>
 
 <template>
@@ -537,7 +497,7 @@ onBeforeUnmount(stopDragging)
       ref="sliderRef"
       :role="range ? 'group' : undefined"
       :class="classes"
-      @pointerdown.prevent="onTrackPointerdown"
+      @pointerdown.prevent="startDragging($event)"
     >
       <div class="pxd-slider--track absolute h-full touch-none rounded-full" :style="trackStyle" />
 
