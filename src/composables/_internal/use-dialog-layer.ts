@@ -88,22 +88,24 @@ export function useDialogLayer(options: DialogLayerOptions) {
     return finishClose(reason, event)
   }
 
+  /** The dialog owns Escape: swallowing the default keeps the native `cancel` from closing it a
+   *  second time, underneath the leave transition. */
+  function closeForEscape(ev?: Event) {
+    ev?.preventDefault()
+
+    if (toValue(options.closeOnPressEscape)) {
+      void closeIfAllowed('escape-key', ev)
+    }
+  }
+
   useOverlayManager({
     visible: options.visible,
     dialog: dialogRef,
     dialogOpen,
     onPressEscape: (ev) => {
-      // The dialog owns Escape: swallowing the default keeps the native `cancel` from closing it a
-      // second time, underneath the leave transition.
-      ev.preventDefault()
+      closeForEscape(ev)
 
-      if (!toValue(options.closeOnPressEscape)) {
-        // Consume it: an overlay stacked underneath must not close out of sight.
-        return true
-      }
-
-      void closeIfAllowed('escape-key')
-
+      // Consume it: an overlay stacked underneath must not close out of sight.
       return true
     },
   })
@@ -140,11 +142,7 @@ export function useDialogLayer(options: DialogLayerOptions) {
 
   function onCancel(ev: Event) {
     // Back gestures and other native close requests take the same guarded path as Escape.
-    ev.preventDefault()
-
-    if (toValue(options.closeOnPressEscape)) {
-      void closeIfAllowed('escape-key', ev)
-    }
+    closeForEscape(ev)
   }
 
   function onNativeClose() {
