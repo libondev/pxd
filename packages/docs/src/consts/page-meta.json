@@ -491,6 +491,10 @@
     "title": "Virtual List",
     "description": "Display unlimited data lists and maintain page performance"
   },
+  "/components/welcome": {
+    "title": "Welcome",
+    "description": "Opening screen for an empty AI conversation. It centers an icon, heading and description, then leaves room below for starter prompts and actions."
+  },
   "/composables/use-backoff-retry": {
     "title": "useBackoffRetry",
     "description": "Runs an async task with exponential backoff and full jitter. Cancels in-flight work and pending waits when the effect scope is disposed, or when you call abort…"

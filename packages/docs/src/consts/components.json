@@ -613,5 +613,10 @@
     "camelized": "Virtual List",
     "name": "virtual-list",
     "category": "Layout"
+  },
+  {
+    "camelized": "Welcome",
+    "name": "welcome",
+    "category": "AI"
   }
 ]

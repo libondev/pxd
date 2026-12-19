@@ -27,6 +27,7 @@ These pages ship with the `pxd` package and match the installed version. Read th
 - [Stick To Bottom](components/stick-to-bottom.md)
 - [Todo List](components/todo-list.md)
 - [Tool Call](components/tool-call.md)
+- [Welcome](components/welcome.md)
 
 ### Button
 

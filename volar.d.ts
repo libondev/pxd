@@ -142,5 +142,6 @@ declare module 'vue' {
     PTree: (typeof import('pxd/components/tree'))['default']
     PUptimeBar: (typeof import('pxd/components/uptime-bar'))['default']
     PVirtualList: (typeof import('pxd/components/virtual-list'))['default']
+    PWelcome: (typeof import('pxd/components/welcome'))['default']
   }
 }
