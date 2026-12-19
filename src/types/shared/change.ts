@@ -30,6 +30,7 @@ export type ChangeReason =
   | 'aspect-ratio-change'
   | 'api'
   | 'sync'
+  | 'system'
 
 /** What a write says about itself: why it happened, and the event that caused it, if any. */
 export interface ChangeAt<R extends ChangeReason = ChangeReason> {

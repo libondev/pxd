@@ -36,3 +36,4 @@ Support all attributes of the [button](/components/button) component (except slo
 | Name | Type | Description |
 | --- | --- | --- |
 | toggle | `(scheme: ColorPreference) => void` | Emitted when the colour scheme preference changes. |
+| change | `(scheme: ColorScheme, details: ChangeDetails<ThemeSwitcherChangeReason>) => void` | Emitted when the resolved light or dark scheme changes. |
