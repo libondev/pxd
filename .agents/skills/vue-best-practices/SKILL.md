@@ -1,6 +1,6 @@
 ---
 name: vue-best-practices
-description: Vue TypeScript, vue-tsc, Volar, component props typing, testing. Trimmed to the rules that apply to this Vue 3.3+ component library.
+description: Vue TypeScript, vue-tsc, Volar, props typing, and Vue Test Utils mocks and assertions. Trimmed to the rules that apply to this Vue 3.3+ component library.
 license: MIT
 metadata:
   author: hyf0
@@ -23,6 +23,7 @@ git history if that premise changes.
 | [fallthrough-attributes](rules/fallthrough-attributes.md)                       | fallthrough, $attrs, wrapper component              | Type-check fallthrough attributes               |
 | [script-setup-jsdoc](rules/script-setup-jsdoc.md)                               | jsdoc, script setup, documentation                  | JSDoc on script setup (only when asked for docs) |
 | [module-resolution-bundler](rules/module-resolution-bundler.md)                 | cannot find module, @vue/tsconfig, moduleResolution | Fix module resolution errors                    |
+| [test-component-mocks](rules/test-component-mocks.md)                           | vitest, wrapper.props, defineExpose, unhandled rejection | Keep mocks and prop assertions type-safe        |
 | [unplugin-auto-import-conflicts](rules/unplugin-auto-import-conflicts.md)       | unplugin, auto-import, types any                    | Fix unplugin type conflicts (docs workspace)    |
 | [vue-router-typed-params](rules/vue-router-typed-params.md)                     | route params, typed router, unplugin                | Fix route params typing (docs workspace)        |
 

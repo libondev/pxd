@@ -56,6 +56,7 @@ pxd/
 
 - **Always** target Vue 3.3+ only, no runtime version checks
 - **Always** respect the browser baseline above when adopting a web platform API
+- **Toolchain**: `vite` must resolve to the installed `vite-plus` core — verify `node_modules/vite/package.json` (and the `vite-ssg` peer link), never a separately auto-installed Vite
 - **Never** edit `dist/` or generated files by hand
 - **Use** Composition API with `<script setup>` only (no Options API)
 - **Order** `<script setup>` top-level code exactly: imports → defineOptions/props/emits → plain consts → refs/computed → custom composables → functions → watch/provide → lifecycles → defineExpose. Do not interleave these groups, except where a later declaration is a dependency of an earlier one — dependency wins, and `pnpm lint:fix` keeps that order.
