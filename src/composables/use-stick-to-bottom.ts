@@ -136,6 +136,17 @@ export function useStickToBottom(
     lastClientHeight = clientHeight
   }
 
+  function resetUpwardTravel() {
+    upwardTravel = 0
+    upwardStartBottom = 0
+  }
+
+  function syncFollowing(el: HTMLElement, atBottom: boolean, top?: number) {
+    following = atBottom
+    isAtBottom.value = atBottom
+    syncSnapshot(el, top)
+  }
+
   function clearUpwardGesture() {
     upwardGestureUntil = 0
     if (deferTimer) {
@@ -172,8 +183,7 @@ export function useStickToBottom(
       caf(judgeFrame)
       judgeFrame = 0
     }
-    upwardTravel = 0
-    upwardStartBottom = 0
+    resetUpwardTravel()
   }
 
   function cancelSettle() {
@@ -312,8 +322,7 @@ export function useStickToBottom(
     const el = getContainerEl()
 
     if (!el || !following) {
-      upwardTravel = 0
-      upwardStartBottom = 0
+      resetUpwardTravel()
       return
     }
 
@@ -321,8 +330,7 @@ export function useStickToBottom(
     const kind = absorbUpward(el, top)
 
     if (kind === 'down') {
-      upwardTravel = 0
-      upwardStartBottom = 0
+      resetUpwardTravel()
       syncSnapshot(el, top)
       return
     }
@@ -333,8 +341,7 @@ export function useStickToBottom(
     const travel = upwardTravel - Math.max(judgeBottom - bottom, 0)
 
     if (travel <= 0) {
-      upwardTravel = 0
-      upwardStartBottom = 0
+      resetUpwardTravel()
       stickIfNeeded()
       return
     }
@@ -390,8 +397,7 @@ export function useStickToBottom(
       return false
     }
 
-    upwardTravel = 0
-    upwardStartBottom = 0
+    resetUpwardTravel()
     syncSnapshot(el, top, height, clientHeight)
     return true
   }
@@ -441,9 +447,7 @@ export function useStickToBottom(
     const top = el.scrollTop
     const atBottom = measureAtBottom(el, top)
 
-    following = atBottom
-    isAtBottom.value = atBottom
-    syncSnapshot(el, top)
+    syncFollowing(el, atBottom, top)
 
     if (!atBottom) {
       cancelJudge()
@@ -477,9 +481,7 @@ export function useStickToBottom(
 
     if (!toValue(enabled)) {
       const atBottom = measureAtBottom(el)
-      following = atBottom
-      isAtBottom.value = atBottom
-      syncSnapshot(el)
+      syncFollowing(el, atBottom)
       return
     }
 
