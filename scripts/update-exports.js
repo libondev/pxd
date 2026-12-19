@@ -148,8 +148,8 @@ function readExistingCategories(jsonPath) {
 
 function updateDocsComponents() {
   const jsonPath = path.join(process.cwd(), 'packages', 'docs', 'src', 'consts', 'components.json')
-  const components = globSync('packages/docs/src/pages/components/**/*.md')
-  const matchRegex = /packages\/docs\/src\/pages\/components\/(.*?)\.md/
+  const components = globSync('docs/components/**/*.md')
+  const matchRegex = /docs\/components\/(.*?)\.md/
   const categories = readExistingCategories(jsonPath)
 
   const jsonContent = components.map((cur) => {
@@ -171,11 +171,13 @@ function updateDocsComponents() {
   }
 
   fs.writeFileSync(jsonPath, `${JSON.stringify(jsonContent, null, 2)}\n`)
+
+  return jsonContent
 }
 
 function updateDocsComposables() {
-  const composables = globSync('packages/docs/src/pages/composables/**/*.md')
-  const matchRegex = /packages\/docs\/src\/pages\/composables\/(.*?)\.md/
+  const composables = globSync('docs/composables/**/*.md')
+  const matchRegex = /docs\/composables\/(.*?)\.md/
 
   const jsonContent = composables.reduce((acc, cur) => {
     const [, name] = cur.match(matchRegex) || []
@@ -192,11 +194,72 @@ function updateDocsComposables() {
     path.join(process.cwd(), 'packages', 'docs', 'src', 'consts', 'composables.json'),
     `${JSON.stringify(jsonContent, null, 2)}\n`,
   )
+
+  return jsonContent
+}
+
+function readMarkdownTitle(file) {
+  const matched = fs.readFileSync(path.join(process.cwd(), file), 'utf-8').match(/^#\s+(.+)$/m)
+
+  return matched ? matched[1].trim() : humanize(path.basename(file, '.md'))
+}
+
+function updateDocsReadme(components, composables) {
+  const guides = globSync('docs/guide/*.md').map((file) => {
+    const [, name] = file.match(/docs\/guide\/(.*?)\.md/) || []
+
+    return {
+      file,
+      title: readMarkdownTitle(file),
+      name,
+    }
+  })
+
+  const componentGroups = components.reduce((groups, component) => {
+    groups[component.category] ||= []
+    groups[component.category].push(component)
+
+    return groups
+  }, {})
+
+  const guideLinks = guides
+    .map(({ file, title }) => `- [${title}](${file.slice('docs/'.length)})`)
+    .join('\n')
+
+  const componentSections = Object.entries(componentGroups)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(
+      ([category, items]) =>
+        `### ${category}\n\n${items.map(({ name, camelized }) => `- [${camelized}](components/${name}.md)`).join('\n')}`,
+    )
+    .join('\n\n')
+
+  const composableLinks = composables
+    .map(({ name }) => `- [${name}](composables/${name}.md)`)
+    .join('\n')
+
+  const content = `# PXD Documentation
+
+These pages ship with the \`pxd\` package and match the installed version. Read them directly from \`node_modules/pxd/docs/\`, or resolve a page with \`import.meta.resolve('pxd/docs/components/button.md')\`.
+
+## Guides
+
+${guideLinks}
+
+## Components
+
+${componentSections}
+
+## Composables
+
+${composableLinks}
+`
+
+  fs.writeFileSync(path.join(process.cwd(), 'docs', 'README.md'), content)
 }
 
 if (!isVersionOnly) {
-  updateDocsComponents()
-  updateDocsComposables()
+  updateDocsReadme(updateDocsComponents(), updateDocsComposables())
   updateComponentsIndex()
   updateComposablesIndex()
   updateVolarDts()
@@ -209,7 +272,7 @@ if (isVersionOnly) {
 } else if (isNeedStageChange) {
   try {
     execSync(
-      'git add volar.d.ts src/version.ts src/components/index.ts src/composables/index.ts packages/docs/src/consts/components.json packages/docs/src/consts/composables.json',
+      'git add volar.d.ts src/version.ts src/components/index.ts src/composables/index.ts packages/docs/src/consts/components.json packages/docs/src/consts/composables.json docs/README.md',
     )
     execSync('git commit -m "chore: update pkg exports"')
   } catch {

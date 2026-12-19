@@ -94,7 +94,7 @@ Do **not** create a composable for:
 - [ ] Domain-only signature: `MaybeRefOrGetter` inputs, `onXxx` callbacks, no `props` / `emits`.
 - [ ] Tests in `tests/composables/<name>.test.ts`, at least one through `runWithScope()` without
       mounting a component.
-- [ ] Docs page `packages/docs/src/pages/composables/<name>.md` with `## Exports`, `## Types` and
+- [ ] Docs page `docs/composables/<name>.md` with `## Exports`, `## Types` and
       `## Params`.
 - [ ] Run `node scripts/update-exports.js` to regenerate `src/composables/index.ts`,
       `packages/docs/src/consts/composables.json` and `volar.d.ts`. It stages and commits the

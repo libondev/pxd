@@ -12,6 +12,10 @@ A universal UI component library for Vue 3.3+. Built-in light/dark theme, PC & m
 
 Requires Vue `>= 3.3`. See [Installation](https://pxd.libondev.cn/guide/installation) for the setup.
 
+## Documentation
+
+The Markdown docs ship inside the package — read them offline from `node_modules/pxd/docs/` (index: `docs/README.md`), or browse the [online docs](https://pxd.libondev.cn/). In code, `import.meta.resolve('pxd/docs/components/button.md')` resolves a page.
+
 ## Features
 
 - 🤖 **Agent-ready**: `pxd/agent` exposes components to AI agents through `snapshot` / `act` / `query`, with WebMCP registration, a per-step `allow` policy gate, secret redaction and observability — see [Agent](https://pxd.libondev.cn/guide/agent)

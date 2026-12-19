@@ -25,8 +25,7 @@ export function fileCreateWatcher() {
 
           const mdFilePath = path.resolve(
             process.cwd(),
-            'src',
-            'pages',
+            '../../docs',
             'components',
             `${componentName}.md`,
           )
@@ -59,8 +58,7 @@ New component description.\n
 
           const mdFilePath = path.resolve(
             process.cwd(),
-            'src',
-            'pages',
+            '../../docs',
             'composables',
             `${composableName}.md`,
           )

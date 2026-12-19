@@ -11,6 +11,10 @@
 
 需要 Vue `>= 3.3`，详见[安装文档](https://pxd.libondev.cn/guide/installation)。
 
+## 文档
+
+Markdown 文档随包发布，可直接离线读取 `node_modules/pxd/docs/`（索引：`docs/README.md`），也可以浏览[在线文档](https://pxd.libondev.cn/)。在代码中可用 `import.meta.resolve('pxd/docs/components/button.md')` 定位页面。
+
 ## 特性
 
 - 🤖 **面向 Agent**：`pxd/agent` 通过 `snapshot` / `act` / `query` 将组件暴露给 AI Agent，支持 WebMCP 注册、逐步 `allow` 策略闸门、敏感字段脱敏与可观测能力——详见 [Agent](https://pxd.libondev.cn/guide/agent)

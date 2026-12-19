@@ -13,7 +13,7 @@ useHead({
 
 const INSTALL_COMMAND = 'pnpm install pxd'
 
-const AGENT_INSTALL_PROMPT = `Read ${siteUrl}/agent-install.md and follow it to install the PXD component library in this project.`
+const AGENT_INSTALL_PROMPT = `Read ${siteUrl}/agent-install.md and follow it to install the PXD component library in this project. After installing, read its docs at node_modules/pxd/docs/ (index: node_modules/pxd/docs/README.md) before using components.`
 
 const CAPABILITIES = [
   {

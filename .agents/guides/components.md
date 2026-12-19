@@ -9,7 +9,7 @@ src/components/{name}/
 └── …              # 仅内部使用的模块（如 instances.ts）
 ```
 
-目录名 = 组件名（kebab-case）= 文档页名（`packages/docs/src/pages/components/{name}.md`）。
+目录名 = 组件名（kebab-case）= 文档页名（`docs/components/{name}.md`）。
 
 ## Skeleton
 

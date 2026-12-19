@@ -8,7 +8,7 @@
 - **Language**: TypeScript + Vue 3 (Composition API)
 - **Build**: mkdist; dev stub via unbuild
 - **Toolchain**: vite-plus wraps Vite, Vitest, oxlint and oxfmt — root `vite.config.ts` is the only config for the library; `packages/docs` owns its own
-- **Docs**: markdown + `vue demo` blocks in `packages/docs`
+- **Docs**: markdown + `vue demo` blocks in `docs/` (published with the package); the site in `packages/docs` renders them
 - **Package Manager**: pnpm
 
 ## Project Structure
@@ -25,6 +25,7 @@ pxd/
 │   ├── styles/              # CSS/Tailwind (entry: tw.css)
 │   ├── types/               # Shared TypeScript types
 │   └── utils/               # Utility functions
+├── docs/                    # Component/composable/guide markdown (published)
 ├── packages/
 │   ├── docs/                # Documentation site
 │   └── cli/                 # CLI tools (placeholder, private, not published)

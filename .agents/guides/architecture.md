@@ -8,6 +8,7 @@
 - **开发态**: `pnpm dev:lib` 走 `unbuild --stub`，此时 `dist` 是指向 `src` 的 symlink，内容不是构建产物。
 - **构建**: `scripts/build-core.js` 调 mkdist（`src` → `dist`，`format: esm`、`declaration: true`、loaders 含 vue/postcss）。
 - **工具链**: vite-plus 包住 Vite / Vitest / oxlint / oxfmt，库的配置全在根 `vite.config.ts`（文档站另有 `packages/docs/vite.config.ts`）；仓库没有 `eslint.config.*`、`vitest.config.*`、Prettier 配置。
+- **文档源**: 页面 markdown 在根 `docs/{components,composables,guide}`，随 npm 包发布；`packages/docs` 的文档站通过 unplugin-vue-router 的多 `routesFolder`（`src/pages` 的 `.vue` + `../../docs` 的 `.md`）渲染它们。
 - **文档站**: `packages/docs` 用 `vite-ssg build` 做 SSG（`dev` 仍是 `vp dev`），产物是每路由一个扁平 `*.html`。head 实例由 vite-ssg 创建并安装，页面只调 `useHead()`；`catalog` 里的 `@unhead/vue` 必须和 vite-ssg 的依赖同属一个大版本 —— 一旦分成两份实例，`useHead()` 就写不进 vite-ssg 渲染的 head，每页 title/description 会静默退化成首页的。
 - **Vue**: peer `>=3.3.0`，开发态使用 3.x。
 - **样式**: 入口 `src/styles/tw.css`（主题变量 + `@source`）；`src/styles/styles.css` 是发布时自动生成的文件，不要手动创建。

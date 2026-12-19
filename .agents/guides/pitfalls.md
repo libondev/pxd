@@ -249,7 +249,7 @@ a comment beside the fix.
 
 ### The docs dev server scaffold overwrites a newly created component page
 
-- **Symptom**: A freshly written `packages/docs/src/pages/components/<name>.md` reverts to a one-section stub ("New component description.") shortly after being saved.
+- **Symptom**: A freshly written `docs/components/<name>.md` reverts to a one-section stub ("New component description.") shortly after being saved.
 - **Cause**: `packages/docs/scripts/vite-plugin-file-create-watcher.ts` hooks `watcher.on('add')` on `src/components` while the docs dev server is running. Creating the component's `index.vue` makes it run `update-exports` and then unconditionally `writeFileSync` a scaffold page over `<name>.md` — including one that already has full content.
 - **Fix**: Create `index.vue` first, let the scaffold write the page, then write the real docs content afterwards (the watcher only fires on `add`, not `change`). Same applies to composable pages for new `src/composables/*.ts` files.
 

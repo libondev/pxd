@@ -436,8 +436,8 @@
     "description": "Display text using well-defined typographic styles."
   },
   "/components/textarea": {
-    "title": "Use PXD",
-    "description": "You are a coding agent. agent-install.md set PXD up in a project; this guide is what comes after — how to find out what the library does, and how to write code…"
+    "title": "Textarea",
+    "description": "Retrieve multi-line user input."
   },
   "/components/theme-switcher": {
     "title": "Theme Switcher",
@@ -623,16 +623,8 @@
     "title": "PXD",
     "description": "PXD is a universal UI component library for Vue 3.3+, with a built-in agent bridge that lets AI agents read your page and drive your components directly — no s…"
   },
-  "/guide/problems": {
-    "title": "问题记录",
-    "description": "这里记录实现过程中遇到的问题与解决方法。这些问题只在与本项目相同的实现方案下出现，不代表其他方案同样存在，仅供参考。"
-  },
   "/guide/styled": {
     "title": "Styled",
     "description": "Customize every CSS variable the components are built on, from colors and radius to motion."
-  },
-  "/guide/why": {
-    "title": "为什么做 PXD",
-    "description": "pxd 是一个面向 Vue 3.3+ 的 UI 组件库，内置亮暗色主题、动效开关与移动端适配，并把 agent 桥接做进底层——AI 可以直接读取页面上的组件、调用它们的动作，而不需要截图或模拟点击。"
   }
 }

@@ -5,6 +5,7 @@ import { fileURLToPath, URL } from 'node:url'
 import { siteUrl as SITE_URL } from './site-url.js'
 
 const PAGES_DIR = fileURLToPath(new URL('../src/pages', import.meta.url))
+const DOCS_DIR = fileURLToPath(new URL('../../../docs', import.meta.url))
 const PUBLIC_DIR = fileURLToPath(new URL('../public', import.meta.url))
 const ROOT_DIR = fileURLToPath(new URL('../../../', import.meta.url))
 const PAGE_META_FILE = fileURLToPath(new URL('../src/consts/page-meta.json', import.meta.url))
@@ -21,23 +22,37 @@ const LIBRARY_VERSION = JSON.parse(
 const EXCLUDED_FILES = ['[...all].vue']
 
 function collectPages() {
-  return fs
-    .readdirSync(PAGES_DIR, { recursive: true, encoding: 'utf-8' })
-    .filter((file) => file.endsWith('.md') || file.endsWith('.vue'))
-    .filter((file) => !EXCLUDED_FILES.includes(path.basename(file)))
+  const markdownPages = fs
+    .readdirSync(DOCS_DIR, { recursive: true, encoding: 'utf-8' })
+    .filter((file) => file.endsWith('.md') && path.basename(file) !== 'README.md')
     .map((file) => {
-      const absolutePath = path.join(PAGES_DIR, file)
-      const route = path
-        .relative(PAGES_DIR, absolutePath)
-        .replace(/\\/g, '/')
-        .replace(/\.(md|vue)$/, '')
+      const absolutePath = path.join(DOCS_DIR, file)
+      const route = path.relative(DOCS_DIR, absolutePath).replace(/\\/g, '/').replace(/\.md$/, '')
 
       return {
         file: absolutePath,
         path: route === 'index' ? '/' : `/${route}`,
       }
     })
-    .sort((a, b) => a.path.localeCompare(b.path))
+
+  const vuePages = fs
+    .readdirSync(PAGES_DIR, { recursive: true, encoding: 'utf-8' })
+    .filter((file) => file.endsWith('.vue'))
+    .filter((file) => !EXCLUDED_FILES.includes(path.basename(file)))
+    .map((file) => {
+      const absolutePath = path.join(PAGES_DIR, file)
+      const route = path
+        .relative(PAGES_DIR, absolutePath)
+        .replace(/\\/g, '/')
+        .replace(/\.vue$/, '')
+
+      return {
+        file: absolutePath,
+        path: route === 'index' ? '/' : `/${route}`,
+      }
+    })
+
+  return [...markdownPages, ...vuePages].sort((a, b) => a.path.localeCompare(b.path))
 }
 
 function toUrl(routePath) {

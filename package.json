@@ -31,6 +31,7 @@
   "style": "./dist/styles/styles.css",
   "files": [
     "dist",
+    "docs",
     "volar.d.ts"
   ],
   "type": "module",
@@ -76,6 +77,7 @@
       "types": "./dist/locales/index.d.ts",
       "default": "./dist/locales/index.js"
     },
+    "./docs/*": "./docs/*",
     "./components/*": {
       "types": "./dist/components/*/index.d.vue.ts",
       "default": "./dist/components/*/index.vue"

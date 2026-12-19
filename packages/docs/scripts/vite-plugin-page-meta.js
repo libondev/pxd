@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
-const PAGES_DIR = fileURLToPath(new URL('../src/pages', import.meta.url))
+const DOCS_DIR = fileURLToPath(new URL('../../../docs', import.meta.url))
 const OUTPUT_FILE = fileURLToPath(new URL('../src/consts/page-meta.json', import.meta.url))
 const MAX_DESCRIPTION_LENGTH = 160
 const MIN_DESCRIPTION_LENGTH = 12
@@ -20,12 +20,12 @@ const CODE_LINE_PATTERNS = [
 function listMarkdownFiles(dir) {
   return fs
     .readdirSync(dir, { recursive: true, encoding: 'utf-8' })
-    .filter((file) => file.endsWith('.md'))
+    .filter((file) => file.endsWith('.md') && path.basename(file) !== 'README.md')
     .map((file) => path.join(dir, file))
 }
 
 function toRoutePath(filePath) {
-  const route = path.relative(PAGES_DIR, filePath).replace(/\\/g, '/').replace(/\.md$/, '')
+  const route = path.relative(DOCS_DIR, filePath).replace(/\\/g, '/').replace(/\.md$/, '')
 
   return route === 'index' ? '/' : `/${route}`
 }
@@ -112,7 +112,7 @@ function extractDescription(content) {
 function generatePageMeta() {
   const meta = {}
 
-  listMarkdownFiles(PAGES_DIR).forEach((file) => {
+  listMarkdownFiles(DOCS_DIR).forEach((file) => {
     const content = fs.readFileSync(file, 'utf-8')
 
     meta[toRoutePath(file)] = {

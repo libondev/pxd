@@ -2,20 +2,21 @@
 
 You are a coding agent. `agent-install.md` set PXD up in a project; this guide is what comes after — how to find out what the library does, and how to write code against it. Read a component's page before you use that component: its props, slots, events and exposed methods are stated there and nowhere else, and a prop name you guessed is a broken build.
 
-## The two URLs
+## Where to read the docs
 
-The documentation is served as raw Markdown, one file per page, so nothing you fetch carries the site around it:
+The package ships its documentation as raw Markdown, one file per page, so nothing you read carries the site around it:
 
-- `__SITE_URL__/llms.txt` — the index: every guide, component and composable page, one line each, small enough to read in full.
-- Any page URL with `.md` appended — that page alone. Components are `/components/<name>.md`, composables `/composables/<name>.md`.
+- `node_modules/pxd/docs/README.md` — the index: every guide, component and composable page, matching the installed version.
+- `node_modules/pxd/docs/components/<name>.md` — one component page.
+- `node_modules/pxd/docs/composables/<name>.md` — one composable page.
 
-The rendered page answers at the same URL without the `.md`. Do not read it: it carries the same text wrapped in the site's layout, navigation and hydration payload.
+The online mirror is `__SITE_URL__/llms.txt` (every page, one line each); any page URL with `.md` appended is that page's raw Markdown. The rendered page at the same URL without `.md` carries the site's layout, navigation and hydration payload — do not read it.
 
 ## Find the page
 
-Fetch `llms.txt`, then follow only the links you need. A component's file name is its own name without the `P` prefix, kebab-cased: `<PDatePicker>` is `/components/date-picker.md`, `<PApprovalCard>` is `/components/approval-card.md`, `<PInput>` is `/components/input.md`. Composables keep theirs: `useMessage` is `/composables/use-message.md`.
+Open the index, then read only the files you need. A component's file name is its own name without the `P` prefix, kebab-cased: `<PDatePicker>` is `components/date-picker.md`, `<PApprovalCard>` is `components/approval-card.md`, `<PInput>` is `components/input.md` (under `node_modules/pxd/docs/`). Composables keep theirs: `useMessage` is `composables/use-message.md`.
 
-Three entries in the index — the home page, the component overview and the icon guide — point at rendered pages, because they are built from `.vue` files and have no Markdown source. Nothing you need for writing code is on them.
+The online index also lists the home page and the component overview, which are built from `.vue` files and have no Markdown source. Nothing you need for writing code is on them.
 
 ## Read the page
 
@@ -37,6 +38,6 @@ Composable pages have their own shape: `## Exports` for the signatures, `## Type
 - **The bridge is opt-in and separate from the components.** `createAgent()` from `pxd/agent` exposes `snapshot`, `act` and `query` over the components that declare themselves, so a model can drive the page without reading the DOM. A component is reachable only once it is wired; the guide lists which ones are. Read `/guide/agent.md` before promising an agent can do something in this app.
 - **Entry points.** Components resolve from templates through the resolver; composables, locales and utils come from `pxd/composables/*`, `pxd/locales/*` and `pxd/utils/*`; the agent bridge comes from `pxd/agent`; anything else named is imported from `pxd`.
 
-## When the pages and the installed version disagree
+## If the local docs are missing
 
-The site documents the latest release, the project may pin an older one. If a prop you read about is not there, the installed types are the truth: `node_modules/pxd/dist/components/<name>/index.d.vue.ts`, or the matching file under `node_modules/pxd/dist/composables/`.
+`node_modules/pxd/docs/` matches the installed version. When reading the online mirror instead, the site documents the latest release and the project may pin an older one. If a prop you read about is not there, the installed types are the truth: `node_modules/pxd/dist/components/<name>/index.d.vue.ts`, or the matching file under `node_modules/pxd/dist/composables/`.

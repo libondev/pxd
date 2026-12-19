@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 
 const root = process.cwd()
 const componentsDir = join(root, 'src/components')
-const guide = join(root, 'packages/docs/src/pages/guide/agent.md')
+const guide = join(root, 'docs/guide/agent.md')
 
 // A component counts as wired when its setup calls useAgentNode, which is the one place a
 // descriptor can be created.

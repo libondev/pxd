@@ -100,6 +100,7 @@ export default defineConfig(({ mode }) => {
       router({
         dts: './shims/typed-router.d.ts',
         extensions: ['.vue', '.md'],
+        routesFolder: ['src/pages', { src: '../../docs', exclude: ['**/README.md'] }],
       }),
       vue({
         include: [/\.vue$/, /\.md$/],
