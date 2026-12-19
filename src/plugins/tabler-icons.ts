@@ -1,4 +1,3 @@
-import type { Plugin } from 'vite'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
@@ -17,7 +16,15 @@ function readEsm(file: string) {
   return readFileSync(join(esmDir, file), 'utf8')
 }
 
-export default function tablerIcons(): Plugin {
+// Structural so the emitted declaration never imports vite's Plugin from this package's own Vite copy.
+type TablerIconsPlugin = {
+  name: string
+  enforce: 'pre'
+  resolveId: (id: string) => string | undefined
+  load: (id: string) => string | undefined
+}
+
+export default function tablerIcons(): TablerIconsPlugin {
   return {
     name: 'pxd:tabler-icons',
     enforce: 'pre',
