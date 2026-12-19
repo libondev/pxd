@@ -136,7 +136,7 @@ function closeMessageById(id: MessageItemConfig['id']) {
 
   groupMessages.value.splice(index, 1)
 
-  // Avoid manually closing all data and maintaining the expanded state when creating again
+  // Once the stack empties, drop the expanded state so the next message starts stacked.
   if (!props.expand && groupMessages.value.length === 0) {
     collapse()
   }

@@ -96,13 +96,11 @@ export function useCountdown(options: CountdownOptions = {}): Results {
     return Math.round(time)
   }
 
-  // Get the current elapsed time.
   function getCurrent(now: DOMHighResTimeStamp): number {
     const rawCurrent = isCountingUp()
       ? now - startTimestamp
       : totalDuration.value + startTimestamp - now
 
-    // Convert milliseconds to seconds, round up, then back to milliseconds.
     if (isIntuitive() && !isCountingUp() && rawCurrent > 0) {
       const seconds = Math.ceil(rawCurrent / 1000)
       return Math.max(0, seconds * 1000)
@@ -115,15 +113,12 @@ export function useCountdown(options: CountdownOptions = {}): Results {
     const startAtValue = formatTimestamp(toValue(options.startAt))
 
     if (isCountingUp()) {
-      // Count-up mode: start counting from startAt.
       timeRef.value = isInfiniteCountup.value
         ? startAtValue
         : Math.min(startAtValue, totalDuration.value)
     } else {
-      // Count-down mode: start from totalDuration - startAt.
       const rawTime = Math.max(0, totalDuration.value - startAtValue)
 
-      // Round the initial value up as well when intuitive is set.
       if (isIntuitive() && rawTime > 0) {
         const seconds = Math.ceil(rawTime / 1000)
         timeRef.value = Math.max(0, seconds * 1000)

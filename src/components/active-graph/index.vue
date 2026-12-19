@@ -100,14 +100,12 @@ const dateCountMap = computed(() => {
   return dateCountMapCache
 })
 const tableHeadList = computed(() => {
-  // transpose mode: table head is day of week
   if (props.transpose) {
     return Array.from({ length: 7 }, (_, i) => {
       return [1, 3, 5].includes(i) ? getLocalizedDay(i) : ''
     })
   }
 
-  // non-transpose mode: table head is month
   return createMonthHeaders()
 })
 const tableBodyList = shallowRef<ActiveGraphRowData[]>([])
@@ -182,11 +180,9 @@ function isShallowEqualObject(a: object, b: object): boolean {
     (key) => (a as Record<string, unknown>)[key] === (b as Record<string, unknown>)[key],
   )
 }
-// get localized day of week
 function getLocalizedDay(dayIndex: number) {
   return configProvider.locale.date.day[dayIndex]
 }
-// check if should mark as month header
 function shouldMarkAsMonthHeader(
   currentMonth: number,
   newMonth: number,
@@ -210,7 +206,6 @@ function createMonthHeaders() {
       if (dateIndex < dates.length) {
         const currentInfo = dateInfoList.value[dateIndex]!
 
-        // check if is the first day of the new month
         if (shouldMarkAsMonthHeader(trackedMonth, currentInfo.month, currentInfo.day)) {
           trackedMonth = currentInfo.month
           monthHeaders[col] = configProvider.locale.date.month[currentInfo.month]
@@ -231,7 +226,6 @@ function createMonthHeaders() {
 function refreshTableBodyList() {
   tableBodyList.value = props.transpose ? createTransposedTableData() : createStandardTableData()
 }
-// create transposed table data (rows are dates, columns are days of week)
 function createTransposedTableData(): ActiveGraphRowData[] {
   const dataMap = dateCountMap.value
   const dateList = rangedDates.value.dates
@@ -245,11 +239,9 @@ function createTransposedTableData(): ActiveGraphRowData[] {
     const dateInfo = dateInfoList.value[i]!
     const count = dataMap[dateStr] || 0
 
-    // create new row
     if (currentRow === null) {
       currentRow = []
 
-      // only the first row needs to fill empty cells
       if (i === 0) {
         for (let j = 0; j < dateInfo.weekday; j++) {
           currentRow.push({
@@ -262,7 +254,6 @@ function createTransposedTableData(): ActiveGraphRowData[] {
       }
     }
 
-    // add current date cell
     currentRow.push({
       hidden: false,
       date: dateStr,
@@ -273,9 +264,7 @@ function createTransposedTableData(): ActiveGraphRowData[] {
     const isLastItem = i === dateListLength - 1
     const isRowFull = currentRow.length >= 7
 
-    // row is full or last item, add to result
     if (isRowFull || isLastItem) {
-      // fill the last row
       if (currentRow.length < 7 && isLastItem) {
         while (currentRow.length < 7) {
           currentRow.push({
@@ -296,18 +285,15 @@ function createTransposedTableData(): ActiveGraphRowData[] {
 
   return markMonthRows(monthRows)
 }
-// create standard table data (rows are days of week, columns are dates)
 function createStandardTableData(): ActiveGraphRowData[] {
   const dataMap = dateCountMap.value
   const dateList = rangedDates.value.dates
   const dateListLength = dateList.length
   const firstDayOfWeek = rangedDates.value.weeks[0]!
 
-  // initialize 7 rows (represents days of week)
   const result: ActiveGraphRowData[] = Array.from({ length: 7 }, (_, i) => {
     const row: ActiveGraphCellData[] = []
 
-    // fill empty cells if the first week is not complete
     if (i < firstDayOfWeek) {
       row.push({
         hidden: true,
@@ -317,14 +303,12 @@ function createStandardTableData(): ActiveGraphRowData[] {
       })
     }
 
-    // add headerText attribute
     const rowWithHeader = row as ActiveGraphRowData
     rowWithHeader.headerText = [1, 3, 5].includes(i) ? getLocalizedDay(i) : ' '
 
     return rowWithHeader
   })
 
-  // fill all date data
   for (let i = 0; i < dateListLength; i++) {
     const dateStr = dateList[i]!
     const count = dataMap[dateStr] || 0
@@ -340,7 +324,6 @@ function createStandardTableData(): ActiveGraphRowData[] {
 
   return result
 }
-// mark month rows
 function markMonthRows(rows: ActiveGraphRowData[]): ActiveGraphRowData[] {
   const monthMap = {} as Record<string, boolean>
 
@@ -355,7 +338,6 @@ function markMonthRows(rows: ActiveGraphRowData[]): ActiveGraphRowData[] {
       const day = date.getDate()
       const key = `${year}-${month}`
 
-      // mark month first row
       if (!monthMap[key] || day === 1) {
         monthMap[key] = true
         row.isMonthFirstRow = true
@@ -424,7 +406,6 @@ function onCellClick(event: MouseEvent) {
 
   change(next, { reason: 'item-press' })
 }
-// when pointer leaves the table area, hide the tooltip
 function onPointerLeave() {
   pendingTooltip.target = null
   pendingTooltip.date = ''
@@ -433,7 +414,6 @@ function onPointerLeave() {
   tooltipInfo.value = {} as ActiveGraphTooltipInfo
   tbodyRect = null
 }
-// when pointer hovers over a cell, show the tooltip
 function onPointerOver(ev: MouseEvent) {
   if (!props.tooltip) {
     return
@@ -450,7 +430,6 @@ function onPointerOver(ev: MouseEvent) {
 
   const date = targetEl.dataset.date
 
-  // if there is no date data, hide the tooltip
   if (!date) {
     setShowTooltip(false, true)
     return

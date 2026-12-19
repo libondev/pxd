@@ -170,7 +170,6 @@ function onTimeListClick(ev: MouseEvent) {
     return
   }
 
-  // Calculate the scroll position to center the target within its scroll container
   const containerRect = scrollContainer.getBoundingClientRect()
   const targetRect = target.getBoundingClientRect()
 

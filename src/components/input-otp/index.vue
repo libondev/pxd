@@ -190,7 +190,6 @@ function onContainerClick(ev: MouseEvent) {
 
   inputsRef.value[firstEmptyIndex]?.select()
 }
-// Triggered when the IME composition finishes.
 function onCompositionEnd(ev: CompositionEvent) {
   const input = ev.target as HTMLInputElement
   const index = Number(input.dataset.index)
@@ -225,7 +224,6 @@ function validateInputValue(value: string) {
 
   return false
 }
-// Move focus between inputs when arrow keys are pressed.
 function onContainerKeydown(ev: KeyboardEvent) {
   const index = Number((ev.target as HTMLInputElement).dataset.index)
   const key = ev.key

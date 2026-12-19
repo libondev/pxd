@@ -11,7 +11,6 @@ interface Result<T> {
   dates: T[]
 }
 
-// Get all dates between the two given dates.
 export function getAllDatesBetween(
   startDate: Date | string,
   endDate: Date | string,
@@ -30,26 +29,21 @@ export function getAllDatesBetween(
   const start = dayjs(startDate)
   const end = dayjs(endDate)
 
-  // Validate the dates.
   if (!start.isValid() || !end.isValid()) {
     throw new TypeError('Invalid date input')
   }
 
-  // Make sure the start date is not later than the end date.
   const startDateNormalized = start.isAfter(end) ? end : start
   const endDateNormalized = start.isAfter(end) ? start : end
 
-  // Use dayjs to compute the date difference (in days).
   const startOfStart = startDateNormalized.startOf('day')
   const startOfEnd = endDateNormalized.startOf('day')
   const daysDiff = startOfEnd.diff(startOfStart, 'day')
 
-  // Use dayjs to generate the array of all dates.
   const dates = Array.from({ length: daysDiff + 1 }, (_, index) => {
     return startOfStart.add(index, 'day')
   })
 
-  // Use dayjs to extract the years, months and weekdays.
   const yearsSet = new Set<number>()
   const monthsSet = new Set<number>()
   const weeksSet = new Set<number>()
@@ -60,7 +54,6 @@ export function getAllDatesBetween(
     weeksSet.add(date.day())
   })
 
-  // Format the date array.
   const formattedDates = dates.map((date) => {
     return format === 'object' ? date.toDate() : date.format('YYYY-MM-DD')
   })

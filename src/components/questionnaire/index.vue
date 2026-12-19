@@ -295,7 +295,7 @@ function onListModelUpdate(next: ListModelValue) {
 function onFreeformInput(value: string) {
   updateCurrentAnswer((answer) => ({ ...answer, freeText: value }))
 }
-// When the radio is selected, the selected item will be deselected if the text is entered manually.
+// A single-choice answer is either a selection or typed text, so typing clears the selection.
 function onFreeformInputChange() {
   const question = currentQuestion.value
 
