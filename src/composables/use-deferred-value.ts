@@ -1,5 +1,6 @@
 import type { Ref, MaybeRefOrGetter } from 'vue'
-import { onScopeDispose, ref, watch, toValue } from 'vue'
+import { ref, watch, toValue } from 'vue'
+import { useDelayChange } from './use-delay-change.js'
 
 interface Options<T> {
   deep?: boolean
@@ -18,31 +19,13 @@ export function useDeferredValue<T>(
 ): Results<T> {
   const { deep, delay = 300, valueChange } = options
 
-  const syncValue = ref(toValue(defaultValue))
-  const deferredValue = ref(syncValue.value)
+  const syncValue = ref(toValue(defaultValue)) as Ref<T>
+  const { value: deferredValue, setValue } = useDelayChange<T>(syncValue, { delay, valueChange })
 
-  let syncTimeoutId: ReturnType<typeof setTimeout>
-
-  const unwatch = watch(
-    () => syncValue.value,
-    (v) => {
-      clearTimeout(syncTimeoutId)
-
-      syncTimeoutId = setTimeout(() => {
-        deferredValue.value = v
-        valueChange?.(v)
-      }, delay)
-    },
-    { deep },
-  )
-
-  onScopeDispose(() => {
-    unwatch()
-    clearTimeout(syncTimeoutId)
-  })
+  watch(syncValue, (v) => setValue(v), { deep })
 
   return {
-    value: syncValue as Ref<T>,
+    value: syncValue,
     deferred: deferredValue,
   }
 }
