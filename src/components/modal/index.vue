@@ -1,9 +1,12 @@
 <script lang="ts" setup>
 import type { ModalEmits, ModalProps } from './types'
 import IconX from '@tabler/icons-vue/icons/IconX'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
-import { useDialogLayer } from '../../composables/_internal/use-dialog-layer.js'
+import {
+  dialogSectionClasses,
+  useDialogLayer,
+} from '../../composables/_internal/use-dialog-layer.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { useSwipeDismiss } from '../../composables/_internal/use-swipe-dismiss.js'
 import { PRESET_MEDIA_QUERIES, useMediaQuery } from '../../composables/use-media-query.js'
@@ -43,14 +46,9 @@ const computedStyle = computed(() => {
   }
 })
 
-const defaultStyles = computed(() => ({
-  headerClass: props.defaultHeaderStyle
-    ? 'border-b bg-background-200 dark:bg-background-100'
-    : '-mbe-5',
-  footerClass: props.defaultFooterStyle
-    ? 'border-t bg-background-200 dark:bg-background-100'
-    : '-mbs-3',
-}))
+const defaultStyles = computed(() =>
+  dialogSectionClasses(props.defaultHeaderStyle, props.defaultFooterStyle),
+)
 
 const { modelValue: isVisible, change } = useModelValue(props, emits)
 const configProvider = useConfigProvider()
@@ -76,6 +74,9 @@ const {
     return change(false, { reason, event })
   },
   onOutsidePress: (ev) => emits('outside-click', ev),
+  onVisibleChange: (visible) => emits('visible-change', visible),
+  onShow: () => emits('show'),
+  onHide: () => emits('hide'),
 })
 
 const isCompact = useMediaQuery(PRESET_MEDIA_QUERIES.IS_XS)
@@ -99,20 +100,6 @@ useAgentNode({
     },
   },
 })
-
-watch(
-  () => isVisible.value,
-  (visible) => {
-    emits('visible-change', visible)
-
-    if (visible) {
-      emits('show')
-      return
-    }
-
-    emits('hide')
-  },
-)
 </script>
 
 <template>

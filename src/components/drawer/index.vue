@@ -1,9 +1,12 @@
 <script lang="ts" setup>
 import type { DrawerEmits, DrawerProps } from './types'
 import IconX from '@tabler/icons-vue/icons/IconX'
-import { computed, shallowRef, watch } from 'vue'
+import { computed, shallowRef } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
-import { useDialogLayer } from '../../composables/_internal/use-dialog-layer.js'
+import {
+  dialogSectionClasses,
+  useDialogLayer,
+} from '../../composables/_internal/use-dialog-layer.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { useSwipeDismiss } from '../../composables/_internal/use-swipe-dismiss.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -40,14 +43,9 @@ const drawerRef = shallowRef<HTMLElement>()
 const isVertical = computed(() => props.side === 'bottom' || props.side === 'top')
 const swipeAvailable = computed(() => props.swipeToClose && isVertical.value)
 
-const defaultStyles = computed(() => ({
-  headerClass: props.defaultHeaderStyle
-    ? 'border-b bg-background-200 dark:bg-background-100'
-    : '-mbe-5',
-  footerClass: props.defaultFooterStyle
-    ? 'border-t bg-background-200 dark:bg-background-100'
-    : '-mbs-3',
-}))
+const defaultStyles = computed(() =>
+  dialogSectionClasses(props.defaultHeaderStyle, props.defaultFooterStyle),
+)
 
 const transitionName = computed(() => `pxd-transition--drawer-${props.side}`)
 
@@ -79,6 +77,9 @@ const {
     return change(false, { reason, event })
   },
   onOutsidePress: (ev) => emits('outside-click', ev),
+  onVisibleChange: (visible) => emits('visible-change', visible),
+  onShow: () => emits('show'),
+  onHide: () => emits('hide'),
 })
 
 const { dragging: swipeDragging, settling: swipeSettling } = useSwipeDismiss(drawerRef, {
@@ -99,20 +100,6 @@ useAgentNode({
     },
   },
 })
-
-watch(
-  () => isVisible.value,
-  (visible) => {
-    emits('visible-change', visible)
-
-    if (visible) {
-      emits('show')
-      return
-    }
-
-    emits('hide')
-  },
-)
 </script>
 
 <template>

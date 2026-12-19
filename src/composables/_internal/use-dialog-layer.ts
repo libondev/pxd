@@ -19,6 +19,22 @@ interface DialogLayerOptions {
   closeOnOutsideClick?: MaybeRefOrGetter<boolean | undefined>
   onClose: (reason: OverlayCloseReason, event?: Event) => boolean | void
   onOutsidePress?: (ev: PointerEvent) => void
+  /** The bound visibility flipped; `onShow`/`onHide` run after it. */
+  onVisibleChange?: (visible: boolean) => void
+  onShow?: () => void
+  onHide?: () => void
+}
+
+/** Header and footer chrome shared by dialog components. */
+export function dialogSectionClasses(defaultHeaderStyle?: boolean, defaultFooterStyle?: boolean) {
+  return {
+    headerClass: defaultHeaderStyle
+      ? 'border-b bg-background-200 dark:bg-background-100'
+      : '-mbe-5',
+    footerClass: defaultFooterStyle
+      ? 'border-t bg-background-200 dark:bg-background-100'
+      : '-mbs-3',
+  }
 }
 
 /** Owns the `<dialog>` a modal-like component renders: top-layer lifecycle, focus and dismissal. */
@@ -235,6 +251,19 @@ export function useDialogLayer(options: DialogLayerOptions) {
       }
     },
     { immediate: true },
+  )
+
+  watch(
+    () => toValue(options.visible),
+    (visible) => {
+      options.onVisibleChange?.(visible)
+
+      if (visible) {
+        options.onShow?.()
+      } else {
+        options.onHide?.()
+      }
+    },
   )
 
   onScopeDispose(() => {
