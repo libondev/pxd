@@ -18,7 +18,7 @@ import { useTailwindVariant } from '../../composables/_internal/use-tailwind-var
 import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { isCompositionKeydown } from '../../utils/event.js'
-import { toArray } from '../../utils/format.js'
+import { toArray, clampValue } from '../../utils/format.js'
 import PButton from '../button/index.vue'
 import PInput from '../input/index.vue'
 import PList from '../list/index.vue'
@@ -228,7 +228,7 @@ function toggleCurrentIndex(offset: number) {
     return
   }
 
-  currentIndex.value = Math.min(Math.max(currentIndex.value + offset, 0), props.data.length - 1)
+  currentIndex.value = clampValue(currentIndex.value + offset, 0, props.data.length - 1)
 }
 
 function updateCurrentAnswer(update: (answer: QuestionnaireAnswer) => QuestionnaireAnswer) {

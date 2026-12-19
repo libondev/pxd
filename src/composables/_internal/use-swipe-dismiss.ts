@@ -4,6 +4,7 @@ import type { MaybeRefOrGetter } from 'vue'
 import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { getElement } from '../../utils/dom.js'
 import { caf, raf } from '../../utils/event.js'
+import { clampValue } from '../../utils/format.js'
 import { useMotionReduced } from '../use-motion-reduce.js'
 import { useSwipeGesture } from './use-swipe-gesture.js'
 
@@ -149,7 +150,7 @@ export function useSwipeDismiss(
         return
       }
 
-      const elapsed = Math.min(Math.max((now - previousFrameTime) / 1000, 0.001), 0.032)
+      const elapsed = clampValue((now - previousFrameTime) / 1000, 0.001, 0.032)
 
       previousFrameTime = now
       springVelocity +=

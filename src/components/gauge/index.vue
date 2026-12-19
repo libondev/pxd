@@ -4,6 +4,7 @@ import IconActivity from '@tabler/icons-vue/icons/IconActivity'
 import { computed } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
+import { clampValue } from '../../utils/format.js'
 import { getColorByThreshold, getFallbackValue } from '../../utils/helper.js'
 
 defineOptions({
@@ -48,7 +49,7 @@ const progress = computed(() => {
     return 0
   }
 
-  return Math.min(Math.max(props.modelValue || 0, 0), 100)
+  return clampValue(props.modelValue || 0, 0, 100)
 })
 const isComplete = computed(() => progress.value >= 100)
 const hasProgress = computed(() => progress.value > 0)

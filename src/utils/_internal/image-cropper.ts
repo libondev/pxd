@@ -4,6 +4,7 @@ import type {
   ImageCropperHandlePosition,
   ImageRotation,
 } from '../../components/image-cropper/types'
+import { clampValue } from '../format.js'
 
 export type ImageCropperCrop = Required<ImageCrop>
 
@@ -29,10 +30,6 @@ export interface ImageCropperLimits {
 }
 
 const turned = (rotation: number) => rotation % 180 !== 0
-
-export function clampValue(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), Math.max(min, max))
-}
 
 export function shownSize(size: ImageCropperSize, rotation: ImageRotation): ImageCropperSize {
   return turned(rotation) ? { width: size.height, height: size.width } : size

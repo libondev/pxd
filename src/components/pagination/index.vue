@@ -8,6 +8,7 @@ import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { BASIC_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { isCompositionKeydown } from '../../utils/event.js'
+import { clampValue } from '../../utils/format.js'
 import PSelect from '../select/index.vue'
 
 defineOptions({
@@ -112,7 +113,7 @@ useAgentNode({
 })
 
 function clampPage(page: number) {
-  return Math.min(Math.max(Math.round(page), 1), pageCount.value)
+  return clampValue(Math.round(page), 1, pageCount.value)
 }
 
 function setPage(page: number) {

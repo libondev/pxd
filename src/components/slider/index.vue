@@ -338,7 +338,7 @@ function toKeyboardValue(current: number, isNegative: boolean) {
   const index = values.indexOf(current)
 
   if (index !== -1) {
-    return values[Math.min(Math.max(index + (isNegative ? -1 : 1), 0), values.length - 1)]
+    return values[clampValue(index + (isNegative ? -1 : 1), 0, values.length - 1)]
   }
 
   // The current value is off-grid: jump to the closest allowed value in the pressed direction.

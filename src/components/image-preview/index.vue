@@ -19,6 +19,7 @@ import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useDialogLayer } from '../../composables/_internal/use-dialog-layer.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
+import { clampValue } from '../../utils/format.js'
 import { isServer } from '../../utils/is.js'
 import PClientTeleport from '../_internal/client-teleport.vue'
 
@@ -84,7 +85,7 @@ const currentIndex = computed(() => {
     return 0
   }
 
-  return Math.min(Math.max(activeIndex.value, 0), length - 1)
+  return clampValue(activeIndex.value, 0, length - 1)
 })
 
 const currentImage = computed(() => images.value[currentIndex.value])

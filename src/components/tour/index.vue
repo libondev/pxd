@@ -9,6 +9,7 @@ import { useTourTarget } from '../../composables/_internal/use-tour-target.js'
 import { useMotionReduced } from '../../composables/use-motion-reduce.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { cachedOff, cachedOn, isCompositionKeydown } from '../../utils/event.js'
+import { clampValue } from '../../utils/format.js'
 import { getUniqueId } from '../../utils/helper.js'
 import { isServer } from '../../utils/is.js'
 import PButton from '../button/index.vue'
@@ -102,7 +103,7 @@ function normalizeCurrent(index: number) {
     return 0
   }
 
-  return Math.min(Math.max(index, 0), props.steps.length - 1)
+  return clampValue(index, 0, props.steps.length - 1)
 }
 
 function onStepError(error: unknown, index: number) {
