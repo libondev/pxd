@@ -1,6 +1,9 @@
 // The text a person reads, without what a screen reader skips or the app hides from
 // agents: an icon's `aria-hidden` label, a region marked `data-agent-hidden`.
-export function textOf(el: Element | null | undefined): string {
+export function textOf(
+  el: Element | null | undefined,
+  exclude?: (element: Element) => boolean,
+): string {
   if (!el) {
     return ''
   }
@@ -14,7 +17,8 @@ export function textOf(el: Element | null | undefined): string {
       } else if (
         child instanceof Element &&
         child.getAttribute('aria-hidden') !== 'true' &&
-        !child.hasAttribute('data-agent-hidden')
+        !child.hasAttribute('data-agent-hidden') &&
+        !exclude?.(child)
       ) {
         walk(child)
       }

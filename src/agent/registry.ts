@@ -1,5 +1,5 @@
 import type { AgentNode } from './types'
-import { accessibleName } from './label.js'
+import { accessibleName, textOf } from './label.js'
 import { isHidden, isSecret, MARKS } from './marks.js'
 
 export interface AgentEntry {
@@ -259,30 +259,9 @@ function rowOf(el: Element | null | undefined): string | undefined {
   }
 
   const own = [el, ...((el as HTMLInputElement).labels ?? [])]
-  const words: string[] = []
+  const text = textOf(row, (node) => own.some((el) => el.contains(node)))
 
-  const walk = (node: Node) => {
-    for (const child of node.childNodes) {
-      if (child.nodeType === 3) {
-        const text = child.textContent?.trim()
-
-        if (text && !own.some((el) => el.contains(child))) {
-          words.push(text)
-        }
-      } else if (
-        child instanceof Element &&
-        child.getAttribute('aria-hidden') !== 'true' &&
-        !child.hasAttribute('data-agent-hidden') &&
-        !own.some((el) => el.contains(child))
-      ) {
-        walk(child)
-      }
-    }
-  }
-
-  walk(row)
-
-  return words.join(' ').slice(0, 80) || undefined
+  return text.slice(0, 80) || undefined
 }
 
 // What names a component on its row: the text it reports itself, else what its neighbours say.

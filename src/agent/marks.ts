@@ -14,21 +14,21 @@ export const MARKS = new Set([
   'data-agent-source',
 ])
 
+const markValue = (el: Element | null | undefined, attr: string) =>
+  el?.getAttribute(attr)?.trim() || undefined
+
+const markOf = (el: Element | null | undefined, attr: string) =>
+  markValue(el?.closest(`[${attr}]`), attr)
+
 export function confirmOf(el: Element | null | undefined): string | undefined {
-  return (
-    el?.closest('[data-agent-confirm]')?.getAttribute('data-agent-confirm')?.trim() || undefined
-  )
+  return markOf(el, 'data-agent-confirm')
 }
 
 // What an element a step touches says about itself: a mark on it or around it first, since
 // that covers the region it sits in, else the first one inside it, which is where a choice's
 // slot renders the sentence about that choice.
 export function confirmOn(el: Element | null | undefined): string | undefined {
-  return (
-    confirmOf(el) ??
-    el?.querySelector('[data-agent-confirm]')?.getAttribute('data-agent-confirm')?.trim() ??
-    undefined
-  )
+  return confirmOf(el) ?? markValue(el?.querySelector('[data-agent-confirm]'), 'data-agent-confirm')
 }
 
 // Whether the element shows at all: out of a hidden region, out of a closed `<details>`
@@ -76,5 +76,5 @@ export function isSecret(el: Element | null | undefined): boolean {
 
 /** Where the app writes a component, when it says so, so a model can point at its code. */
 export function sourceOf(el: Element | null | undefined): string | undefined {
-  return el?.closest('[data-agent-source]')?.getAttribute('data-agent-source')?.trim() || undefined
+  return markOf(el, 'data-agent-source')
 }
