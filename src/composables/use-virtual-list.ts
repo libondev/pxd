@@ -182,22 +182,24 @@ export function useVirtualList<Options extends VirtualListOptions>(
     },
   })
 
-  function refreshMeasurements() {
+  // Reads the version ref so a caller inside a computed re-runs when rows are measured, and
+  // fetches the virtual items eagerly so the first read includes elements measured since then.
+  function trackGeometry() {
     void toValue(triggerVersion)
     virtualizer.getVirtualItems()
   }
 
   const scrollSource: VirtualListScrollSource = {
     getOffsetForIndex(index) {
-      refreshMeasurements()
+      trackGeometry()
       return virtualizer.getOffsetForIndex(index, 'start')?.[0]
     },
     getScrollOffset() {
-      refreshMeasurements()
+      trackGeometry()
       return virtualizer.scrollOffset
     },
     getMaxScrollOffset() {
-      refreshMeasurements()
+      trackGeometry()
       return Math.max(virtualizer.getTotalSize() - (virtualizer.scrollRect?.height ?? 0), 0)
     },
     scrollToIndex(index, scrollOptions) {
