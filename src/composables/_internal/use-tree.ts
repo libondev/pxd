@@ -641,29 +641,35 @@ function isTreeDescendant(
   return false
 }
 
-interface Removal {
-  list: TreeData
-  node: TreeNode
+interface NodePlacement {
   parentValue?: ComponentValue
   index: number
 }
 
-/** Rebuilds only the path to the node, so untouched subtrees keep their identity. */
-function removeNode(
+interface NodeEdit<Payload> {
+  list: TreeData
+  payload: Payload
+}
+
+/**
+ * Rebuilds only the path to the node whose `fields.value` matches `matchValue`, so untouched
+ * subtrees keep their identity. `edit` rewrites the list holding that node.
+ */
+function editTreeNode<Payload>(
   list: readonly TreeNode[],
   fields: ResolvedTreeFieldNames,
-  value: ComponentValue,
+  matchValue: ComponentValue,
+  edit: (
+    nodes: readonly TreeNode[],
+    at: number,
+    parentValue: ComponentValue | undefined,
+  ) => NodeEdit<Payload>,
   parentValue?: ComponentValue,
-): Removal | undefined {
-  const at = list.findIndex((node) => node[fields.value] === value)
+): NodeEdit<Payload> | undefined {
+  const at = list.findIndex((node) => node[fields.value] === matchValue)
 
   if (at !== -1) {
-    return {
-      list: [...list.slice(0, at), ...list.slice(at + 1)],
-      node: list[at],
-      parentValue,
-      index: at,
-    }
+    return edit(list, at, parentValue)
   }
 
   for (let i = 0; i < list.length; i++) {
@@ -673,7 +679,7 @@ function removeNode(
       continue
     }
 
-    const result = removeNode(children, fields, value, list[i][fields.value])
+    const result = editTreeNode(children, fields, matchValue, edit, list[i][fields.value])
 
     if (!result) {
       continue
@@ -682,16 +688,32 @@ function removeNode(
     const next = [...list]
     next[i] = { ...list[i], [fields.children]: result.list }
 
-    return { ...result, list: next }
+    return { list: next, payload: result.payload }
   }
 
   return undefined
 }
 
-interface Insertion {
+interface Removal extends NodePlacement {
   list: TreeData
-  parentValue?: ComponentValue
-  index: number
+  node: TreeNode
+}
+
+function removeNode(
+  list: readonly TreeNode[],
+  fields: ResolvedTreeFieldNames,
+  value: ComponentValue,
+): Removal | undefined {
+  const found = editTreeNode(list, fields, value, (nodes, at, parentValue) => ({
+    list: [...nodes.slice(0, at), ...nodes.slice(at + 1)],
+    payload: { node: nodes[at], parentValue, index: at },
+  }))
+
+  return found && { list: found.list, ...found.payload }
+}
+
+interface Insertion extends NodePlacement {
+  list: TreeData
 }
 
 function insertNode(
@@ -699,12 +721,9 @@ function insertNode(
   fields: ResolvedTreeFieldNames,
   target: TreeDropTarget,
   node: TreeNode,
-  parentValue?: ComponentValue,
 ): Insertion | undefined {
-  const at = list.findIndex((item) => item[fields.value] === target.targetValue)
-
-  if (at !== -1) {
-    const next = [...list]
+  const found = editTreeNode(list, fields, target.targetValue, (nodes, at, parentValue) => {
+    const next = [...nodes]
 
     if (target.position === 'inside') {
       const raw = next[at][fields.children]
@@ -712,35 +731,19 @@ function insertNode(
 
       next[at] = { ...next[at], [fields.children]: [...children, node] }
 
-      return { list: next, parentValue: next[at][fields.value], index: children.length }
+      return {
+        list: next,
+        payload: { parentValue: next[at][fields.value], index: children.length },
+      }
     }
 
     const index = target.position === 'after' ? at + 1 : at
     next.splice(index, 0, node)
 
-    return { list: next, parentValue, index }
-  }
+    return { list: next, payload: { parentValue, index } }
+  })
 
-  for (let i = 0; i < list.length; i++) {
-    const children = list[i][fields.children]
-
-    if (!Array.isArray(children)) {
-      continue
-    }
-
-    const result = insertNode(children, fields, target, node, list[i][fields.value])
-
-    if (!result) {
-      continue
-    }
-
-    const next = [...list]
-    next[i] = { ...list[i], [fields.children]: result.list }
-
-    return { ...result, list: next }
-  }
-
-  return undefined
+  return found && { list: found.list, ...found.payload }
 }
 
 export interface TreeMoveResult {
