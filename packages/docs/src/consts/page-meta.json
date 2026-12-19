@@ -415,6 +415,10 @@
     "title": "Stick To Bottom",
     "description": "Keep a scroll container pinned to the bottom while content updates, until the user scrolls away. Scrolling back to the bottom restores auto-follow."
   },
+  "/components/suggestion": {
+    "title": "Suggestion",
+    "description": "Starter or follow-up prompts a user can pick. The component holds no state: select carries the chosen option, and the parent decides whether it fills the compo…"
+  },
   "/components/swipe-cell": {
     "title": "Swipe Cell",
     "description": "Swipeable container for exposing contextual actions on the left or right side."

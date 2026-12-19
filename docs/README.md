@@ -25,6 +25,7 @@ These pages ship with the `pxd` package and match the installed version. Read th
 - [Reactions](components/reactions.md)
 - [Reasoning](components/reasoning.md)
 - [Stick To Bottom](components/stick-to-bottom.md)
+- [Suggestion](components/suggestion.md)
 - [Todo List](components/todo-list.md)
 - [Tool Call](components/tool-call.md)
 - [Welcome](components/welcome.md)

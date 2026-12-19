@@ -50,6 +50,7 @@ import SplitButton from '../../src/components/split-button/index.vue'
 import Splitter from '../../src/components/splitter/index.vue'
 import Steps from '../../src/components/steps/index.vue'
 import StickToBottom from '../../src/components/stick-to-bottom/index.vue'
+import Suggestion from '../../src/components/suggestion/index.vue'
 import SwipeCell from '../../src/components/swipe-cell/index.vue'
 import Switch from '../../src/components/switch/index.vue'
 import Textarea from '../../src/components/textarea/index.vue'
@@ -1887,6 +1888,41 @@ describe('agent components', () => {
     expect(result.error?.message).toContain('Open it first with toggle')
     expect(expanded.value).toBe(false)
   })
+
+  it('should press a suggestion by its label', async () => {
+    const wrapper = track(
+      mount(Suggestion, {
+        props: {
+          options: [
+            { value: 'Summarize this document', label: 'Summarize' },
+            { value: 'Explain this code' },
+          ],
+        },
+        attrs: { 'aria-label': 'Starters' },
+      }),
+    )
+    const agent = createAgent()
+
+    const entry = find(agent.snapshot(), 'suggestion')
+
+    expect(entry).toMatchObject({
+      label: 'Starters',
+      buttons: ['Summarize', 'Explain this code'],
+      items: [
+        { value: 'Summarize this document', label: 'Summarize' },
+        { value: 'Explain this code', label: 'Explain this code' },
+      ],
+    })
+
+    const result = await agent.act({
+      steps: [{ ref: 'Starters', action: 'press', args: ['Explain this code'] }],
+    })
+
+    expect(result.ok).toBe(true)
+    expect(wrapper.emitted('select')).toEqual([
+      [{ value: 'Explain this code', label: 'Explain this code' }],
+    ])
+  })
 })
 
 describe('agent readings and pages', () => {
@@ -2343,6 +2379,43 @@ describe('agent parts and marks', () => {
 
     expect(allowed.ok).toBe(true)
     expect(wrapper.emitted('update:model-value')).toBeTruthy()
+  })
+
+  it('should ask before pressing a suggestion that carries a sentence', async () => {
+    const wrapper = track(
+      mount(Suggestion, {
+        props: {
+          options: [
+            { value: 'summarize', label: 'Summarize' },
+            { value: 'delete', label: 'Delete project', confirm: 'Deletes the project' },
+          ],
+        },
+        attrs: { 'aria-label': 'Starters' },
+      }),
+    )
+    const agent = createAgent()
+    const entry = find(agent.snapshot(), 'suggestion')
+
+    expect(entry.items).toContainEqual({
+      label: 'Delete project',
+      value: 'delete',
+      confirm: 'Deletes the project',
+    })
+
+    const refused = await agent.act({
+      steps: [{ ref: entry.ref, action: 'press', args: ['Delete project'] }],
+    })
+
+    expect(refused.ok).toBe(false)
+    expect(refused.error?.message).toContain('Needs a person: Deletes the project')
+    expect(wrapper.emitted('select')).toBeUndefined()
+
+    const allowed = await createAgent({ allow: () => true }).act({
+      steps: [{ ref: entry.ref, action: 'press', args: ['Delete project'] }],
+    })
+
+    expect(allowed.ok).toBe(true)
+    expect(wrapper.emitted('select')).toHaveLength(1)
   })
 
   it('should report a select once, with its own list open', async () => {

@@ -520,6 +520,11 @@
     "category": "AI"
   },
   {
+    "camelized": "Suggestion",
+    "name": "suggestion",
+    "category": "AI"
+  },
+  {
     "camelized": "Swipe Cell",
     "name": "swipe-cell",
     "category": "Data Display"

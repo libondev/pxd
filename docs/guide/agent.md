@@ -448,6 +448,7 @@ A component appears in `snapshot` only when it declares itself to the bridge. To
 | `splitter` | `setValue` |
 | `steps` | `setValue` |
 | `stick-to-bottom` | `scrollToBottom` |
+| `suggestion` | — |
 | `swipe-cell` | `open`, `close` |
 | `switch` | `setValue` |
 | `tabs` | `setValue` |
@@ -468,6 +469,8 @@ A group — `checkbox-group`, `choicebox`, `radio-group`, `segmented`, `toggle-b
 `scroll-progress` reports its percentage and offers no action: a reading some other component's scroll produces, listed so an agent can see it. `progress`, `gauge` and `context-usage` are the same: they show a reading and no step sets it. `button` is the same shape the other way round — no action of its own, because `press` already clicks it. `pagination-nav` is the third: it holds no value, and its Prev and Next links are pressed by their text. `pagination` reports the page it is on, how many there are and the size it lists, so a step can take a page directly.
 
 `hold-button` is the reverse of a button: `press` is refused on it, because a click cannot confirm a hold, and `hold` runs the same confirmation a person's press-and-hold does. A step that names it waits for the hold to confirm, and a mark on it asks before the hold starts.
+
+`suggestion` offers prompts rather than a value: each item is a button pressed by its label, and an option's `confirm` asks before that press.
 
 `collapse` reveals its content: while it is closed, the controls inside it stay out of the snapshot, and a step that names one is told which closed section to open first.
 
