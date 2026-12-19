@@ -5,6 +5,7 @@ import process from 'node:process'
 import { humanize, pascalize } from './utils.js'
 
 const isNeedStageChange = process.argv.includes('--stage')
+const isVersionOnly = process.argv.includes('--version-only')
 
 function globSortKey(file) {
   if (file.endsWith('/index.vue')) {
@@ -193,14 +194,19 @@ function updateDocsComposables() {
   )
 }
 
-updateDocsComponents()
-updateDocsComposables()
-updateComponentsIndex()
-updateComposablesIndex()
-updateVolarDts()
+if (!isVersionOnly) {
+  updateDocsComponents()
+  updateDocsComposables()
+  updateComponentsIndex()
+  updateComposablesIndex()
+  updateVolarDts()
+}
+
 updateVersionModule()
 
-if (isNeedStageChange) {
+if (isVersionOnly) {
+  execSync('git add src/version.ts')
+} else if (isNeedStageChange) {
   try {
     execSync(
       'git add volar.d.ts src/version.ts src/components/index.ts src/composables/index.ts packages/docs/src/consts/components.json packages/docs/src/consts/composables.json',

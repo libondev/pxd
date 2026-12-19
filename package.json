@@ -124,7 +124,7 @@
     "test:watch": "vp test",
     "preview": "pnpm --filter docs preview",
     "bump": "pnpx bumpp",
-    "postversion": "pnpm update-exports",
+    "version": "node scripts/update-exports.js --version-only",
     "prepare": "vp hooks enable",
     "prepublishOnly": "pnpm build:lib"
   },
