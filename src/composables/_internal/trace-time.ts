@@ -150,7 +150,7 @@ export function pickUnit(scale: number): { unit: TraceUnit; size: number; digits
 }
 
 /** A number as short as it can read: trailing zeros dropped, at most `digits` kept. */
-export function trimNumber(value: number, digits: number): string {
+function trimNumber(value: number, digits: number): string {
   return String(Number(value.toFixed(digits)))
 }
 

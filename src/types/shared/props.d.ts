@@ -1,5 +1,4 @@
 import type { Awaitable } from './utils'
-import type { CSSProperties } from 'vue'
 
 export type ComponentVariant = 'primary' | 'error' | 'warning' | 'success'
 export type ComponentVariantWithDefault = ComponentVariant | 'default'
@@ -17,7 +16,6 @@ export type ComponentText = string | number | undefined | null
 export type ComponentValue = string | number
 
 export type ComponentClass = string | any[] | Record<string, any>
-export type ComponentStyle = CSSProperties | string
 
 export type ComponentAlign = 'left' | 'center' | 'right' | 'between'
 export type ComponentDirection = 'horizontal' | 'vertical'

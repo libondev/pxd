@@ -17,12 +17,6 @@ export const PRESET_MEDIA_QUERIES = {
   COLOR_SCHEME_DARK: '(prefers-color-scheme: dark)',
   COLOR_SCHEME_LIGHT: '(prefers-color-scheme: light)',
   COLOR_SCHEME_NO_PREFERENCE: '(prefers-color-scheme: no-preference)',
-
-  // SCROLLBAR_WIDTH_THIN: '(scrollbar-width: thin)',
-  // SCROLLBAR_WIDTH_NONE: '(scrollbar-width: none)',
-  // SCROLLBAR_HEIGHT_THIN: '(scrollbar-height: thin)',
-  // SCROLLBAR_HEIGHT_NONE: '(scrollbar-height: none)',
-
   IS_XS: '(width < 40rem)',
   SM_UP: '(width >= 40rem)',
   MD_UP: '(width >= 48rem)',

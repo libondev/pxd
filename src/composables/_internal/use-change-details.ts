@@ -80,7 +80,7 @@ export function withChangeDetails<T>(next: ChangeCause, run: () => T): T {
 
 // A step that a person caused cannot be faked: the event is theirs. A step with no event is
 // only a person's if the reason says so, and claims nothing at all if the write is silent.
-export function resolveChangeSource(at?: ChangeAt): ChangeSource | undefined {
+function resolveChangeSource(at?: ChangeAt): ChangeSource | undefined {
   if (cause?.source) {
     return cause.source
   }
@@ -96,7 +96,7 @@ export function resolveChangeSource(at?: ChangeAt): ChangeSource | undefined {
   return INTERACTION_REASONS.has(at.reason) ? 'user' : 'programmatic'
 }
 
-export function changeDetails(reason?: ChangeReason): ChangeDetails {
+function changeDetails(reason?: ChangeReason): ChangeDetails {
   return {
     source: cause?.source,
     reason: reason ?? cause?.reason,

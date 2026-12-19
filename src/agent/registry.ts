@@ -247,7 +247,7 @@ export function agentLabelSafe(node: AgentNode): string | undefined {
 
 // Text in the component's row that is not its own, like the name beside a table row's menu,
 // so an agent can tell two identical menus apart.
-export function rowOf(el: Element | null | undefined): string | undefined {
+function rowOf(el: Element | null | undefined): string | undefined {
   if (!el) {
     return
   }
@@ -362,7 +362,7 @@ export function agentVisibleEntries(): AgentEntry[] {
 }
 
 /** The elements a component declares as its own parts, like the list inside a menu. */
-export function agentOwnedRoots(entry: AgentEntry): Element[] {
+function agentOwnedRoots(entry: AgentEntry): Element[] {
   try {
     const owned = entry.node.owns?.()
 

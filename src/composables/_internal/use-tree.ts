@@ -58,9 +58,7 @@ export interface ResolvedTreeFieldNames {
   isLeaf: string
 }
 
-export function resolveTreeFieldNames(
-  fieldNames: TreeFieldNames | undefined,
-): ResolvedTreeFieldNames {
+function resolveTreeFieldNames(fieldNames: TreeFieldNames | undefined): ResolvedTreeFieldNames {
   return {
     value: fieldNames?.value ?? 'value',
     label: fieldNames?.label ?? 'label',
@@ -118,7 +116,7 @@ export function createTreeIndex<Node extends TreeNode>(
   return { list, byValue }
 }
 
-export function useTreeIndex(
+function useTreeIndex(
   data: MaybeRefOrGetter<readonly TreeNode[]>,
   fieldNames: MaybeRefOrGetter<TreeFieldNames | undefined>,
 ): ComputedRef<TreeIndex> {
@@ -176,7 +174,7 @@ export function graftLoadedChildren(
 }
 
 /** Only a non-empty array marks a parent: `children: []` is a leaf unless `isLeaf` says otherwise. */
-export function hasTreeChildren(node: TreeNode, fieldNames?: TreeFieldNames): boolean {
+function hasTreeChildren(node: TreeNode, fieldNames?: TreeFieldNames): boolean {
   const children = node[resolveTreeFieldNames(fieldNames).children]
 
   return Array.isArray(children) && children.length > 0
@@ -186,7 +184,7 @@ export function hasTreeChildren(node: TreeNode, fieldNames?: TreeFieldNames): bo
  * `isLeaf` first, then the data, then a lazy node still waiting. `loadable` means a request would
  * start now, so a node whose request resolved with nothing becomes a leaf.
  */
-export function isTreeLeaf(
+function isTreeLeaf(
   node: TreeNode,
   fieldNames: TreeFieldNames | undefined,
   loadable: boolean,
@@ -216,7 +214,7 @@ export interface TreeMatched {
   exact: ReadonlySet<ComponentValue>
 }
 
-export function useTreeMatched(
+function useTreeMatched(
   index: MaybeRefOrGetter<TreeIndex>,
   query: MaybeRefOrGetter<string>,
   filter: MaybeRefOrGetter<TreeFilterMethodFn | undefined>,
@@ -272,7 +270,7 @@ export interface UseTreeSearchReturn {
   active: ComputedRef<boolean>
 }
 
-export function useTreeSearch(options: UseTreeSearchOptions): UseTreeSearchReturn {
+function useTreeSearch(options: UseTreeSearchOptions): UseTreeSearchReturn {
   const { matches, needle, remote, pending, error, retry } = useRemoteSearch<TreeNode>({
     query: options.query,
     search: options.remoteFilter,
@@ -299,7 +297,7 @@ export interface UseTreeRowsOptions {
  * Selection state is deliberately absent: it changes on every click, and putting it here would
  * rebuild all N rows for a change that touches two of them. Read the sets at render time instead.
  */
-export function useTreeRows(
+function useTreeRows(
   index: MaybeRefOrGetter<TreeIndex>,
   options: UseTreeRowsOptions,
 ): ComputedRef<TreeFlatNode[]> {
@@ -461,7 +459,7 @@ function derive(
   return { checked, indeterminate }
 }
 
-export function useTreeSelection(options: UseTreeSelectionOptions): UseTreeSelectionReturn {
+function useTreeSelection(options: UseTreeSelectionOptions): UseTreeSelectionReturn {
   const selected = computed(() => collect(toValue(options.modelValue)))
   const resolvedFields = computed(() => resolveTreeFieldNames(toValue(options.fieldNames)))
   /** Where the selection last landed, and how far the last extension reached. */
@@ -618,7 +616,7 @@ export function useTreeSelection(options: UseTreeSelectionOptions): UseTreeSelec
 }
 
 /** Walks up instead of scanning `index.list`: the hit test runs this on every pointer move. */
-export function isTreeDescendant(
+function isTreeDescendant(
   index: TreeIndex,
   ancestorValue: ComponentValue,
   value: ComponentValue,

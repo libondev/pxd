@@ -26,7 +26,7 @@ export function agentShownEntries(): AgentEntry[] {
 }
 
 /** A component as a person would point at it: its ref, its name and its row. */
-export const describeEntry = (entry: AgentEntry) =>
+const describeEntry = (entry: AgentEntry) =>
   [entry.ref, agentLabelSafe(entry.node) ?? entry.node.name, agentRow(entry)]
     .filter(Boolean)
     .join(' ')
@@ -218,7 +218,7 @@ export function findAgentTarget(
 
 // The ref, or the name exactly one component answers to. Used where an error would only be
 // dropped, like `query`'s `within`.
-export function resolveAgentEntry(ref: string): AgentEntry | undefined {
+function resolveAgentEntry(ref: string): AgentEntry | undefined {
   const found = findAgentTarget(ref)
 
   return 'entry' in found ? found.entry : undefined
