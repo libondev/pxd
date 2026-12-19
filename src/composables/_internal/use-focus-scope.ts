@@ -38,16 +38,6 @@ function isElementVisible(element: HTMLElement): boolean {
   return style.display !== 'none' && style.visibility !== 'hidden'
 }
 
-function getTabbableElements(container: HTMLElement): HTMLElement[] {
-  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter((element) => {
-    if (element.closest('[inert]')) {
-      return false
-    }
-
-    return isElementVisible(element)
-  })
-}
-
 function canReceiveFocus(element: HTMLElement | null | undefined): element is HTMLElement {
   if (!element || !element.isConnected) {
     return false
@@ -68,19 +58,28 @@ function canReceiveFocus(element: HTMLElement | null | undefined): element is HT
   return element.matches(FOCUSABLE_SELECTOR) || element.tabIndex >= 0
 }
 
+/** The one rule for what a person can tab to: reachable, enabled, not inert, and visible. */
+function isFocusable(element: HTMLElement): boolean {
+  return canReceiveFocus(element) && isElementVisible(element)
+}
+
+function getTabbableElements(container: HTMLElement): HTMLElement[] {
+  return [...container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)].filter(isFocusable)
+}
+
 function findFocusableTarget(element: HTMLElement | null | undefined): HTMLElement | null {
   if (!element) {
     return null
   }
 
-  if (canReceiveFocus(element) && isElementVisible(element)) {
+  if (isFocusable(element)) {
     return element
   }
 
-  const descendants = (element as HTMLElement).querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+  const descendants = element.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
 
   for (const descendant of descendants) {
-    if (canReceiveFocus(descendant) && isElementVisible(descendant)) {
+    if (isFocusable(descendant)) {
       return descendant
     }
   }
@@ -142,9 +141,7 @@ export function useFocusScope(
     }
 
     const selector = typeof initial === 'string' && initial ? initial : FOCUSABLE_SELECTOR
-    const matched = [...root.querySelectorAll<HTMLElement>(selector)].find(
-      (el) => canReceiveFocus(el) && isElementVisible(el),
-    )
+    const matched = [...root.querySelectorAll<HTMLElement>(selector)].find(isFocusable)
 
     return matched ?? root
   }
