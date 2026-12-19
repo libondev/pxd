@@ -132,15 +132,19 @@ export function useColorScheme(options: Options = {}) {
       updateStorages()
     }
 
-    const stopEffect = watchEffect(() => {
-      const htmlEl = document.documentElement
+    // Sync so sync watchers in theme switchers emit their change with the class already applied
+    const stopEffect = watchEffect(
+      () => {
+        const htmlEl = document.documentElement
 
-      if (isDark.value) {
-        htmlEl.classList.add('dark')
-      } else {
-        htmlEl.classList.remove('dark')
-      }
-    })
+        if (isDark.value) {
+          htmlEl.classList.add('dark')
+        } else {
+          htmlEl.classList.remove('dark')
+        }
+      },
+      { flush: 'sync' },
+    )
 
     let unbindSubscriber = () => {}
 
