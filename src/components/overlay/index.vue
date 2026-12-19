@@ -1,8 +1,10 @@
 <script lang="ts" setup>
 import type { OverlayEmits, OverlayProps } from './types'
 import { computed } from 'vue'
-import { useOverlayManager } from '../../composables/_internal/use-overlay-manager.js'
-import { getNestedLevel } from '../../composables/_internal/use-top-layer.js'
+import {
+  getNestedLevel,
+  useOverlayManager,
+} from '../../composables/_internal/use-overlay-manager.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { NOOP } from '../../utils/event.js'
 import PClientTeleport from '../_internal/client-teleport.vue'

@@ -5,7 +5,6 @@ import { runBeforeAction } from '../../utils/_internal/before-action.js'
 import { isTruthyProp } from '../../utils/format.js'
 import { useFocusScope } from './use-focus-scope.js'
 import { useOverlayManager } from './use-overlay-manager.js'
-import { getDialogLevel, pushTopLayer, removeTopLayer } from './use-top-layer.js'
 
 /** The ways a dialog closes on its own, each with its own word. */
 export type OverlayCloseReason = 'escape-key' | 'outside-press' | 'close-press' | 'swipe'
@@ -40,6 +39,7 @@ export function dialogSectionClasses(defaultHeaderStyle?: boolean, defaultFooter
 /** Owns the `<dialog>` a modal-like component renders: top-layer lifecycle, focus and dismissal. */
 export function useDialogLayer(options: DialogLayerOptions) {
   const dialogRef = shallowRef<HTMLDialogElement>()
+  const dialogOpen = shallowRef(false)
   const isClosing = shallowRef(false)
 
   let pendingClose: Promise<boolean> | null = null
@@ -90,7 +90,8 @@ export function useDialogLayer(options: DialogLayerOptions) {
 
   useOverlayManager({
     visible: options.visible,
-    level: () => getDialogLevel(dialogRef.value),
+    dialog: dialogRef,
+    dialogOpen,
     onPressEscape: (ev) => {
       // The dialog owns Escape: swallowing the default keeps the native `cancel` from closing it a
       // second time, underneath the leave transition.
@@ -124,9 +125,9 @@ export function useDialogLayer(options: DialogLayerOptions) {
     }
 
     dialog.showModal()
+    dialogOpen.value = true
     // Anything that has to paint above the dialog (toasts) must live inside it: the top layer
     // paints above every `z-index` on the page.
-    pushTopLayer(dialog)
   }
 
   function closeDialog() {
@@ -149,14 +150,10 @@ export function useDialogLayer(options: DialogLayerOptions) {
   function onNativeClose() {
     // The native event also fires for our own `close()`, and it is the only place that knows the
     // element left the top layer, so the stack has to be updated here rather than after the leave.
-    const dialog = dialogRef.value
+    dialogOpen.value = false
 
     // Our own `close()` runs after the leave transition, once the bound value is already false.
     if (!toValue(options.visible)) {
-      if (dialog) {
-        removeTopLayer(dialog)
-      }
-
       return
     }
 
@@ -164,16 +161,8 @@ export function useDialogLayer(options: DialogLayerOptions) {
     // way back is to open the dialog again; the paths that do expose an event are intercepted
     // before they get here.
     const settle = (allowed: boolean) => {
-      if (!allowed) {
-        if (toValue(options.visible)) {
-          showDialog()
-        }
-
-        return
-      }
-
-      if (dialog) {
-        removeTopLayer(dialog)
+      if (!allowed && toValue(options.visible)) {
+        showDialog()
       }
     }
 
@@ -267,11 +256,7 @@ export function useDialogLayer(options: DialogLayerOptions) {
   )
 
   onScopeDispose(() => {
-    const dialog = dialogRef.value
-
-    if (dialog) {
-      removeTopLayer(dialog)
-    }
+    dialogOpen.value = false
   })
 
   return {

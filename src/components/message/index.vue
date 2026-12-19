@@ -3,7 +3,7 @@ import type { MessageItemConfig, MessageUpdateParams } from '../../composables/u
 import type { MessageEmits, MessageProps } from './types'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useMessageGroup } from '../../composables/_internal/use-message-group.js'
-import { useTopLayerTarget } from '../../composables/_internal/use-top-layer.js'
+import { useTopLayerTarget } from '../../composables/_internal/use-overlay-manager.js'
 import { useDocumentHidden } from '../../composables/use-document-hidden.js'
 import { UPDATE_MESSAGE_EVENT_NAME } from '../../composables/use-message.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
