@@ -2,10 +2,8 @@
 import type { ReasoningProps } from './types'
 import IconBrain from '@tabler/icons-vue/icons/IconBrain'
 import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
-import { shallowRef, watch } from 'vue'
-import { useDelayDestroy } from '../../composables/use-delay-destroy.js'
-import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
-import { getTransitionDuration } from '../../utils/dom.js'
+import { shallowRef } from 'vue'
+import { useDetailsReveal } from '../../composables/_internal/use-details-reveal.js'
 import PShimmerText from '../shimmer-text/index.vue'
 
 defineOptions({
@@ -20,19 +18,10 @@ const props = withDefaults(defineProps<ReasoningProps>(), {
 })
 
 const contentRef = shallowRef<HTMLElement>()
-
-const { isOpen, detailsOpen, onToggleClick, onDetailsToggle } = useDetailsCollapse(
+const { isOpen, detailsOpen, onToggleClick, onDetailsToggle, render } = useDetailsReveal(
   contentRef,
   () => props.expand,
 )
-
-const { render, show, hide } = useDelayDestroy(isOpen, {
-  delay: () => getTransitionDuration(contentRef.value) + 3000,
-})
-
-watch(isOpen, (value) => {
-  void (value ? show() : hide())
-})
 </script>
 
 <template>

@@ -5,11 +5,9 @@ import IconCircleCheck from '@tabler/icons-vue/icons/IconCircleCheck'
 import IconCircleX from '@tabler/icons-vue/icons/IconCircleX'
 import IconClock from '@tabler/icons-vue/icons/IconClock'
 import IconLoader from '@tabler/icons-vue/icons/IconLoader'
-import { computed, shallowRef, watch } from 'vue'
-import { useDelayDestroy } from '../../composables/use-delay-destroy.js'
-import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
+import { computed, shallowRef } from 'vue'
+import { useDetailsReveal } from '../../composables/_internal/use-details-reveal.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
-import { getTransitionDuration } from '../../utils/dom.js'
 import PCodeBlock from '../code-block/index.vue'
 
 interface PayloadView {
@@ -35,21 +33,16 @@ const STATUS_ICON: Record<ToolCallStatus, typeof IconClock> = {
   error: IconCircleX,
 }
 
-const contentRef = shallowRef<HTMLElement>()
-
 const inputPayload = computed(() => formatPayload(props.input))
 const outputPayload = computed(() => formatPayload(props.output))
+const contentRef = shallowRef<HTMLElement>()
 
 const configProvider = useConfigProvider()
 
-const { isOpen, detailsOpen, onToggleClick, onDetailsToggle } = useDetailsCollapse(
+const { isOpen, detailsOpen, onToggleClick, onDetailsToggle, render } = useDetailsReveal(
   contentRef,
   () => props.expand,
 )
-
-const { render, show, hide } = useDelayDestroy(isOpen, {
-  delay: () => getTransitionDuration(contentRef.value) + 3000,
-})
 
 function formatPayload(value: unknown): PayloadView {
   if (!value) {
@@ -114,10 +107,6 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
 
   return (value as Record<string, unknown>).type === 'image'
 }
-
-watch(isOpen, (value) => {
-  void (value ? show() : hide())
-})
 </script>
 
 <template>
