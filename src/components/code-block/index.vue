@@ -400,7 +400,6 @@ onUnmounted(() => {
           variant="ghost"
           size="sm"
           full-width
-          class="focus-visible:-outline-offset-2"
           :text="configProvider.locale.codeBlock[expanded ? 'collapse' : 'expand']"
           @click="toggleExpanded"
         />

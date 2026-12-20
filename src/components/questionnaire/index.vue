@@ -463,7 +463,7 @@ watch(
     <template v-if="currentState === 'choosing' && currentQuestion && currentAnswer">
       <details class="pxd-questionnaire--details" :open="detailsOpen" @toggle="onDetailsToggle">
         <summary
-          class="pxd-questionnaire--title ps-3 p-2 gap-2 flex w-full cursor-pointer touch-manipulation list-none appearance-none items-center rounded-lg border-none bg-transparent font-inherit text-inherit self-focus-ring outline-none select-none focus-visible:-outline-offset-2"
+          class="pxd-questionnaire--title ps-3 p-2 gap-2 flex w-full cursor-pointer touch-manipulation list-none appearance-none items-center rounded-lg border-none bg-transparent font-inherit text-inherit self-focus-ring outline-none select-none"
           @click.prevent="onToggleClick"
         >
           <IconHelpCircle aria-hidden="true" class="font-medium -mbs-0.5 size-em shrink-0" />

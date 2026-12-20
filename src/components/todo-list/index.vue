@@ -331,11 +331,11 @@ defineExpose({
     @toggle="onDetailsToggle"
   >
     <summary
-      class="pxd-todo-list--header group gap-2 flex cursor-pointer touch-manipulation list-none appearance-none items-center border-none bg-transparent font-inherit self-focus-ring outline-none select-none focus-visible:-outline-offset-2"
+      class="pxd-todo-list--header group gap-2 flex cursor-pointer touch-manipulation list-none appearance-none items-center border-none bg-transparent font-inherit self-focus-ring outline-none select-none"
       :class="
         variant === 'default'
           ? 'font-medium p-2 ps-3 rounded-lg text-foreground'
-          : 'w-max text-foreground-secondary hover:text-foreground motion-safe:transition-colors'
+          : 'w-max rounded-sm text-foreground-secondary hover:text-foreground motion-safe:transition-colors'
       "
       @click.prevent="onToggleClick"
     >

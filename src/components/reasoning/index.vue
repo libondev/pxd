@@ -34,10 +34,10 @@ const { isOpen, detailsOpen, onToggleClick, onDetailsToggle, render } = useDetai
     @toggle="onDetailsToggle"
   >
     <summary
-      class="pxd-reasoning--trigger group gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none focus-visible:-outline-offset-2"
+      class="pxd-reasoning--trigger group gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none"
       :class="{
         'ps-3 p-2.5 font-medium rounded-lg text-foreground': variant === 'default',
-        'w-max text-foreground-secondary hover:text-foreground motion-safe:transition-colors':
+        'w-max rounded-sm text-foreground-secondary hover:text-foreground motion-safe:transition-colors':
           variant === 'simple',
       }"
       @click.prevent="onToggleClick"
