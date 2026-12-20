@@ -25,7 +25,7 @@ defineProps<WelcomeProps>()
     >
       <h2
         v-if="heading || $slots.heading"
-        class="pxd-welcome--heading text-2xl font-semibold tracking-tight text-balance break-words text-foreground"
+        class="pxd-welcome--heading text-2xl font-medium tracking-tight text-balance break-words text-foreground"
       >
         <slot name="heading">{{ heading }}</slot>
       </h2>
