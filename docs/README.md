@@ -106,6 +106,7 @@ These pages ship with the `pxd` package and match the installed version. Read th
 
 - [Card](components/card.md)
 - [Collapse](components/collapse.md)
+- [Disclosure](components/disclosure.md)
 - [Divider](components/divider.md)
 - [Grid](components/grid.md)
 - [Material](components/material.md)

@@ -1,14 +1,13 @@
 <script lang="ts" setup>
 import type { ToolCallProps, ToolCallStatus } from './types'
-import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import IconCircleCheck from '@tabler/icons-vue/icons/IconCircleCheck'
 import IconCircleX from '@tabler/icons-vue/icons/IconCircleX'
 import IconClock from '@tabler/icons-vue/icons/IconClock'
 import IconLoader from '@tabler/icons-vue/icons/IconLoader'
-import { computed, shallowRef } from 'vue'
-import { useDetailsReveal } from '../../composables/_internal/use-details-reveal.js'
+import { computed } from 'vue'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import PCodeBlock from '../code-block/index.vue'
+import PDisclosure from '../disclosure/index.vue'
 
 interface PayloadView {
   text: string
@@ -35,14 +34,8 @@ const STATUS_ICON: Record<ToolCallStatus, typeof IconClock> = {
 
 const inputPayload = computed(() => formatPayload(props.input))
 const outputPayload = computed(() => formatPayload(props.output))
-const contentRef = shallowRef<HTMLElement>()
 
 const configProvider = useConfigProvider()
-
-const { isOpen, detailsOpen, onToggleClick, onDetailsToggle, render } = useDetailsReveal(
-  contentRef,
-  () => props.expand,
-)
 
 function formatPayload(value: unknown): PayloadView {
   if (!value) {
@@ -110,23 +103,16 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
 </script>
 
 <template>
-  <details
+  <PDisclosure
     data-tool-call
-    class="pxd-tool-call w-full max-w-full"
-    :class="{ 'overflow-hidden rounded-lg border bg-background-100': variant === 'default' }"
+    class="pxd-tool-call"
+    :variant="variant"
+    :expand="expand"
+    summary-class="pxd-tool-call--trigger"
+    unmount
     v-bind="$attrs"
-    :open="detailsOpen"
-    @toggle="onDetailsToggle"
   >
-    <summary
-      class="pxd-tool-call--trigger group gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none"
-      :class="{
-        'font-medium ps-3 p-2.5 rounded-lg text-foreground': variant === 'default',
-        'w-max rounded-sm text-foreground-secondary hover:text-foreground motion-safe:transition-colors':
-          variant === 'simple',
-      }"
-      @click.prevent="onToggleClick"
-    >
+    <template #header>
       <Component
         :is="STATUS_ICON[status]"
         class="size-em shrink-0"
@@ -140,31 +126,10 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
       <span class="pxd-tool-call--title min-w-0 truncate">
         {{ heading }}
       </span>
+    </template>
 
-      <IconChevronRight
-        aria-hidden="true"
-        class="size-3.5 motion-safe:transition-transform-opacity"
-        :class="{
-          'rotate-90': isOpen,
-          'me-1 ml-auto': variant === 'default',
-          'opacity-0 group-hover:opacity-100': variant === 'simple',
-        }"
-      />
-    </summary>
-
-    <div
-      ref="contentRef"
-      class="grid grid-cols-[minmax(0,1fr)] overflow-hidden motion-safe:transition-[grid-template-rows]"
-      :class="isOpen ? 'grid-rows-[minmax(0,1fr)]' : 'grid-rows-[minmax(0,0fr)]'"
-    >
-      <div
-        v-if="render"
-        class="pxd-tool-call--content gap-4 min-w-0 flex flex-col"
-        :class="{
-          'p-3 border-t': variant === 'default',
-          'ms-1.5 mbs-1.5 ps-3 py-1 border-l': variant === 'simple',
-        }"
-      >
+    <template #default="{ contentClass }">
+      <div class="pxd-tool-call--content gap-4 min-w-0 flex flex-col" :class="contentClass">
         <div
           v-if="inputPayload.text || $slots.input"
           class="pxd-tool-call--section gap-2 flex flex-col"
@@ -207,6 +172,6 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
           </slot>
         </div>
       </div>
-    </div>
-  </details>
+    </template>
+  </PDisclosure>
 </template>

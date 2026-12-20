@@ -15,11 +15,11 @@ import IconHelpCircle from '@tabler/icons-vue/icons/IconHelpCircle'
 import { computed, shallowReactive, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
-import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { isCompositionKeydown } from '../../utils/event.js'
 import { toArray, clampValue } from '../../utils/format.js'
 import PButton from '../button/index.vue'
+import PDisclosure from '../disclosure/index.vue'
 import PInput from '../input/index.vue'
 import PList from '../list/index.vue'
 
@@ -72,7 +72,6 @@ const SIZE_CLASSES: Record<
   },
 }
 
-const contentRef = shallowRef<HTMLElement>()
 const totalAnswers = shallowReactive<QuestionnaireAnswers>({})
 const currentState = shallowRef<QuestionnaireStatus>('choosing')
 const currentIndex = shallowRef(0)
@@ -104,6 +103,10 @@ const showSubmitButton = computed(() => {
 const questionKeys = computed(() => props.data.map((question) => question.header).join('\u0000'))
 
 const computedSize = computed(() => props.size || configProvider.size)
+const summaryClass = computed(() => [
+  'pxd-questionnaire--title ps-3 p-2 w-full rounded-lg focus-visible:-outline-offset-2',
+  computedSize.value === 'lg' ? 'text-base' : 'text-sm',
+])
 
 const configProvider = useConfigProvider()
 
@@ -121,11 +124,6 @@ const { attrs, classes } = useTailwindVariant(
   {
     selection: () => ({ size: computedSize.value }),
   },
-)
-
-const { isOpen, detailsOpen, onToggleClick, onDetailsToggle } = useDetailsCollapse(
-  contentRef,
-  () => props.expand,
 )
 
 useAgentNode({
@@ -415,8 +413,8 @@ function getFinalAnswers() {
   }, {} as QuestionnaireAnswers)
 }
 
-function getToggleLabel() {
-  return isOpen.value
+function getToggleLabel(open: boolean) {
+  return open
     ? configProvider.locale.questionnaire.collapse
     : configProvider.locale.questionnaire.expand
 }
@@ -461,11 +459,13 @@ watch(
 <template>
   <div data-questionnaire :class="classes" v-bind="attrs">
     <template v-if="currentState === 'choosing' && currentQuestion && currentAnswer">
-      <details class="pxd-questionnaire--details" :open="detailsOpen" @toggle="onDetailsToggle">
-        <summary
-          class="pxd-questionnaire--title ps-3 p-2 gap-2 flex w-full cursor-pointer touch-manipulation list-none appearance-none items-center rounded-lg border-none bg-transparent font-inherit text-inherit self-focus-ring outline-none select-none"
-          @click.prevent="onToggleClick"
-        >
+      <PDisclosure
+        class="pxd-questionnaire--details"
+        variant="plain"
+        :expand="expand"
+        :summary-class="summaryClass"
+      >
+        <template #header>
           <IconHelpCircle aria-hidden="true" class="font-medium -mbs-0.5 size-em shrink-0" />
 
           <span
@@ -485,13 +485,15 @@ watch(
           >
             <IconArrowElbowRight class="size-em" aria-hidden="true" />
           </PButton>
+        </template>
 
+        <template #toggle="{ isOpen }">
           <PButton
             icon-only
             size="xxs"
             variant="ghost"
-            :title="getToggleLabel()"
-            :aria-label="getToggleLabel()"
+            :title="getToggleLabel(isOpen)"
+            :aria-label="getToggleLabel(isOpen)"
             :aria-expanded="isOpen"
           >
             <IconChevronRight
@@ -500,14 +502,10 @@ watch(
               :class="{ 'rotate-90': isOpen }"
             />
           </PButton>
-        </summary>
+        </template>
 
-        <div
-          ref="contentRef"
-          class="grid grid-cols-[minmax(0,1fr)] overflow-hidden motion-safe:transition-[grid-template-rows]"
-          :class="isOpen ? 'grid-rows-[minmax(0,1fr)]' : 'grid-rows-[minmax(0,0fr)]'"
-        >
-          <div class="pxd-questionnaire--content border-t">
+        <template #default="{ contentClass }">
+          <div class="pxd-questionnaire--content border-t" :class="contentClass">
             <PList
               class="max-h-60 overflow-auto"
               :model-value="currentAnswer.selected"
@@ -595,8 +593,8 @@ watch(
               </div>
             </div>
           </div>
-        </div>
-      </details>
+        </template>
+      </PDisclosure>
     </template>
 
     <template v-else-if="currentState === 'submitted'">

@@ -41,6 +41,7 @@ declare module 'vue' {
     PDashLine: (typeof import('pxd/components/dash-line'))['default']
     PDatePicker: (typeof import('pxd/components/date-picker'))['default']
     PDescription: (typeof import('pxd/components/description'))['default']
+    PDisclosure: (typeof import('pxd/components/disclosure'))['default']
     PDivider: (typeof import('pxd/components/divider'))['default']
     PDrawer: (typeof import('pxd/components/drawer'))['default']
     PDropdown: (typeof import('pxd/components/dropdown'))['default']

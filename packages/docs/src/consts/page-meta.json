@@ -123,6 +123,10 @@
     "title": "Description",
     "description": "Displays a brief heading and subheading to communicate any additional information or context a user needs to continue."
   },
+  "/components/disclosure": {
+    "title": "Disclosure",
+    "description": "A <details> disclosure with the card and inline row chrome shared by the AI components."
+  },
   "/components/divider": {
     "title": "Divider",
     "description": "Visually or semantically separates content."

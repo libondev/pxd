@@ -19,10 +19,9 @@ import { computed, shallowRef, watch } from 'vue'
 import { useAgentChange } from '../../composables/_internal/use-agent-change.js'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { changeDetailsFor } from '../../composables/_internal/use-change-details.js'
-import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
-import { useDetailsCollapse } from '../../composables/use-details-collapse.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import PButton from '../button/index.vue'
+import PDisclosure from '../disclosure/index.vue'
 
 defineOptions({
   name: 'PTodoList',
@@ -74,7 +73,6 @@ const NEXT_STATUS: Record<TodoListStatus, TodoListStatus> = {
 }
 
 const innerValue = shallowRef<TodoListItem[] | undefined>(props.defaultValue)
-const contentRef = shallowRef<HTMLElement>()
 
 const currentItems = computed(() => props.modelValue ?? innerValue.value ?? props.data)
 
@@ -117,31 +115,7 @@ const configProvider = useConfigProvider()
 
 const computedSize = computed(() => props.size || configProvider.size)
 const emptyText = computed(() => props.emptyText ?? configProvider.locale.results.noData)
-
-const { attrs, classes } = useTailwindVariant(
-  {
-    base: 'pxd-todo-list group/todo w-full max-w-full',
-    variants: {
-      size: {
-        sm: 'text-sm',
-        md: 'text-sm',
-        lg: 'text-base',
-      },
-      variant: {
-        default: 'overflow-hidden rounded-lg border bg-background-100',
-        simple: '',
-      },
-    },
-  },
-  {
-    selection: () => ({ variant: props.variant, size: computedSize.value }),
-  },
-)
-
-const { isOpen, detailsOpen, onToggleClick, onDetailsToggle } = useDetailsCollapse(
-  contentRef,
-  () => props.expand,
-)
+const sizeClass = computed(() => (computedSize.value === 'lg' ? 'text-base' : 'text-sm'))
 useAgentNode({
   name: 'todo-list',
   state: () => ({ ...stats.value }),
@@ -267,8 +241,8 @@ function onClearClick() {
   clear()
 }
 
-function getToggleLabel() {
-  return isOpen.value
+function getToggleLabel(open: boolean) {
+  return open
     ? configProvider.locale.interaction.collapse
     : configProvider.locale.interaction.expand
 }
@@ -323,22 +297,17 @@ defineExpose({
 </script>
 
 <template>
-  <details
+  <PDisclosure
     data-todo-list
-    :class="classes"
-    :open="detailsOpen"
-    v-bind="attrs"
-    @toggle="onDetailsToggle"
+    class="pxd-todo-list group/todo"
+    :class="sizeClass"
+    :variant="variant"
+    :expand="expand"
+    :summary-class="['pxd-todo-list--header', sizeClass]"
+    content-class="p-0"
+    v-bind="$attrs"
   >
-    <summary
-      class="pxd-todo-list--header group gap-2 flex cursor-pointer touch-manipulation list-none appearance-none items-center border-none bg-transparent font-inherit self-focus-ring outline-none select-none"
-      :class="
-        variant === 'default'
-          ? 'font-medium p-2 ps-3 rounded-lg text-foreground'
-          : 'w-max rounded-sm text-foreground-secondary hover:text-foreground motion-safe:transition-colors'
-      "
-      @click.prevent="onToggleClick"
-    >
+    <template #header>
       <IconList aria-hidden="true" class="size-em shrink-0" />
 
       <span class="pxd-todo-list--title min-w-0 truncate">
@@ -366,7 +335,9 @@ defineExpose({
       >
         <IconTrash class="size-em" aria-hidden="true" />
       </PButton>
+    </template>
 
+    <template #toggle="{ isOpen }">
       <PButton
         icon-only
         size="xxs"
@@ -376,8 +347,8 @@ defineExpose({
           'ml-auto': variant === 'default' && !canClear,
           'opacity-0 group-hover:opacity-100 focus-visible:opacity-100': variant === 'simple',
         }"
-        :title="getToggleLabel()"
-        :aria-label="getToggleLabel()"
+        :title="getToggleLabel(isOpen)"
+        :aria-label="getToggleLabel(isOpen)"
         :aria-expanded="isOpen"
       >
         <IconChevronRight
@@ -386,19 +357,12 @@ defineExpose({
           :class="{ 'rotate-90': isOpen }"
         />
       </PButton>
-    </summary>
+    </template>
 
-    <div
-      ref="contentRef"
-      class="grid grid-cols-[minmax(0,1fr)] overflow-hidden motion-safe:transition-[grid-template-rows]"
-      :class="isOpen ? 'grid-rows-[minmax(0,1fr)]' : 'grid-rows-[minmax(0,0fr)]'"
-    >
+    <template #default="{ contentClass }">
       <ul
         class="pxd-todo-list--content m-0 ps-2.5 py-2 gap-1 max-h-40 flex scrollbar-gutter-stable list-none flex-col overflow-y-auto overscroll-contain"
-        :class="{
-          'border-t': variant === 'default',
-          'ms-1.5 mbs-1.5 border-l': variant === 'simple',
-        }"
+        :class="contentClass"
       >
         <li v-if="currentItems.length === 0" class="pxd-todo-list--empty text-foreground-secondary">
           <slot name="empty">{{ emptyText }}</slot>
@@ -477,6 +441,6 @@ defineExpose({
           </slot>
         </li>
       </ul>
-    </div>
-  </details>
+    </template>
+  </PDisclosure>
 </template>

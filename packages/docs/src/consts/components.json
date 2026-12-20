@@ -155,6 +155,11 @@
     "category": "Typography"
   },
   {
+    "camelized": "Disclosure",
+    "name": "disclosure",
+    "category": "Layout"
+  },
+  {
     "camelized": "Divider",
     "name": "divider",
     "category": "Layout"
