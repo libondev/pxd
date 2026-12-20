@@ -202,7 +202,6 @@ export function useMention({
   let triggerRange: Range | null = null
   let triggerKeyword = DEFAULT_TRIGGER
   let restoreRange: Range | null = null
-  let restoreTimer: ReturnType<typeof setTimeout> | null = null
   let lastEmittedHtml = ''
   let pendingAtInsert = false
   let inlineQueryActive = false
@@ -323,13 +322,6 @@ export function useMention({
     lastInlineQuery = ''
   }
 
-  function cancelScheduledRestore() {
-    if (restoreTimer != null) {
-      clearTimeout(restoreTimer)
-      restoreTimer = null
-    }
-  }
-
   function ensureLeadingAnchor(mention: HTMLElement): Text | null {
     const prev = mention.previousSibling
 
@@ -418,7 +410,6 @@ export function useMention({
     }
 
     clearTriggerRange()
-    cancelScheduledRestore()
 
     setMentionEditorContent(editor, html)
     ensureCaretAnchors()
@@ -431,23 +422,19 @@ export function useMention({
   }
 
   function restoreCaret() {
-    cancelScheduledRestore()
+    const editor = editorRef.value
+    const range = restoreRange
 
-    restoreTimer = setTimeout(() => {
-      restoreTimer = null
-      const editor = editorRef.value
-      const range = restoreRange
-      clearTriggerRange()
-      editor?.focus({ preventScroll: true })
+    clearTriggerRange()
+    editor?.focus({ preventScroll: true })
 
-      try {
-        if (editor && range && editor.contains(range.startContainer)) {
-          setSelection(range)
-        }
-      } catch {
-        // Stale range after DOM changes; focus alone is enough.
+    try {
+      if (editor && range && editor.contains(range.startContainer)) {
+        setSelection(range)
       }
-    }, 0)
+    } catch {
+      // Stale range after DOM changes; focus alone is enough.
+    }
   }
 
   function isEditorFocused(): boolean {
@@ -758,7 +745,6 @@ export function useMention({
       html: serializeMentionHtml(editor),
     }
 
-    cancelScheduledRestore()
     clearTriggerRange()
 
     mention.remove()
@@ -1532,7 +1518,6 @@ export function useMention({
   })
 
   onScopeDispose(() => {
-    cancelScheduledRestore()
     cancelPendingFilter()
     clearTriggerRange()
   })

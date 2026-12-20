@@ -1,6 +1,6 @@
 <script lang="ts" setup>
 import type { RollingNumberEmits, RollingNumberProps } from './types'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { caf, raf } from '../../utils/event.js'
 import { parseUnitValue } from '../../utils/format.js'
 import { isUndefined } from '../../utils/is.js'
@@ -26,12 +26,14 @@ let rafId = -1
 let startTime = -1
 let startValue = 0
 let targetValue = 0
-let finishTimer: ReturnType<typeof setTimeout> | null = null
+let settleToken = 0
 let isUnmounted = false
 
-const displayValue = ref(0)
-const scrollTransition = ref(false)
-const scrollText = ref<string | null>(null)
+const rootRef = shallowRef<HTMLElement>()
+
+const displayValue = shallowRef(0)
+const scrollTransition = shallowRef(false)
+const scrollText = shallowRef<string | null>(null)
 
 const parsedValueWithUnit = computed(() => parseUnitValue(props.value))
 
@@ -93,18 +95,11 @@ function easeOutExpo(t: number): number {
   return t === 1 ? 1 : 1 - 2 ** (-10 * t)
 }
 
-function clearFinishTimer() {
-  if (finishTimer != null) {
-    clearTimeout(finishTimer)
-    finishTimer = null
-  }
-}
-
 function stopAnimation() {
   caf(rafId)
   rafId = -1
   startTime = -1
-  clearFinishTimer()
+  return ++settleToken
 }
 
 function animate(timestamp: number) {
@@ -144,18 +139,38 @@ function startTweenAnimation(target: number) {
   rafId = raf(animate)
 }
 
-function scheduleScrollFinish() {
-  clearFinishTimer()
+async function settleScrollAnimation(token: number) {
+  await nextTick()
 
-  finishTimer = setTimeout(() => {
-    finishTimer = null
+  if (isUnmounted || token !== settleToken) {
+    return
+  }
+
+  const root = rootRef.value
+  const strips = root?.querySelectorAll<HTMLElement>('.pxd-rolling-number--digit-strip') ?? []
+
+  void root?.offsetWidth
+
+  const animations = [...strips].flatMap((el) =>
+    typeof el.getAnimations === 'function' ? el.getAnimations() : [],
+  )
+
+  if (animations.length) {
+    await Promise.allSettled(animations.map((animation) => animation.finished))
+
+    if (isUnmounted || token !== settleToken) {
+      return
+    }
+  }
+
+  if (scrollTransition.value) {
     scrollTransition.value = false
     emits('finish')
-  }, props.duration)
+  }
 }
 
 async function startScrollAnimation(target: number, fromMasked = false) {
-  stopAnimation()
+  const token = stopAnimation()
 
   const targetText = formatNumber(target)
 
@@ -174,14 +189,14 @@ async function startScrollAnimation(target: number, fromMasked = false) {
     scrollText.value = maskDigitsAsZero(targetText)
     await nextTick()
 
-    if (isUnmounted) {
+    if (isUnmounted || token !== settleToken) {
       return
     }
   }
 
   scrollTransition.value = true
   scrollText.value = targetText
-  scheduleScrollFinish()
+  void settleScrollAnimation(token)
 }
 
 function startAnimation(target: number) {
@@ -236,6 +251,7 @@ defineExpose({
 
 <template>
   <span
+    ref="rootRef"
     data-rolling-number
     class="pxd-rolling-number relative tabular-nums text-trim-both"
     role="status"

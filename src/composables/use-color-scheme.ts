@@ -31,10 +31,7 @@ export function useColorScheme(options: Options = {}) {
   const colorScheme = shallowRef<ColorPreference>('auto')
   const preferredDark = useMediaQuery(PRESET_MEDIA_QUERIES.COLOR_SCHEME_DARK)
 
-  const styleHandles: {
-    removeStyleTimer: ReturnType<typeof setTimeout> | null
-    disableTransitionStyleEl: HTMLStyleElement | null
-  } = { removeStyleTimer: null, disableTransitionStyleEl: null }
+  let disableTransitionStyleEl: HTMLStyleElement | null = null
   const DISABLE_TRANSITION_CSS = `*,*::before,*::after{transition:none!important}`
 
   const isDark = computed(() => {
@@ -55,49 +52,33 @@ export function useColorScheme(options: Options = {}) {
   }
 
   function createDisableTransitionStyle() {
-    if (styleHandles.removeStyleTimer) {
-      clearTimeout(styleHandles.removeStyleTimer)
-      styleHandles.removeStyleTimer = null
-    }
-
-    if (!styleHandles.disableTransitionStyleEl) {
+    if (!disableTransitionStyleEl) {
       const styleEl = document.createElement('style')
       styleEl.appendChild(document.createTextNode(DISABLE_TRANSITION_CSS))
-      styleHandles.disableTransitionStyleEl = styleEl
+      disableTransitionStyleEl = styleEl
     }
 
-    if (styleHandles.disableTransitionStyleEl.parentElement !== document.head) {
-      document.head.appendChild(styleHandles.disableTransitionStyleEl)
+    if (disableTransitionStyleEl.parentElement !== document.head) {
+      document.head.appendChild(disableTransitionStyleEl)
     }
   }
 
   function removeDisableTransitionStyle() {
-    if (styleHandles.removeStyleTimer) {
-      clearTimeout(styleHandles.removeStyleTimer)
+    // Read a computed style while transitions are disabled so the theme swap commits in one
+    // recalc; removing the style afterwards cannot animate a change that already landed.
+    getComputedStyle(document.documentElement).color
+
+    if (disableTransitionStyleEl?.parentElement === document.head) {
+      document.head.removeChild(disableTransitionStyleEl)
     }
-
-    styleHandles.removeStyleTimer = setTimeout(() => {
-      const styleEl = styleHandles.disableTransitionStyleEl
-
-      if (styleEl && styleEl.parentElement === document.head) {
-        document.head.removeChild(styleEl)
-      }
-      styleHandles.removeStyleTimer = null
-    }, 0)
   }
 
   function cleanupStyleElements() {
-    if (styleHandles.removeStyleTimer) {
-      clearTimeout(styleHandles.removeStyleTimer)
-      styleHandles.removeStyleTimer = null
+    if (disableTransitionStyleEl?.parentElement === document.head) {
+      document.head.removeChild(disableTransitionStyleEl)
     }
 
-    const styleEl = styleHandles.disableTransitionStyleEl
-
-    if (styleEl && styleEl.parentElement === document.head) {
-      document.head.removeChild(styleEl)
-    }
-    styleHandles.disableTransitionStyleEl = null
+    disableTransitionStyleEl = null
   }
 
   function toggleDarkMode(mode?: ColorPreference) {

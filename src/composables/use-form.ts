@@ -8,7 +8,7 @@ import type {
   UseFormOptions,
   UseFormReturn,
 } from '../types/shared/form'
-import { computed, nextTick, onScopeDispose, ref, shallowRef, toRaw, toValue, watch } from 'vue'
+import { computed, onScopeDispose, ref, shallowRef, toRaw, toValue, watch } from 'vue'
 import { formatPath, getPath, matchesPath, setPath } from '../utils/_internal/form-path.js'
 
 const DEFAULT_VALIDATE_ON: FormValidateOn[] = ['blur', 'change']
@@ -69,7 +69,6 @@ export function useForm<M extends Record<string, any>, Output = M>(
   let pending = 0
   let timer: ReturnType<typeof setTimeout> | undefined
   let isResetting = false
-  let isSettingInitial = false
   let submitPromise: Promise<{ valid: boolean; data?: Output; errors: FormIssue[] }> | undefined
 
   const fieldErrors = computed(() => {
@@ -352,43 +351,39 @@ export function useForm<M extends Record<string, any>, Output = M>(
     outputRun = 0
     output.value = undefined
     hasOutput.value = false
+    clearTimer()
     isResetting = true
 
     const model = toValue(options.model)
 
-    if (name == null) {
-      const snapshot = clone(initial)
+    try {
+      if (name == null) {
+        const snapshot = clone(initial)
 
-      for (const key of Object.keys(model)) {
-        delete model[key]
+        for (const key of Object.keys(model)) {
+          delete model[key]
+        }
+
+        Object.assign(model, snapshot)
+        touched.value = []
+        errors.value = []
+        isSubmitted.value = false
+        isDirty.value = false
+      } else {
+        const key = formatPath(name)
+
+        setPath(model, name, clone(getPath(initial, name)))
+        touched.value = touched.value.filter((entry) => !matchesPath(entry, key))
+        errors.value = errors.value.filter((error) => !matchesPath(error.name, key))
       }
-
-      Object.assign(model, snapshot)
-      touched.value = []
-      errors.value = []
-      isSubmitted.value = false
-      isDirty.value = false
-    } else {
-      const key = formatPath(name)
-
-      setPath(model, name, clone(getPath(initial, name)))
-      touched.value = touched.value.filter((entry) => !matchesPath(entry, key))
-      errors.value = errors.value.filter((error) => !matchesPath(error.name, key))
-    }
-
-    void nextTick(() => {
+    } finally {
       isResetting = false
-    })
+    }
   }
 
   function setInitialValues(values?: Partial<M> | M): void {
-    isSettingInitial = true
     initial = clone(values ?? toValue(options.model))
     isDirty.value = false
-
-    void nextTick(() => {
-      isSettingInitial = false
-    })
   }
 
   function setErrors(next: FormIssue[]): void {
@@ -423,13 +418,13 @@ export function useForm<M extends Record<string, any>, Output = M>(
         return
       }
 
-      isDirty.value = !isSettingInitial
+      isDirty.value = true
 
       if (validateOn.includes('change')) {
         schedule()
       }
     },
-    { deep: true },
+    { deep: true, flush: 'sync' },
   )
 
   watch(

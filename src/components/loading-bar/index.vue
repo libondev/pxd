@@ -1,7 +1,7 @@
 <script lang="ts" setup>
 import type { LoadingBarEventParams } from '../../composables/use-loading-bar'
 import type { LoadingBarProps } from './types'
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { useLoadingBarProgress } from '../../composables/_internal/use-loading-bar-progress.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { UPDATE_LOADING_BAR_EVENT_NAME } from '../../composables/use-loading-bar.js'
@@ -22,11 +22,12 @@ const props = withDefaults(defineProps<LoadingBarProps>(), {
   trickleInterval: 300,
 })
 
+const renderKey = shallowRef(0)
+
 const {
   status,
   hidden: hiddenBar,
   progress: progressValue,
-  enableTransition,
   start,
   finish,
   error,
@@ -34,8 +35,8 @@ const {
 } = useLoadingBarProgress({
   minimum: () => props.minimum,
   trickle: () => props.trickle,
-  trickleInterval: () => props.trickleInterval,
   hideDelay: () => props.hideDelay,
+  trickleInterval: () => props.trickleInterval,
 })
 
 const { attrs, classes } = useTailwindVariant(
@@ -54,7 +55,7 @@ const { attrs, classes } = useTailwindVariant(
 )
 const { classes: innerClasses } = useTailwindVariant(
   {
-    base: 'pxd-loading-bar--inner h-0.5 data-[hidden=true]:h-0 origin-left data-[transition=false]:transition-none! data-[transition=true]:will-change-transform motion-safe:transition-appearance',
+    base: 'pxd-loading-bar--inner h-0.5 data-[hidden=true]:h-0 origin-left will-change-transform motion-safe:transition-appearance',
     variants: {
       status: {
         running: 'bg-gray-500',
@@ -90,6 +91,12 @@ function onUpdateLoadingBar({ detail }: CustomEvent<LoadingBarEventParams>) {
   }
 }
 
+watch(status, (value, previous) => {
+  if (value === 'running' && previous !== 'running') {
+    renderKey.value++
+  }
+})
+
 onMounted(() => {
   cachedOn(window, UPDATE_LOADING_BAR_EVENT_NAME, onUpdateLoadingBar)
 })
@@ -103,8 +110,8 @@ onBeforeUnmount(() => {
   <PClientTeleport :to="to">
     <div data-loading-bar aria-hidden="true" :class="classes" v-bind="attrs">
       <div
+        :key="renderKey"
         :data-hidden="hiddenBar"
-        :data-transition="enableTransition"
         :class="innerClasses"
         :style="{ transform: `scaleX(${progressValue})` }"
       />

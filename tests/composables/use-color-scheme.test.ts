@@ -74,18 +74,14 @@ describe('use-color-scheme memory leak prevention', () => {
     // Count style elements before
     const styleCountBefore = document.querySelectorAll('style').length
 
-    // Trigger theme toggle to create style element
+    // Trigger theme toggle
     await wrapper.find('button').trigger('click')
 
-    // Verify style element was added
-    const styleCountAfterToggle = document.querySelectorAll('style').length
-    expect(styleCountAfterToggle).toBeGreaterThan(styleCountBefore)
+    // The transition guard is applied and removed within a single toggle
+    expect(document.querySelectorAll('style').length).toBe(styleCountBefore)
 
     // Unmount component
     wrapper.unmount()
-
-    // Wait for any async cleanup
-    await new Promise((resolve) => setTimeout(resolve, 10))
 
     // Verify style elements are cleaned up
     const styleCountAfterUnmount = document.querySelectorAll('style').length
@@ -176,7 +172,7 @@ describe('use-color-scheme memory leak prevention', () => {
     expect(finalStyleCount).toBeLessThanOrEqual(initialStyleCount)
   })
 
-  it('should handle cleanup when component is destroyed during timer execution', async () => {
+  it('should handle cleanup when component is destroyed after a toggle', async () => {
     const wrapper = mount(TestComponent, {
       props: { syncStatus: false },
     })

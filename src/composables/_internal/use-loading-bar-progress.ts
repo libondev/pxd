@@ -3,7 +3,6 @@ import { onScopeDispose, shallowRef, toValue } from 'vue'
 import { caf, raf } from '../../utils/event.js'
 import { clampValue } from '../../utils/format.js'
 
-const ENABLE_TRANSITION_DELAY = 0
 const DEFAULT_HIDE_DELAY = 500
 const DEFAULT_TRICKLE_INTERVAL = 200
 const DEFAULT_MINIMUM = 0.08
@@ -22,7 +21,6 @@ interface Results {
   status: Readonly<Ref<LoadingBarProgressStatus>>
   hidden: Readonly<Ref<boolean>>
   progress: Readonly<Ref<number>>
-  enableTransition: Readonly<Ref<boolean>>
   start: () => void
   finish: () => void
   error: () => void
@@ -34,12 +32,10 @@ export function useLoadingBarProgress(options: LoadingBarProgressOptions = {}): 
   const status = shallowRef<LoadingBarProgressStatus>('finish')
   const hidden = shallowRef(false)
   const progress = shallowRef(0)
-  const enableTransition = shallowRef(false)
 
   let prevTimestamp = 0
   let animationId = 0
   let hiddenTimer: ReturnType<typeof setTimeout> | undefined
-  let transitionTimer: ReturnType<typeof setTimeout> | undefined
 
   function isTrickling() {
     return toValue(options.trickle) ?? true
@@ -109,16 +105,11 @@ export function useLoadingBarProgress(options: LoadingBarProgressOptions = {}): 
       return
     }
 
-    enableTransition.value = false
     hidden.value = false
     status.value = 'running'
     progress.value = toValue(options.minimum) ?? DEFAULT_MINIMUM
 
     clearTimeout(hiddenTimer)
-    clearTimeout(transitionTimer)
-    transitionTimer = setTimeout(() => {
-      enableTransition.value = true
-    }, ENABLE_TRANSITION_DELAY)
 
     if (!isTrickling()) {
       return
@@ -155,10 +146,9 @@ export function useLoadingBarProgress(options: LoadingBarProgressOptions = {}): 
   function stop() {
     caf(animationId)
     clearTimeout(hiddenTimer)
-    clearTimeout(transitionTimer)
   }
 
   onScopeDispose(stop)
 
-  return { status, hidden, progress, enableTransition, start, finish, error, increase, stop }
+  return { status, hidden, progress, start, finish, error, increase, stop }
 }

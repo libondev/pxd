@@ -20,11 +20,13 @@ export function useMessageGroup({ messages, expand, onTimeout }: UseMessageGroup
   const groupExpand = shallowRef(toValue(expand))
 
   let leaveTimeoutId: ReturnType<typeof setTimeout> | undefined
+  let transitionTimeoutId: ReturnType<typeof setTimeout> | undefined
   let isTransitioning = false
   const pendingDisposers = new Set<() => void>()
 
   function dispose() {
     clearTimeout(leaveTimeoutId)
+    clearTimeout(transitionTimeoutId)
 
     for (const resolve of pendingDisposers) {
       resolve()
@@ -35,8 +37,10 @@ export function useMessageGroup({ messages, expand, onTimeout }: UseMessageGroup
 
   function lockTransition() {
     isTransitioning = true
+    clearTimeout(transitionTimeoutId)
 
-    setTimeout(() => {
+    transitionTimeoutId = setTimeout(() => {
+      transitionTimeoutId = undefined
       isTransitioning = false
     }, TRANSITION_LOCK_MS)
   }
