@@ -12,7 +12,7 @@ import {
   isViewportScroll,
   resolveScrollBehavior,
 } from '../../utils/dom.js'
-import { cachedOff, cachedOn, throttleByRaf } from '../../utils/event.js'
+import { cachedOff, cachedOn } from '../../utils/event.js'
 import PClientTeleport from '../_internal/client-teleport.vue'
 import PButton from '../button/index.vue'
 
@@ -41,23 +41,6 @@ const contentVersion = shallowRef(0)
 const wrapperRef = shallowRef<HTMLElement>()
 const isVisible = shallowRef(false)
 
-const update = throttleByRaf(() => {
-  const el = scrollContainerEl.value
-
-  if (!el) {
-    return
-  }
-
-  if (rangeDirty) {
-    rangeDirty = false
-    maxScrollTop = Math.max(0, el.scrollHeight - el.clientHeight)
-  }
-
-  const distance = props.scrollTarget === 'top' ? el.scrollTop : maxScrollTop - el.scrollTop
-
-  isVisible.value = distance >= props.visibleThreshold
-})
-
 const { attrs, classes } = useTailwindVariant(
   {
     base: 'pxd-back-top',
@@ -77,7 +60,6 @@ const { attrs, classes } = useTailwindVariant(
 )
 
 const motionReduce = useMotionReduced()
-
 // An expanding panel moves a content root's box, while the container box and the node tree stay
 // as they were
 useResizeObserver(getContentTargets, invalidateRange)
@@ -98,6 +80,22 @@ useMutationObserver(
   },
 )
 
+function update() {
+  const el = scrollContainerEl.value
+
+  if (!el) {
+    return
+  }
+
+  if (rangeDirty) {
+    rangeDirty = false
+    maxScrollTop = Math.max(0, el.scrollHeight - el.clientHeight)
+  }
+
+  const distance = props.scrollTarget === 'top' ? el.scrollTop : maxScrollTop - el.scrollTop
+
+  isVisible.value = distance >= props.visibleThreshold
+}
 function invalidateRange() {
   rangeDirty = true
   update()
@@ -120,8 +118,6 @@ function bindScrollHost() {
   if (host === scrollHost && el === scrollContainerEl.value) {
     return
   }
-
-  update.cancel()
 
   if (scrollHost) {
     cachedOff(scrollHost, 'scroll', update, { passive: true })
@@ -173,8 +169,6 @@ watch(() => props.scrollContainer, bindScrollHost, { flush: 'post' })
 onMounted(bindScrollHost)
 
 onBeforeUnmount(() => {
-  update.cancel()
-
   if (scrollHost) {
     cachedOff(scrollHost, 'scroll', update, { passive: true })
   }

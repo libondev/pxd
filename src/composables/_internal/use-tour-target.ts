@@ -2,7 +2,7 @@ import type { TourStep } from '../../components/tour/types'
 import type { MaybeRefOrGetter } from 'vue'
 import { computed, onBeforeUnmount, shallowRef, toValue } from 'vue'
 import { getElement, getStyle, resolveScrollBehavior } from '../../utils/dom.js'
-import { caf, cachedOff, cachedOn, raf, scheduleByRaf } from '../../utils/event.js'
+import { caf, cachedOff, cachedOn, raf } from '../../utils/event.js'
 import { isServer } from '../../utils/is.js'
 
 export interface TourRect {
@@ -44,8 +44,6 @@ export function useTourTarget(options: UseTourTargetOptions) {
   let resizeObserver: ResizeObserver | null = null
   let isListening = false
   let positionFrame = 0
-
-  const scheduleUpdate = scheduleByRaf(measure)
 
   const isCentered = computed(() => !hasTarget.value)
 
@@ -95,7 +93,7 @@ export function useTourTarget(options: UseTourTargetOptions) {
       return
     }
 
-    resizeObserver = new ResizeObserver(scheduleUpdate)
+    resizeObserver = new ResizeObserver(measure)
     resizeObserver.observe(el)
   }
 
@@ -139,8 +137,8 @@ export function useTourTarget(options: UseTourTargetOptions) {
       return
     }
 
-    cachedOn(window, 'resize', scheduleUpdate)
-    cachedOn(window, 'scroll', scheduleUpdate, { capture: true })
+    cachedOn(window, 'resize', measure)
+    cachedOn(window, 'scroll', measure, { capture: true })
     isListening = true
   }
 
@@ -149,15 +147,14 @@ export function useTourTarget(options: UseTourTargetOptions) {
       return
     }
 
-    cachedOff(window, 'resize', scheduleUpdate)
-    cachedOff(window, 'scroll', scheduleUpdate, { capture: true })
+    cachedOff(window, 'resize', measure)
+    cachedOff(window, 'scroll', measure, { capture: true })
     isListening = false
   }
 
   function detach() {
     stopListening()
     stopPositionTracking()
-    scheduleUpdate.cancel()
     observeTarget(null)
     targetEl = null
     targetRadius.value = ''
@@ -253,10 +250,6 @@ export function useTourTarget(options: UseTourTargetOptions) {
         block: 'center',
         behavior: resolveScrollBehavior('auto', motionReduced),
       })
-
-      // The smooth scroll settles after this frame; re-measure on the next one so
-      // the highlight lands on the final position instead of the pre-scroll one.
-      scheduleUpdate()
     } catch (error) {
       if (currentToken !== token) {
         return

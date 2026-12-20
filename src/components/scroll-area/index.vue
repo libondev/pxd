@@ -5,7 +5,7 @@ import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { useMutationObserver } from '../../composables/use-mutation-observer.js'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { getStyle } from '../../utils/dom.js'
-import { cachedOff, cachedOn, off, on, raf, throttleByRaf } from '../../utils/event.js'
+import { cachedOff, cachedOn, off, on, raf } from '../../utils/event.js'
 import PFader from '../fader/index.vue'
 
 interface DragState {
@@ -37,7 +37,6 @@ const reachedEnd: Record<ComponentDirection, boolean> = { horizontal: false, ver
 
 let drag: DragState | null = null
 let lastScrollPos: ScrollPos | null = null
-const throttledUpdate = throttleByRaf(updateScrollbarMetrics)
 
 const wrapperRef = shallowRef<HTMLElement>()
 const contentRef = shallowRef<HTMLElement>()
@@ -69,7 +68,7 @@ const horizontalThumbStyle = computed(() => ({
 
 useResizeObserver(
   () => (props.scrollbar ? [wrapperRef.value, contentRef.value, ...observedContent.value] : []),
-  throttledUpdate,
+  updateScrollbarMetrics,
 )
 
 useMutationObserver(
@@ -79,7 +78,7 @@ useMutationObserver(
       syncObservedContent()
     }
 
-    throttledUpdate()
+    updateScrollbarMetrics()
   },
   { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] },
 )
@@ -163,7 +162,7 @@ function onContainerScroll(ev: Event) {
   emits('scroll', ev)
 
   if (props.scrollbar && !drag) {
-    throttledUpdate()
+    updateScrollbarMetrics()
   }
 
   const el = contentRef.value
@@ -224,7 +223,6 @@ function onEndDrag(ev: MouseEvent) {
   drag = null
   cachedOff(document, 'mousemove', onDragMove)
   off(document, 'mouseup', onEndDrag)
-  throttledUpdate.cancel()
   raf(updateScrollbarMetrics)
 }
 
@@ -248,7 +246,6 @@ function syncObservedContent() {
 }
 
 function forceUpdate() {
-  throttledUpdate.cancel()
   syncObservedContent()
   updateScrollbarMetrics()
 }
@@ -259,8 +256,6 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
-  throttledUpdate.cancel()
-
   cachedOff(document, 'mousemove', onDragMove)
   off(document, 'mouseup', onEndDrag)
 })

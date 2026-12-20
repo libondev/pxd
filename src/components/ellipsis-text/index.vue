@@ -4,10 +4,9 @@ import type { RichInlineItem } from '@chenglou/pretext/rich-inline'
 import { prepareWithSegments, layoutWithLines } from '@chenglou/pretext'
 import { prepareRichInline, measureRichInlineStats } from '@chenglou/pretext/rich-inline'
 import { cn } from 'cn'
-import { shallowRef, computed, nextTick, watch, onBeforeUnmount } from 'vue'
+import { shallowRef, computed, nextTick, watch } from 'vue'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { getStyle } from '../../utils/dom.js'
-import { scheduleByRaf } from '../../utils/event.js'
 import { isServer } from '../../utils/is.js'
 
 defineOptions({
@@ -37,8 +36,30 @@ const maxRows = computed(() => {
   const rows = Number(props.rows ?? 1)
   return Number.isFinite(rows) && rows > 0 ? Math.floor(rows) : 1
 })
+const computedActionClass = computed(() => {
+  return cn(
+    'pxd-ellipsis-text--action cursor-pointer whitespace-nowrap text-blue-900',
+    isExpanded.value ? props.lessActionClass : props.moreActionClass,
+  )
+})
 
-const updateEllipsis = scheduleByRaf(async () => {
+const displayText = computed(() => {
+  if (isExpanded.value) {
+    return {
+      content: props.text,
+      action: props.lessText,
+    }
+  }
+
+  return {
+    content: ellipsisText.value,
+    action: props.moreText,
+  }
+})
+
+useResizeObserver(containerRef, updateEllipsis)
+
+async function updateEllipsis() {
   if (isServer()) {
     return
   }
@@ -136,31 +157,7 @@ const updateEllipsis = scheduleByRaf(async () => {
   const position = props.ellipsisPosition
 
   ellipsisText.value = bisect((keep) => buildCandidate(chars, keep, dots, position), chars.length)
-})
-
-const computedActionClass = computed(() => {
-  return cn(
-    'pxd-ellipsis-text--action cursor-pointer whitespace-nowrap text-blue-900',
-    isExpanded.value ? props.lessActionClass : props.moreActionClass,
-  )
-})
-
-const displayText = computed(() => {
-  if (isExpanded.value) {
-    return {
-      content: props.text,
-      action: props.lessText,
-    }
-  }
-
-  return {
-    content: ellipsisText.value,
-    action: props.moreText,
-  }
-})
-
-useResizeObserver(containerRef, updateEllipsis)
-
+}
 function toggleAction() {
   if (!props.action) {
     return
@@ -260,10 +257,6 @@ watch(
     flush: 'post',
   },
 )
-
-onBeforeUnmount(() => {
-  updateEllipsis.cancel()
-})
 
 defineExpose({
   isExpanded,

@@ -6,7 +6,7 @@ import {
   getScrollPosition,
   isViewportScroll,
 } from '../utils/dom.js'
-import { off, on, scheduleByRaf } from '../utils/event.js'
+import { off, on } from '../utils/event.js'
 import { isServer } from '../utils/is.js'
 import { useResizeObserver } from './use-resize-observer.js'
 
@@ -94,8 +94,6 @@ export function useScrollspy(
   }
 
   if (!isServer()) {
-    const scheduleUpdate = scheduleByRaf(update)
-
     let scrollListener: EventTarget | null = null
     let windowListener: Window | null = null
 
@@ -106,42 +104,41 @@ export function useScrollspy(
         return
       }
 
-      off(scrollListener, 'scroll', scheduleUpdate)
+      off(scrollListener, 'scroll', update)
 
       scrollListener = listener
 
-      on(scrollListener, 'scroll', scheduleUpdate, { passive: true })
+      on(scrollListener, 'scroll', update, { passive: true })
 
       // The root box tracks content, not the viewport, so the observer misses a window resize.
       const onWindow = listener === window ? window : null
 
       if (onWindow !== windowListener) {
-        off(windowListener, 'resize', scheduleUpdate)
+        off(windowListener, 'resize', update)
 
         windowListener = onWindow
 
-        on(windowListener, 'resize', scheduleUpdate, { passive: true })
+        on(windowListener, 'resize', update, { passive: true })
       }
 
-      scheduleUpdate()
+      update()
     }
 
     const stopListener = watch(() => toValue(scrollTarget), bindListeners, { flush: 'post' })
 
     const { stop: stopResizeObserver } = useResizeObserver(
       () => getScrollElement(toValue(scrollTarget)),
-      scheduleUpdate,
+      update,
     )
 
-    const stopOffset = watch(topOffset, scheduleUpdate)
-    const stopTargets = watch(() => targetItems.value, scheduleUpdate)
+    const stopOffset = watch(topOffset, update)
+    const stopTargets = watch(() => targetItems.value, update)
 
     onMounted(bindListeners)
 
     onScopeDispose(() => {
-      scheduleUpdate.cancel()
-      off(scrollListener, 'scroll', scheduleUpdate)
-      off(windowListener, 'resize', scheduleUpdate)
+      off(scrollListener, 'scroll', update)
+      off(windowListener, 'resize', update)
       stopListener()
       stopResizeObserver()
       stopTargets()

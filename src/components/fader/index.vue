@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useMutationObserver } from '../../composables/use-mutation-observer.js'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { getElement } from '../../utils/dom.js'
-import { cachedOff, cachedOn, throttleByRaf } from '../../utils/event.js'
+import { cachedOff, cachedOn } from '../../utils/event.js'
 import { getCssUnitValue } from '../../utils/format.js'
 
 defineOptions({
@@ -34,22 +34,6 @@ const computedStyle = computed(() => ({
 
 const formattedContainer = computed(() => getElement(props.scrollTarget))
 
-const updateFaders = throttleByRaf(() => {
-  const container = formattedContainer.value
-
-  if (!container || !container.isConnected) {
-    return
-  }
-
-  const { dimension, threshold } = props
-  const { scrollLeft, scrollWidth, clientWidth, scrollTop, clientHeight, scrollHeight } = container
-
-  showLeft.value = scrollLeft >= dimension
-  showRight.value = scrollLeft + clientWidth < scrollWidth - threshold
-  showTop.value = scrollTop >= dimension
-  showBottom.value = scrollTop + clientHeight < scrollHeight - threshold
-})
-
 useResizeObserver(() => {
   const container = formattedContainer.value
   return container ? [container, ...observedContent.value] : []
@@ -67,6 +51,21 @@ useMutationObserver(
   { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style'] },
 )
 
+function updateFaders() {
+  const container = formattedContainer.value
+
+  if (!container || !container.isConnected) {
+    return
+  }
+
+  const { dimension, threshold } = props
+  const { scrollLeft, scrollWidth, clientWidth, scrollTop, clientHeight, scrollHeight } = container
+
+  showLeft.value = scrollLeft >= dimension
+  showRight.value = scrollLeft + clientWidth < scrollWidth - threshold
+  showTop.value = scrollTop >= dimension
+  showBottom.value = scrollTop + clientHeight < scrollHeight - threshold
+}
 function syncObservedContent() {
   const container = formattedContainer.value
   const next = container ? (Array.from(container.children) as HTMLElement[]) : []
@@ -97,7 +96,6 @@ watch(
 )
 
 onBeforeUnmount(() => {
-  updateFaders.cancel()
   cachedOff(formattedContainer.value, 'scroll', updateFaders)
 })
 </script>

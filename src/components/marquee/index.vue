@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { BASIC_MIN_HEIGHTS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
-import { caf, raf, throttleByRaf } from '../../utils/event.js'
+import { caf, raf } from '../../utils/event.js'
 import { isServer } from '../../utils/is.js'
 
 defineOptions({
@@ -31,10 +31,6 @@ let contentWidth = 0
 let appliedSpeed = 0
 let appliedDelay = 0
 let restartRafId = 0
-const scheduleSync = throttleByRaf(() => {
-  syncScroll(false)
-})
-
 const wrapRef = shallowRef<HTMLElement>()
 const contentRef = shallowRef<HTMLElement>()
 
@@ -66,7 +62,7 @@ const contentClass = computed(() => {
 const configProvider = useConfigProvider()
 const minHeightClass = computed(() => BASIC_MIN_HEIGHTS[configProvider.size])
 
-useResizeObserver(wrapRef, scheduleSync)
+useResizeObserver(wrapRef, () => syncScroll())
 
 function toDelay(value: number | undefined) {
   const n = Number(value)
@@ -177,7 +173,6 @@ function reset() {
     return
   }
 
-  scheduleSync.cancel()
   clearRestart()
   syncScroll(true)
 }
@@ -203,7 +198,6 @@ watch(() => [props.scrollable, props.wrap, props.text, delayMs.value, speed.valu
 
 onMounted(reset)
 onBeforeUnmount(() => {
-  scheduleSync.cancel()
   clearRestart()
 })
 

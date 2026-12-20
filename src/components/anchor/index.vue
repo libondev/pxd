@@ -7,7 +7,7 @@ import { useMotionReduced } from '../../composables/use-motion-reduce.js'
 import { useMutationObserver } from '../../composables/use-mutation-observer.js'
 import { useScrollspy } from '../../composables/use-scrollspy.js'
 import { getScrollElement, isViewportScroll, resolveScrollBehavior } from '../../utils/dom.js'
-import { caf, raf, scheduleByRaf } from '../../utils/event.js'
+import { caf, raf } from '../../utils/event.js'
 import { isServer } from '../../utils/is.js'
 
 interface AnchorEntry {
@@ -38,7 +38,6 @@ const BOTTOM_TOLERANCE = 2
 const ITEM_ACTIVE_CLASS = 'pxd-anchor--item_active bg-gray-alpha-200 text-primary'
 const ITEM_IDLE_CLASS = 'text-foreground-secondary hover:bg-gray-alpha-100 hover:text-gray-900'
 let revealFrame = 0
-const scheduleRead = scheduleByRaf(readOutline)
 
 const listEl = shallowRef<HTMLElement | null>(null)
 
@@ -270,7 +269,7 @@ function keepActiveVisible(): void {
 }
 
 if (!isServer()) {
-  useMutationObserver(outlineRoot, scheduleRead, {
+  useMutationObserver(outlineRoot, readOutline, {
     childList: true,
     subtree: true,
     characterData: true,
@@ -278,7 +277,7 @@ if (!isServer()) {
     attributeFilter: ['id'],
   })
 
-  watch(() => [props.selector, props.scrollTarget, props.data], scheduleRead, {
+  watch(() => [props.selector, props.scrollTarget, props.data], readOutline, {
     immediate: true,
     flush: 'post',
   })
@@ -294,8 +293,6 @@ if (!isServer()) {
   )
 
   onBeforeUnmount(() => {
-    scheduleRead.cancel()
-
     if (revealFrame) {
       caf(revealFrame)
       revealFrame = 0

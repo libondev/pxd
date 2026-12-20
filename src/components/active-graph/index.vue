@@ -12,7 +12,6 @@ import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { useDelayChange } from '../../composables/use-delay-change.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getAllDatesBetween } from '../../utils/date.js'
-import { scheduleByRaf } from '../../utils/event.js'
 import { getCssUnitValue } from '../../utils/format.js'
 import { getColorByThreshold } from '../../utils/helper.js'
 import { isUndefined } from '../../utils/is.js'
@@ -44,7 +43,6 @@ let colorsCache: Record<string, string> | undefined
 let dateCountData: readonly Record<string, any>[] | undefined
 let dateCountNames: { date: string; count: string } | undefined
 let dateCountMapCache: Record<string, number> | undefined
-const scheduleRefreshTableBodyList = scheduleByRaf(refreshTableBodyList)
 
 const itemRadiusStyle = computed(() => {
   return {
@@ -363,7 +361,7 @@ const tooltipInfo = shallowRef<ActiveGraphTooltipInfo>({} as ActiveGraphTooltipI
 
 const { value: showTooltip, setValue: setShowTooltip } = useDelayChange(false, { delay: 500 })
 
-const scheduleTooltipUpdate = scheduleByRaf(() => {
+const updateTooltip = () => {
   const { target, date } = pendingTooltip
 
   if (!target || !date) {
@@ -392,7 +390,7 @@ const scheduleTooltipUpdate = scheduleByRaf(() => {
     left: rect.left - tbodyRect.left + CELL_GAP,
     top,
   }
-})
+}
 
 function onCellClick(event: MouseEvent) {
   const target = event.target as HTMLElement
@@ -409,7 +407,6 @@ function onCellClick(event: MouseEvent) {
 function onPointerLeave() {
   pendingTooltip.target = null
   pendingTooltip.date = ''
-  scheduleTooltipUpdate.cancel()
   setShowTooltip(false, true)
   tooltipInfo.value = {} as ActiveGraphTooltipInfo
   tbodyRect = null
@@ -437,7 +434,7 @@ function onPointerOver(ev: MouseEvent) {
 
   pendingTooltip.target = targetEl
   pendingTooltip.date = date
-  scheduleTooltipUpdate()
+  updateTooltip()
 }
 
 watch(
@@ -449,12 +446,11 @@ watch(
     configProvider.locale.date.day,
     configProvider.locale.date.month,
   ],
-  scheduleRefreshTableBodyList,
+  refreshTableBodyList,
   { flush: 'post' },
 )
 
 onBeforeUnmount(() => {
-  scheduleRefreshTableBodyList.cancel()
   onPointerLeave()
 })
 </script>

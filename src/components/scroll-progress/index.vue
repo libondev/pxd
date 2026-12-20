@@ -11,7 +11,7 @@ import {
   getScrollListener,
   getScrollPosition,
 } from '../../utils/dom.js'
-import { off, on, scheduleByRaf } from '../../utils/event.js'
+import { off, on } from '../../utils/event.js'
 
 defineOptions({
   name: 'PScrollProgress',
@@ -24,7 +24,6 @@ const props = withDefaults(defineProps<ScrollProgressProps>(), {
 
 const emits = defineEmits<ScrollProgressEmits>()
 
-const scheduleUpdate = scheduleByRaf(update)
 let currentListener: EventTarget | null = null
 
 const scrollTop = shallowRef(0)
@@ -41,7 +40,7 @@ const percentage = computed(() => {
 const scrollElement = shallowRef<HTMLElement | null>(null)
 
 const notify = useAgentChange(emits)
-useResizeObserver(() => scrollElement.value, scheduleUpdate)
+useResizeObserver(() => scrollElement.value, update)
 
 useAgentNode({
   name: 'scroll-progress',
@@ -68,14 +67,14 @@ function bindListener() {
   scrollElement.value = getScrollElement(el)
 
   if (listener !== currentListener) {
-    off(currentListener, 'scroll', scheduleUpdate)
+    off(currentListener, 'scroll', update)
 
     currentListener = listener
 
-    on(listener, 'scroll', scheduleUpdate, { passive: true })
+    on(listener, 'scroll', update, { passive: true })
   }
 
-  scheduleUpdate()
+  update()
 }
 
 const stopListener = watch(() => props.scrollTarget, bindListener, { flush: 'post' })
@@ -90,8 +89,7 @@ watch(
 onMounted(bindListener)
 
 onBeforeUnmount(() => {
-  scheduleUpdate.cancel()
-  off(currentListener, 'scroll', scheduleUpdate)
+  off(currentListener, 'scroll', update)
   stopListener()
 })
 </script>
