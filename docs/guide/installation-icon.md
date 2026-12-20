@@ -37,10 +37,10 @@ In dev, Vite treats every `@tabler/icons-vue/icons/*` path as a separate depende
 ```js
 // vite.config.ts
 import { defineConfig } from 'vite'
-import tablerIcons from 'pxd/tabler-icons'
+import pxdDev from 'pxd/dev'
 
 export default defineConfig({
-  plugins: [tablerIcons()],
+  plugins: [pxdDev()],
 })
 ```
 

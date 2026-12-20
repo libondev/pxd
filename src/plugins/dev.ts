@@ -17,17 +17,19 @@ function readEsm(file: string) {
 }
 
 // Structural so the emitted declaration never imports vite's Plugin from this package's own Vite copy.
-type TablerIconsPlugin = {
+type PxdDevPlugin = {
   name: string
   enforce: 'pre'
+  config: () => { optimizeDeps: { exclude: string[] } }
   resolveId: (id: string) => string | undefined
   load: (id: string) => string | undefined
 }
 
-export default function tablerIcons(): TablerIconsPlugin {
+export default function pxdDev(): PxdDevPlugin {
   return {
-    name: 'pxd:tabler-icons',
+    name: 'pxd:dev',
     enforce: 'pre',
+    config: () => ({ optimizeDeps: { exclude: ['microlighter'] } }),
     resolveId(id) {
       if (id.startsWith(ICON_IMPORT_PREFIX)) {
         return `${VIRTUAL_PREFIX}${id.slice(ICON_IMPORT_PREFIX.length)}`

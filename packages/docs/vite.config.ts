@@ -16,8 +16,8 @@ import router from 'unplugin-vue-router/vite'
 import layouts from 'vite-plugin-vue-meta-layouts'
 import { defineConfig } from 'vite-plus'
 import markdown from 'vite-vue-md'
+import pxdDev from '../../src/plugins/dev'
 import pxdResolver from '../../src/plugins/resolver'
-import tablerIcons from '../../src/plugins/tabler-icons'
 import { siteUrl } from './scripts/site-url.js'
 import { fileCreateWatcher } from './scripts/vite-plugin-file-create-watcher.js'
 import pageMeta from './scripts/vite-plugin-page-meta.js'
@@ -92,7 +92,7 @@ export default defineConfig(({ mode }) => {
     },
 
     plugins: [
-      tablerIcons(),
+      pxdDev(),
       layouts({
         target: './src/layouts',
         defaultLayout: 'default',

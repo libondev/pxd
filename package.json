@@ -49,13 +49,13 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./dev": {
+      "types": "./dist/plugins/dev.d.ts",
+      "default": "./dist/plugins/dev.js"
+    },
     "./resolver": {
       "types": "./dist/plugins/resolver.d.ts",
       "default": "./dist/plugins/resolver.js"
-    },
-    "./tabler-icons": {
-      "types": "./dist/plugins/tabler-icons.d.ts",
-      "default": "./dist/plugins/tabler-icons.js"
     },
     "./agent": {
       "types": "./dist/agent/index.d.ts",
