@@ -383,6 +383,10 @@
     "title": "Slider",
     "description": "Input to select a value from a given range."
   },
+  "/components/sources": {
+    "title": "Sources",
+    "description": "Show the pages an AI reply drew on as one collapsible line that opens into a link for each source."
+  },
   "/components/spinner-dots": {
     "title": "Spinner Dots",
     "description": "Braille-style spinner that cycles through dot-matrix characters to indicate a running process."

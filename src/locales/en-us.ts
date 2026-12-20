@@ -81,6 +81,10 @@ const enUS = {
     input: 'Input',
     output: 'Output',
   },
+  sources: {
+    used: { one: 'Used {count} source', other: 'Used {count} sources' },
+    newTab: '(opens in a new tab)',
+  },
   approval: {
     title: 'Run this command?',
     approve: 'Run',

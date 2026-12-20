@@ -96,6 +96,10 @@ const zhCN = {
     input: '输入',
     output: '输出',
   },
+  sources: {
+    used: { one: '引用了 {count} 个来源', other: '引用了 {count} 个来源' },
+    newTab: '（在新标签页打开）',
+  },
   approval: {
     title: '执行这条命令?',
     approve: '运行',

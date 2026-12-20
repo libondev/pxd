@@ -480,6 +480,11 @@
     "category": "Form"
   },
   {
+    "camelized": "Sources",
+    "name": "sources",
+    "category": "AI"
+  },
+  {
     "camelized": "Spinner Dots",
     "name": "spinner-dots",
     "category": "Feedback"

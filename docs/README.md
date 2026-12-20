@@ -24,6 +24,7 @@ These pages ship with the `pxd` package and match the installed version. Read th
 - [Questionnaire](components/questionnaire.md)
 - [Reactions](components/reactions.md)
 - [Reasoning](components/reasoning.md)
+- [Sources](components/sources.md)
 - [Stick To Bottom](components/stick-to-bottom.md)
 - [Suggestion](components/suggestion.md)
 - [Todo List](components/todo-list.md)

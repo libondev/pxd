@@ -113,6 +113,7 @@ declare module 'vue' {
     PShimmerText: (typeof import('pxd/components/shimmer-text'))['default']
     PSkeleton: (typeof import('pxd/components/skeleton'))['default']
     PSlider: (typeof import('pxd/components/slider'))['default']
+    PSources: (typeof import('pxd/components/sources'))['default']
     PSpinner: (typeof import('pxd/components/spinner'))['default']
     PSpinnerDots: (typeof import('pxd/components/spinner-dots'))['default']
     PSplitButton: (typeof import('pxd/components/split-button'))['default']
