@@ -31,7 +31,7 @@ const SUMMARY_VARIANTS: Record<DisclosureVariant, string> = {
 
 const CONTENT_VARIANTS: Record<DisclosureVariant, string> = {
   default: 'p-3 border-t',
-  simple: 'ms-1.5 mbs-1.5 ps-3 py-1 border-l',
+  simple: 'ms-1.5 mbs-1.5 ps-4 py-0.5 border-l',
   plain: '',
 }
 
