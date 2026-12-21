@@ -9,7 +9,6 @@ import type {
   QuestionnaireStatus,
   QuestionnaireQuestion,
 } from './types'
-import IconArrowElbowRight from '@tabler/icons-vue/icons/IconArrowElbowRight'
 import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import IconHelpCircle from '@tabler/icons-vue/icons/IconHelpCircle'
 import { computed, shallowReactive, shallowRef, watch } from 'vue'
@@ -103,16 +102,12 @@ const showSubmitButton = computed(() => {
 const questionKeys = computed(() => props.data.map((question) => question.header).join('\u0000'))
 
 const computedSize = computed(() => props.size || configProvider.size)
-const summaryClass = computed(() => [
-  'pxd-questionnaire--title ps-3 p-2 w-full rounded-lg focus-visible:-outline-offset-2',
-  computedSize.value === 'lg' ? 'text-base' : 'text-sm',
-])
 
 const configProvider = useConfigProvider()
 
 const { attrs, classes } = useTailwindVariant(
   {
-    base: 'pxd-questionnaire w-full max-w-full overflow-hidden rounded-lg border bg-background-100',
+    base: 'pxd-questionnaire w-full max-w-full overflow-hidden rounded-lg bg-background-100',
     variants: {
       size: {
         sm: 'text-sm',
@@ -413,12 +408,6 @@ function getFinalAnswers() {
   }, {} as QuestionnaireAnswers)
 }
 
-function getToggleLabel(open: boolean) {
-  return open
-    ? configProvider.locale.questionnaire.collapse
-    : configProvider.locale.questionnaire.expand
-}
-
 function skipAllQuestions() {
   Object.assign(totalAnswers, createSkippedAnswers(totalAnswers))
   currentState.value = 'skipped'
@@ -461,47 +450,19 @@ watch(
     <template v-if="currentState === 'choosing' && currentQuestion && currentAnswer">
       <PDisclosure
         class="pxd-questionnaire--details"
-        variant="plain"
         :expand="expand"
-        :summary-class="summaryClass"
+        content-class="p-0"
+        summary-class="pxd-questionnaire--trigger"
       >
         <template #header>
-          <IconHelpCircle aria-hidden="true" class="font-medium -mbs-0.5 size-em shrink-0" />
+          <IconHelpCircle aria-hidden="true" class="size-em shrink-0" />
 
           <span
-            class="pxd-questionnaire--question min-w-0 font-medium flex-1"
+            class="pxd-questionnaire--question min-w-0 flex-1"
             :title="currentQuestion.question"
           >
             {{ currentQuestion.question }}
           </span>
-
-          <PButton
-            icon-only
-            size="xxs"
-            variant="ghost"
-            :title="configProvider.locale.questionnaire.skipAll"
-            :aria-label="configProvider.locale.questionnaire.skipAll"
-            @click.prevent.stop="skipAllQuestions"
-          >
-            <IconArrowElbowRight class="size-em" aria-hidden="true" />
-          </PButton>
-        </template>
-
-        <template #toggle="{ isOpen }">
-          <PButton
-            icon-only
-            size="xxs"
-            variant="ghost"
-            :title="getToggleLabel(isOpen)"
-            :aria-label="getToggleLabel(isOpen)"
-            :aria-expanded="isOpen"
-          >
-            <IconChevronRight
-              aria-hidden="true"
-              class="size-3.5 motion-safe:transition-transform"
-              :class="{ 'rotate-90': isOpen }"
-            />
-          </PButton>
         </template>
 
         <template #default="{ contentClass }">
@@ -579,6 +540,13 @@ watch(
                 <PButton
                   size="sm"
                   variant="ghost"
+                  :text="configProvider.locale.questionnaire.skipAll"
+                  @click="skipAllQuestions"
+                />
+
+                <PButton
+                  size="sm"
+                  variant="ghost"
                   :text="configProvider.locale.interaction.skip"
                   @click="skipCurrentQuestion"
                 />
@@ -599,7 +567,7 @@ watch(
 
     <template v-else-if="currentState === 'submitted'">
       <ul
-        class="m-0! pxd-questionnaire--answers gap-2 flex list-none flex-col"
+        class="m-0! pxd-questionnaire--answers gap-2 flex list-none flex-col rounded-inherit border"
         :class="SIZE_CLASSES[computedSize].answers"
       >
         <li v-for="(question, index) of data" :key="index" class="pxd-questionnaire--item m-0!">
@@ -616,7 +584,7 @@ watch(
 
     <template v-else-if="currentState === 'skipped'">
       <p
-        class="pxd-questionnaire--skipped flex cursor-default items-center text-foreground-secondary italic"
+        class="pxd-questionnaire--skipped flex cursor-default items-center rounded-inherit border text-foreground-secondary italic"
         :class="SIZE_CLASSES[computedSize].skipped"
       >
         Skipped questions
