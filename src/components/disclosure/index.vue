@@ -14,16 +14,16 @@ defineOptions({
 })
 
 const props = withDefaults(defineProps<DisclosureProps>(), {
-  variant: 'default',
   expand: true,
   unmount: false,
+  variant: 'default',
 })
 
 const SUMMARY_BASE =
   'group relative gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none focus-visible:z-1'
 
 const SUMMARY_VARIANTS: Record<DisclosureVariant, string> = {
-  default: 'font-medium ps-3 p-2.5 rounded-lg text-foreground focus-visible:-outline-offset-2',
+  default: 'font-medium px-2.5 py-2 rounded-lg text-foreground focus-visible:-outline-offset-2',
   simple:
     'w-max rounded-sm text-foreground-secondary hover:text-foreground motion-safe:transition-colors',
   plain: '',
