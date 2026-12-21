@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: rolldown-inline-chunks
 description: Use when tuning Rolldown/Vite inlineChunks or diagnosing Vite+ build resolution and code-split load trade-offs in a pnpm workspace.
 ---
