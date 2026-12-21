@@ -121,7 +121,7 @@ useAgentNode({
           data-modal
           v-if="isVisible"
           ref="panelRef"
-          class="pxd-modal group/modal left-0 translate-z-0 sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:[--o:0] sm:[--t:scale(0.98)] sm:w-(--modal-width) max-sm:bottom-0 pointer-events-auto fixed isolate flex w-full max-w-full flex-col overflow-clip rounded-t-lg bg-background-100 shadow-border-modal default-transition-duration default-transition-timing-function outline-none data-[dragging]:overflow-visible data-[swipe-settling]:overflow-visible motion-safe:transition-[opacity,transform,scale,background-color,box-shadow,border-color,color] dark:bg-background-200"
+          class="pxd-modal group/modal left-0 translate-z-0 sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:[--t:scale(0.98)] sm:w-(--modal-width) max-sm:bottom-0 pointer-events-auto fixed isolate flex w-full max-w-full flex-col overflow-clip rounded-t-lg bg-background-100 shadow-border-modal default-transition-duration default-transition-timing-function outline-none [--o:0] data-[dragging]:overflow-visible data-[swipe-settling]:overflow-visible motion-safe:transition-[opacity,transform,scale,background-color,box-shadow,border-color,color] dark:bg-background-200"
           :class="wrapperClass"
           :aria-labelledby="heading || $slots.heading ? titleId : undefined"
           :aria-describedby="subtitle || $slots.subtitle ? subtitleId : undefined"
@@ -238,7 +238,8 @@ useAgentNode({
 }
 
 .pxd-transition--modal-enter-from,
-.pxd-transition--modal-leave-to {
+.pxd-transition--modal-leave-to,
+.pxd-dialog[data-closing] > .pxd-modal {
   opacity: var(--o, 1);
   transform: var(--t, translate3d(0, 100%, 0));
 }

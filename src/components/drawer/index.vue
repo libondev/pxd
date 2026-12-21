@@ -232,6 +232,29 @@ useAgentNode({
   }
 }
 
+.pxd-dialog[data-closing] > .pxd-drawer {
+  transition-property: transform, opacity;
+  transition-duration: var(--duration);
+  transition-timing-function: var(--default-transition-timing-function);
+  opacity: 0;
+}
+
+.pxd-dialog[data-closing] > .pxd-drawer[data-side='left'] {
+  transform: translateX(-100%);
+}
+
+.pxd-dialog[data-closing] > .pxd-drawer[data-side='right'] {
+  transform: translateX(100%);
+}
+
+.pxd-dialog[data-closing] > .pxd-drawer[data-side='top'] {
+  transform: translateY(-100%);
+}
+
+.pxd-dialog[data-closing] > .pxd-drawer[data-side='bottom'] {
+  transform: translateY(100%);
+}
+
 .pxd-drawer[data-side='left'],
 .pxd-drawer[data-side='right'] {
   width: var(--drawer-dimension, 30svw);
@@ -269,28 +292,32 @@ useAgentNode({
 .pxd-transition--drawer-top-leave-active,
 .pxd-transition--drawer-bottom-enter-active,
 .pxd-transition--drawer-bottom-leave-active {
-  transition-property: transform;
+  transition-property: transform, opacity;
   transition-duration: var(--duration);
   transition-timing-function: var(--default-transition-timing-function);
 }
 
 .pxd-transition--drawer-right-leave-to,
 .pxd-transition--drawer-right-enter-from {
+  opacity: 0;
   transform: translateX(100%);
 }
 
 .pxd-transition--drawer-left-leave-to,
 .pxd-transition--drawer-left-enter-from {
+  opacity: 0;
   transform: translateX(-100%);
 }
 
 .pxd-transition--drawer-top-leave-to,
 .pxd-transition--drawer-top-enter-from {
+  opacity: 0;
   transform: translateY(-100%);
 }
 
 .pxd-transition--drawer-bottom-leave-to,
 .pxd-transition--drawer-bottom-enter-from {
+  opacity: 0;
   transform: translateY(100%);
 }
 </style>
