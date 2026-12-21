@@ -10,7 +10,6 @@ import type {
   TodoListStatus,
 } from './types'
 import IconCheck from '@tabler/icons-vue/icons/IconCheck'
-import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import IconList from '@tabler/icons-vue/icons/IconList'
 import IconLoader from '@tabler/icons-vue/icons/IconLoader'
 import IconMinus from '@tabler/icons-vue/icons/IconMinus'
@@ -115,7 +114,7 @@ const configProvider = useConfigProvider()
 
 const computedSize = computed(() => props.size || configProvider.size)
 const emptyText = computed(() => props.emptyText ?? configProvider.locale.results.noData)
-const sizeClass = computed(() => (computedSize.value === 'lg' ? 'text-base' : 'text-sm'))
+
 useAgentNode({
   name: 'todo-list',
   state: () => ({ ...stats.value }),
@@ -237,15 +236,6 @@ function clear() {
   emits('update:model-value', items)
 }
 
-function onClearClick() {
-  clear()
-}
-
-function getToggleLabel(open: boolean) {
-  return open
-    ? configProvider.locale.interaction.collapse
-    : configProvider.locale.interaction.expand
-}
 function isSameItem(a: TodoListItem | undefined, b: TodoListItem | undefined): boolean {
   return (
     a?.id === b?.id &&
@@ -300,10 +290,9 @@ defineExpose({
   <PDisclosure
     data-todo-list
     class="pxd-todo-list group/todo"
-    :class="sizeClass"
     :variant="variant"
     :expand="expand"
-    :summary-class="['pxd-todo-list--header', sizeClass]"
+    summary-class="pxd-todo-list--trigger"
     content-class="p-0"
     v-bind="$attrs"
   >
@@ -328,40 +317,18 @@ defineExpose({
         icon-only
         size="xxs"
         variant="ghost"
-        class="pxd-todo-list--clear ml-auto shrink-0"
+        class="pxd-todo-list--clear right-10 absolute top-1/2 ml-auto shrink-0 -translate-y-1/2"
         :title="configProvider.locale.interaction.clear"
         :aria-label="configProvider.locale.interaction.clear"
-        @click.prevent.stop="onClearClick"
+        @click.prevent.stop="clear"
       >
         <IconTrash class="size-em" aria-hidden="true" />
       </PButton>
     </template>
 
-    <template #toggle="{ isOpen }">
-      <PButton
-        icon-only
-        size="xxs"
-        variant="ghost"
-        class="pxd-todo-list--toggle shrink-0"
-        :class="{
-          'ml-auto': variant === 'default' && !canClear,
-          'opacity-0 group-hover:opacity-100 focus-visible:opacity-100': variant === 'simple',
-        }"
-        :title="getToggleLabel(isOpen)"
-        :aria-label="getToggleLabel(isOpen)"
-        :aria-expanded="isOpen"
-      >
-        <IconChevronRight
-          aria-hidden="true"
-          class="size-3.5 motion-safe:transition-transform"
-          :class="{ 'rotate-90': isOpen }"
-        />
-      </PButton>
-    </template>
-
     <template #default="{ contentClass }">
       <ul
-        class="pxd-todo-list--content m-0 ps-2.5 py-2 gap-1 max-h-40 flex scrollbar-gutter-stable list-none flex-col overflow-y-auto overscroll-contain"
+        class="pxd-todo-list--content m-0 ps-2.5 py-2 gap-1 text-sm max-h-40 flex scrollbar-gutter-stable list-none flex-col overflow-y-auto overscroll-contain"
         :class="contentClass"
       >
         <li v-if="currentItems.length === 0" class="pxd-todo-list--empty text-foreground-secondary">
@@ -371,7 +338,7 @@ defineExpose({
         <li
           v-for="(item, index) in currentItems"
           :key="item.id ?? index"
-          class="pxd-todo-list--item gap-2 flex items-center"
+          class="pxd-todo-list--item gap-2 flex cursor-default items-center"
           :class="{
             'cursor-pointer': !readonly && !item.disabled,
             'opacity-50': item.disabled,

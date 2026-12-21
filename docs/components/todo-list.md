@@ -115,9 +115,11 @@ const expanded = ref(false)
 </script>
 
 <template>
-  <PButton @click="expanded = !expanded">{{ expanded ? 'Fold' : 'Unfold' }}</PButton>
+  <PStack>
+    <PButton @click="expanded = !expanded">{{ expanded ? 'Fold' : 'Unfold' }}</PButton>
 
-  <PTodoList :data="items" :expand="expanded" heading="Plan" class="mt-3" />
+    <PTodoList :data="items" :expand="expanded" heading="Plan" />
+  </PStack>
 </template>
 ```
 
