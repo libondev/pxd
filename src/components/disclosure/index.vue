@@ -1,5 +1,5 @@
 <script lang="ts" setup>
-import type { DisclosureProps, DisclosureVariant } from './types'
+import type { DisclosureEmits, DisclosureProps, DisclosureVariant } from './types'
 import IconChevronRight from '@tabler/icons-vue/icons/IconChevronRight'
 import { cn } from 'cn'
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
@@ -18,6 +18,7 @@ const props = withDefaults(defineProps<DisclosureProps>(), {
   unmount: false,
   variant: 'default',
 })
+const emits = defineEmits<DisclosureEmits>()
 
 const SUMMARY_BASE =
   'group relative gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none focus-visible:z-1'
@@ -74,7 +75,7 @@ const overflowRevealed = shallowRef(isOpen.value)
 const chevronClasses = computed(() => ({
   'rotate-90': isOpen.value,
   'me-1 ml-auto': props.variant === 'default',
-  'opacity-0 group-hover:opacity-100': props.variant === 'simple',
+  'opacity-0 group-hover:opacity-100': props.variant === 'simple' && !isOpen.value,
 }))
 
 const motionReduced = useMotionReduced()
@@ -116,13 +117,14 @@ function onContentTransitionEnd(event: TransitionEvent) {
 }
 
 watch(isOpen, (open) => {
-  if (!open) {
+  if (open) {
+    waitForRevealEnd()
+  } else {
     clearRevealTimer()
     overflowRevealed.value = false
-    return
   }
 
-  waitForRevealEnd()
+  emits('update:expand', open)
 })
 
 watch(motionReduced, (reduced) => {
@@ -148,7 +150,7 @@ onScopeDispose(clearRevealTimer)
       <slot name="toggle" :is-open="isOpen">
         <IconChevronRight
           aria-hidden="true"
-          class="pxd-disclosure--chevron size-3.5 motion-safe:transition-transform-opacity"
+          class="pxd-disclosure--chevron size-3.5 text-foreground-secondary motion-safe:transition-transform-opacity"
           :class="chevronClasses"
         />
       </slot>

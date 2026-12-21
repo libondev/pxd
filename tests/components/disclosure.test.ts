@@ -49,6 +49,22 @@ describe('disclosure', () => {
     wrapper.unmount()
   })
 
+  it('emits update:expand when toggled', async () => {
+    const wrapper = mount(Disclosure)
+
+    await wrapper.find('summary').trigger('click')
+    await nextTick()
+
+    expect(wrapper.emitted('update:expand')).toEqual([[false]])
+
+    await wrapper.find('summary').trigger('click')
+    await nextTick()
+
+    expect(wrapper.emitted('update:expand')).toEqual([[false], [true]])
+
+    wrapper.unmount()
+  })
+
   it('applies the expand command from outside', async () => {
     const wrapper = mount(Disclosure, {
       props: { expand: false },

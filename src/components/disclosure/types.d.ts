@@ -9,3 +9,7 @@ export interface DisclosureProps {
   summaryClass?: ComponentClass
   contentClass?: ComponentClass
 }
+
+export interface DisclosureEmits {
+  'update:expand': [open: boolean]
+}

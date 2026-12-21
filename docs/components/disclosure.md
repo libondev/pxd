@@ -64,6 +64,12 @@ A `<details>` disclosure with the card and inline row chrome shared by the AI co
 | summaryClass | `ComponentClass` | - | Classes merged onto the summary |
 | contentClass | `ComponentClass` | - | Classes merged onto the content of the chosen variant |
 
+## Events
+
+| Name | Type | Description |
+| --- | --- | --- |
+| update:expand | `(open: boolean) => void` | Emitted whenever the open state changes. |
+
 ## Slots
 
 | Name | Description |
