@@ -14,7 +14,7 @@ defineProps<ListGroupProps>()
     role="group"
     data-list-group
     :aria-label="label"
-    class="pxd-list-group px-2 py-1 text-xs flex items-center text-foreground-secondary"
+    class="pxd-list-group px-2 py-1.5 text-xs flex items-center text-foreground-secondary"
     v-bind="$attrs"
   >
     {{ label }}
