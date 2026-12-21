@@ -544,7 +544,8 @@ export function usePopover(options: UsePopoverOptions): {
       return
     }
 
-    cleanupAutoUpdate = autoUpdate(getReferenceElement(), wrapperRef.value, throttledUpdatePosition)
+    // ResizeObserver updates must land before paint; a rAF delay draws one frame at the previous height.
+    cleanupAutoUpdate = autoUpdate(getReferenceElement(), wrapperRef.value, updatePosition)
   }
 
   function disposeAutoUpdate() {

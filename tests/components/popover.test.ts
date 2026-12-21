@@ -1,4 +1,4 @@
-import type { computePosition } from '@floating-ui/dom'
+import { type computePosition, autoUpdate } from '@floating-ui/dom'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { defineComponent, h, ref } from 'vue'
@@ -116,6 +116,28 @@ describe('popover', () => {
 
     expect(floating?.dataset.visible).toBe('true')
     expect(floating?.style.transform).toBe('translate(42px, 64px)')
+
+    wrapper.unmount()
+  })
+
+  it('should update the position as soon as autoUpdate reports a change', async () => {
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: { trigger: 'click' },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    await wrapper.find('button').trigger('click')
+    await flush()
+
+    const update = vi.mocked(autoUpdate).mock.calls.at(-1)?.[2]
+    mocks.computePosition.mockClear()
+    update?.()
+
+    expect(mocks.computePosition).toHaveBeenCalledTimes(1)
 
     wrapper.unmount()
   })
