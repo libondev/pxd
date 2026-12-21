@@ -146,6 +146,7 @@ function onSubmit(answers) {
 | Name | Type | Description |
 | --- | --- | --- |
 | submit | `(answers: QuestionnaireAnswers) => void` | Emitted when the answers are submitted, including when every question is skipped. |
+| update:expand | `(open: boolean) => void` | Emitted whenever the open state changes. |
 
 `answers` is keyed by each question's `header`:
 

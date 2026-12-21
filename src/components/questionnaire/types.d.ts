@@ -29,4 +29,5 @@ export interface QuestionnaireProps {
 
 export interface QuestionnaireEmits {
   submit: [QuestionnaireAnswers]
+  'update:expand': [open: boolean]
 }

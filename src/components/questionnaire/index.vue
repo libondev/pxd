@@ -434,6 +434,10 @@ function onSubmitAnswers() {
   emits('submit', getFinalAnswers())
 }
 
+function onExpandChange(open: boolean) {
+  emits('update:expand', open)
+}
+
 watch(
   questionKeys,
   () => {
@@ -453,6 +457,7 @@ watch(
         :expand="expand"
         content-class="p-0"
         summary-class="pxd-questionnaire--trigger"
+        @update:expand="onExpandChange"
       >
         <template #header>
           <IconHelpCircle aria-hidden="true" class="size-em shrink-0" />
