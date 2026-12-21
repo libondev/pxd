@@ -50,4 +50,5 @@ export interface TodoListEmits {
   clear: [TodoListItem[]]
   change: [TodoListChangeDetail, details: ChangeDetails<TodoListChangeReason>]
   'update:model-value': [TodoListItem[]]
+  'update:expand': [open: boolean]
 }

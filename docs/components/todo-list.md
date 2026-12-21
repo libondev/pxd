@@ -199,6 +199,7 @@ const items = ref([
 | change | `(detail: TodoListChangeDetail, details: ChangeDetails<TodoListChangeReason>) => void` | Emitted when an item moves to another status, or the list is cleared. |
 | clear | `(items: TodoListItem[]) => void` | Emitted when the header clear button empties the list, carrying the removed items. |
 | update:model-value | `(items: TodoListItem[]) => void` | Emitted together with `change`, carrying the next list state. |
+| update:expand | `(open: boolean) => void` | Emitted whenever the open state changes. |
 
 `detail` reports which item moved and what the whole list becomes. A clear reports the first
 removed item, with `prevItems` holding the list it emptied and `details.reason` set to `cleared`:

@@ -245,6 +245,10 @@ function isSameItem(a: TodoListItem | undefined, b: TodoListItem | undefined): b
   )
 }
 
+function onExpandChange(open: boolean) {
+  emits('update:expand', open)
+}
+
 watch(
   () => props.data,
   (data) => {
@@ -295,6 +299,7 @@ defineExpose({
     summary-class="pxd-todo-list--trigger"
     content-class="p-0"
     v-bind="$attrs"
+    @update:expand="onExpandChange"
   >
     <template #header>
       <IconList aria-hidden="true" class="size-em shrink-0" />
@@ -317,7 +322,7 @@ defineExpose({
         icon-only
         size="xxs"
         variant="ghost"
-        class="pxd-todo-list--clear right-10 absolute top-1/2 ml-auto shrink-0 -translate-y-1/2"
+        class="pxd-todo-list--clear right-10 absolute top-1/2 ml-auto shrink-0 -translate-y-1/2 text-red-900"
         :title="configProvider.locale.interaction.clear"
         :aria-label="configProvider.locale.interaction.clear"
         @click.prevent.stop="clear"
