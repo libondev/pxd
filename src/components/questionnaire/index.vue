@@ -46,26 +46,22 @@ const SIZE_CLASSES: Record<
   ComponentSize,
   {
     item: string
-    footer: string
     answers: string
     skipped: string
   }
 > = {
   sm: {
     item: 'min-h-7',
-    footer: 'px-2.5 py-2',
     answers: 'px-3! py-2!',
     skipped: 'h-10 px-2.5',
   },
   md: {
     item: 'min-h-8',
-    footer: 'px-2.5 py-2',
     answers: 'px-3.5! py-2.5!',
     skipped: 'h-11 px-3',
   },
   lg: {
     item: 'min-h-9',
-    footer: 'px-3 py-2.5',
     answers: 'px-4! py-3!',
     skipped: 'h-12 px-3',
   },
@@ -251,8 +247,7 @@ function onAnswerItemSelect(item: ListOptionSelected) {
     return
   }
 
-  // A multiple choice stays open so its options can be toggled one after another; the
-  // footer's Next or Submit moves on.
+  // A multiple choice stays open so its options can be toggled one after another
   if (question.multiSelect) {
     return
   }
@@ -504,8 +499,7 @@ watch(
             </PList>
 
             <div
-              class="pxd-questionnaire--footer flex items-center justify-between border-t"
-              :class="SIZE_CLASSES[computedSize].footer"
+              class="pxd-questionnaire--footer flex items-center justify-between border-t p-1.5"
             >
               <div v-if="data.length > 1" class="gap-1 flex items-center">
                 <PButton
