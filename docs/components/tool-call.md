@@ -100,6 +100,8 @@ Tool results are not always JSON. Plain strings render as-is, and content-block 
 | expand | `boolean` | `true` | Expanded state, applied whenever the value changes |
 | input | `unknown` | - | Request payload (objects and JSON strings are pretty-printed as JSON, content-block arrays as plain text) |
 | output | `unknown` | - | Response payload (objects and JSON strings are pretty-printed as JSON, content-block arrays as plain text) |
+| input-language | `string` | - | Grammar name for the input code block, overriding the JSON default |
+| output-language | `string` | - | Grammar name for the output code block, overriding the JSON default |
 
 ## Slots
 

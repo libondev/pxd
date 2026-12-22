@@ -10,4 +10,6 @@ export interface ToolCallProps {
   expand?: boolean
   input?: unknown
   output?: unknown
+  inputLanguage?: string
+  outputLanguage?: string
 }

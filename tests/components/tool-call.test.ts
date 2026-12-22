@@ -75,6 +75,26 @@ describe('tool-call', () => {
     wrapper.unmount()
   })
 
+  it('uses explicit input and output languages over the JSON default', () => {
+    const wrapper = mount(ToolCall, {
+      props: {
+        heading: 'bash',
+        input: '{"command":"ls"}',
+        inputLanguage: 'bash',
+        output: 'const a = 1',
+        outputLanguage: 'js',
+      },
+    })
+
+    const codes = wrapper.findAll('.pxd-tool-call--code code')
+
+    expect(codes).toHaveLength(2)
+    expect(codes[0]!.classes()).toContain('language-bash')
+    expect(codes[1]!.classes()).toContain('language-js')
+
+    wrapper.unmount()
+  })
+
   it('wraps payload code blocks instead of scrolling sideways', () => {
     const wrapper = mount(ToolCall, {
       props: { heading: 'log', input: { q: 1 }, output: 'not-json' },

@@ -11,7 +11,7 @@ import PDisclosure from '../disclosure/index.vue'
 
 interface PayloadView {
   text: string
-  isJson: boolean
+  language: string | undefined
 }
 
 defineOptions({
@@ -32,34 +32,34 @@ const STATUS_ICON: Record<ToolCallStatus, typeof IconClock> = {
   error: IconCircleX,
 }
 
-const inputPayload = computed(() => formatPayload(props.input))
-const outputPayload = computed(() => formatPayload(props.output))
+const inputPayload = computed(() => formatPayload(props.input, props.inputLanguage))
+const outputPayload = computed(() => formatPayload(props.output, props.outputLanguage))
 
 const configProvider = useConfigProvider()
 
-function formatPayload(value: unknown): PayloadView {
+function formatPayload(value: unknown, language: string | undefined): PayloadView {
   if (!value) {
-    return { text: '', isJson: false }
+    return { text: '', language }
   }
 
   const blockText = formatContentBlocks(value)
 
   if (blockText !== undefined) {
-    return { text: blockText, isJson: false }
+    return { text: blockText, language }
   }
 
   if (typeof value === 'string') {
     try {
-      return { text: JSON.stringify(JSON.parse(value), null, 2), isJson: true }
+      return { text: JSON.stringify(JSON.parse(value), null, 2), language: language ?? 'json' }
     } catch {
-      return { text: value, isJson: false }
+      return { text: value, language }
     }
   }
 
   try {
-    return { text: JSON.stringify(value, null, 2) ?? '', isJson: true }
+    return { text: JSON.stringify(value, null, 2) ?? '', language: language ?? 'json' }
   } catch {
-    return { text: String(value), isJson: false }
+    return { text: String(value), language }
   }
 }
 
@@ -143,7 +143,7 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
             <PCodeBlock
               class="pxd-tool-call--code"
               :content="inputPayload.text"
-              :language="inputPayload.isJson ? 'json' : undefined"
+              :language="inputPayload.language"
               copy-btn="hidden"
               size="sm"
               wrap
@@ -164,7 +164,7 @@ function isImageBlock(value: unknown): value is { type: 'image' } {
             <PCodeBlock
               class="pxd-tool-call--code"
               :content="outputPayload.text"
-              :language="outputPayload.isJson ? 'json' : undefined"
+              :language="outputPayload.language"
               copy-btn="hidden"
               size="sm"
               wrap
