@@ -7,7 +7,7 @@ export const BASIC_HEIGHTS = {
 }
 
 export const SIZE_TEXT_CLASS = {
-  xxs: 'text-[0.6875rem]',
+  xxs: 'text-xs',
   xs: 'text-xs',
   sm: 'text-sm',
   md: 'text-sm',
