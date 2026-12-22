@@ -411,16 +411,16 @@ onUnmounted(() => {
 <style>
 .pxd-code-block {
   --syntax-comment: hsl(var(--color-gray-700-value));
-  --syntax-keyword: hsl(var(--color-purple-900-value));
-  --syntax-operator: hsl(var(--color-gray-800-value));
-  --syntax-string: hsl(var(--color-green-900-value));
+  --syntax-keyword: hsl(var(--color-red-900-value));
+  --syntax-operator: hsl(var(--color-gray-1000-value));
+  --syntax-string: hsl(var(--color-blue-1000-value));
   --syntax-constant: hsl(var(--color-blue-900-value));
-  --syntax-function: hsl(var(--color-teal-900-value));
-  --syntax-type: hsl(var(--color-blue-900-value));
+  --syntax-function: hsl(var(--color-purple-900-value));
+  --syntax-type: hsl(var(--color-purple-900-value));
   --syntax-variable: hsl(var(--color-amber-900-value));
-  --syntax-property: hsl(var(--color-purple-900-value));
-  --syntax-tag: hsl(var(--color-red-900-value));
-  --syntax-selector: hsl(var(--color-green-900-value));
+  --syntax-property: hsl(var(--color-blue-900-value));
+  --syntax-tag: hsl(var(--color-green-900-value));
+  --syntax-selector: hsl(var(--color-purple-900-value));
   --syntax-inserted: hsl(var(--color-green-900-value));
   --syntax-deleted: hsl(var(--color-red-900-value));
 }
