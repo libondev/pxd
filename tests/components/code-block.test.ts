@@ -1,13 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import CodeBlock from '../../src/components/code-block/index.vue'
-import { highlightAll } from '../../src/composables/_internal/highlight.js'
 import {
   HIGHLIGHT_DELAY,
   MAX_HIGHLIGHT_LENGTH,
 } from '../../src/composables/_internal/use-code-highlight.js'
+import { highlightAll } from '../../src/utils/_internal/highlight.js'
 
-vi.mock('../../src/composables/_internal/highlight.js', () => ({
+vi.mock('../../src/utils/_internal/highlight.js', () => ({
   highlightAll: vi.fn(() => Promise.resolve()),
 }))
 
