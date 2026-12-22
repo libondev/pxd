@@ -51,13 +51,16 @@ const heading = computed(() => {
     <template #default="{ contentClass }">
       <div class="pxd-sources--content" :class="contentClass">
         <ul class="pxd-sources--list gap-1.5 flex flex-col">
-          <li v-for="source in data" :key="source.url" class="pe-8">
+          <li v-for="(source, index) in data" :key="source.url" class="pe-8">
             <a
               :href="source.url"
               target="_blank"
               rel="noreferrer"
               class="pxd-sources--link gap-1.5 text-sm flex w-max max-w-full cursor-pointer items-center rounded-sm text-foreground self-focus-ring hover:text-foreground motion-safe:transition-colors"
             >
+              <span aria-hidden="true" class="shrink-0 text-foreground-secondary tabular-nums"
+                >{{ index + 1 }}.</span
+              >
               <span class="pxd-sources--link-title min-w-0 truncate">{{ source.title }}</span>
               <IconArrowUpRight aria-hidden="true" class="size-3.5 shrink-0" />
               <span class="sr-only">{{ words.newTab }}</span>
