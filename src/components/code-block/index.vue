@@ -320,6 +320,7 @@ onUnmounted(() => {
     </div>
 
     <div
+      :data-language="language"
       class="pxd-code-block--content overflow-hidden border border-gray-alpha-300"
       :class="hasHeader() ? 'rounded-b-lg border-t-0' : 'rounded-lg'"
     >
