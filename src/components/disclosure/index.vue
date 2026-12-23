@@ -21,7 +21,7 @@ const props = withDefaults(defineProps<DisclosureProps>(), {
 const emits = defineEmits<DisclosureEmits>()
 
 const SUMMARY_BASE =
-  'group relative gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none focus-visible:z-1'
+  'pxd-disclosure--trigger max-w-full group relative gap-2 text-sm flex cursor-pointer touch-manipulation list-none appearance-none items-center self-focus-ring outline-none select-none focus-visible:z-1'
 
 const SUMMARY_VARIANTS: Record<DisclosureVariant, string> = {
   default: 'font-medium px-2.5 py-2 rounded-lg text-foreground focus-visible:-outline-offset-2',
@@ -51,7 +51,7 @@ const contentClasses = computed(() => cn(CONTENT_VARIANTS[props.variant], props.
 
 const { attrs, classes } = useTailwindVariant(
   {
-    base: 'w-full max-w-full',
+    base: 'pxd-disclosure w-full max-w-full',
     variants: {
       variant: {
         default: 'overflow-hidden rounded-lg border bg-background-100',
