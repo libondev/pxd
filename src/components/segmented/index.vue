@@ -25,9 +25,9 @@ const props = withDefaults(defineProps<SegmentedProps>(), {
 const emits = defineEmits<SegmentedEmits>()
 
 const SIZES = {
-  sm: `${BASIC_HEIGHTS.sm} ${SIZE_TEXT_CLASS.sm}`,
-  md: `${BASIC_HEIGHTS.md} ${SIZE_TEXT_CLASS.md}`,
-  lg: `${BASIC_HEIGHTS.lg} ${SIZE_TEXT_CLASS.lg}`,
+  sm: `${BASIC_HEIGHTS.sm} ${SIZE_TEXT_CLASS.sm} p-0.5 rounded-md [--segmented-item-px:0.5rem]`,
+  md: `${BASIC_HEIGHTS.md} ${SIZE_TEXT_CLASS.md} p-1 rounded-lg [--segmented-item-px:0.625rem]`,
+  lg: `${BASIC_HEIGHTS.lg} ${SIZE_TEXT_CLASS.lg} p-1 rounded-lg [--segmented-item-px:0.75rem]`,
 }
 
 let changeToken = 0
@@ -113,7 +113,7 @@ provideSegmentedContext({
     data-segmented
     role="radiogroup"
     :id="controlId"
-    class="pxd-segmented p-1 flex touch-manipulation rounded-lg border"
+    class="pxd-segmented flex max-w-full touch-manipulation border"
     :class="[fullWidth ? 'w-full' : 'w-max', computedSize]"
     :aria-invalid="isInvalid || undefined"
     :aria-disabled="isDisabled || undefined"

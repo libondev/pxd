@@ -40,7 +40,7 @@ const isChecked = computed(() => modelValue.value === props.value)
 
 const { classes } = useTailwindVariant(
   {
-    base: 'pxd-segmented-item--label px-2.5 font-medium flex size-full items-center justify-center truncate rounded-sm text-foreground-secondary peer-focus-ring outline-none select-none peer-checked:bg-gray-100 peer-disabled:cursor-not-allowed peer-disabled:text-gray-800 empty:hidden hover:text-foreground motion-safe:transition-colors',
+    base: 'pxd-segmented-item--label font-medium min-w-0 flex size-full items-center justify-center rounded-sm px-(--segmented-item-px,0.625rem) text-foreground-secondary peer-focus-ring outline-none select-none peer-checked:bg-gray-100 peer-disabled:cursor-not-allowed peer-disabled:text-gray-800 hover:text-foreground motion-safe:transition-colors',
     variants: {
       disabled: {
         false: 'peer-checked:text-foreground',
@@ -133,7 +133,7 @@ onScopeDispose(() => {
     data-segmented-item
     :data-disabled="isDisabled"
     :data-readonly="isReadonly"
-    class="pxd-segmented-item relative min-w-0 flex-1 cursor-pointer data-[readonly=true]:cursor-default"
+    class="pxd-segmented-item min-w-0 relative flex-auto cursor-pointer data-[readonly=true]:cursor-default"
     :for="uniqueId"
     v-bind="$attrs"
   >
@@ -152,9 +152,11 @@ onScopeDispose(() => {
     />
 
     <div :class="classes" @focusin="onInputChange">
-      <slot>
-        {{ label }}
-      </slot>
+      <span class="min-w-0 truncate">
+        <slot>
+          {{ label }}
+        </slot>
+      </span>
     </div>
   </label>
 </template>

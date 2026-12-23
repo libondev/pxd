@@ -131,4 +131,29 @@ describe('segmented-item', () => {
 
     wrapper.unmount()
   })
+
+  it('should truncate long labels inside a flex-auto item without putting truncate on the flex container', () => {
+    const wrapper = mount(Segmented, {
+      props: {
+        modelValue: '1',
+        size: 'sm',
+        options,
+      },
+    })
+
+    const root = wrapper.find('[data-segmented]')
+    const item = wrapper.find('[data-segmented-item]')
+    const label = item.find('.pxd-segmented-item--label')
+    const content = label.find('span')
+
+    expect(root.classes()).toContain('max-w-full')
+    expect(root.classes()).toContain('p-0.5')
+    expect(item.classes()).toContain('flex-auto')
+    expect(item.classes()).toContain('min-w-0')
+    expect(label.classes()).not.toContain('truncate')
+    expect(content.classes()).toContain('min-w-0')
+    expect(content.classes()).toContain('truncate')
+
+    wrapper.unmount()
+  })
 })
