@@ -108,44 +108,44 @@ describe('useDialogLayer', () => {
     unmount()
   })
 
-  it('should trap Tab and Shift+Tab inside the dialog while open', async () => {
+  it('should focus the initial focus target once the dialog opens', async () => {
     const visible = ref(false)
     const { dialogRef, unmount } = useSetupWrapper(() =>
-      useDialogLayer({ visible, onClose: vi.fn() }),
+      useDialogLayer({ visible, initialFocus: '[data-initial]', onClose: vi.fn() }),
     )
     const dialog = document.createElement('dialog')
-    const hidden = document.createElement('button')
-    const first = document.createElement('button')
-    const last = document.createElement('button')
+    const target = document.createElement('button')
 
-    hidden.style.display = 'none'
-    dialog.append(hidden, first, document.createElement('p'), last)
+    target.setAttribute('data-initial', '')
+    dialog.append(target)
     document.body.append(dialog)
     dialogRef.value = dialog
 
     visible.value = true
     await vi.waitFor(() => expect(dialog.open).toBe(true))
+    await vi.waitFor(() => expect(document.activeElement).toBe(target))
 
-    last.focus()
-    const tab = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })
-    document.dispatchEvent(tab)
+    dialog.remove()
+    unmount()
+  })
 
-    expect(tab.defaultPrevented).toBe(true)
-    expect(document.activeElement).toBe(first)
+  it('should not move focus without an initial focus target', async () => {
+    const visible = ref(false)
+    const { dialogRef, unmount } = useSetupWrapper(() =>
+      useDialogLayer({ visible, onClose: vi.fn() }),
+    )
+    const dialog = document.createElement('dialog')
+    const button = document.createElement('button')
 
-    const shiftTab = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true })
-    document.dispatchEvent(shiftTab)
+    dialog.append(button)
+    document.body.append(dialog)
+    dialogRef.value = dialog
 
-    expect(shiftTab.defaultPrevented).toBe(true)
-    expect(document.activeElement).toBe(last)
+    visible.value = true
+    await vi.waitFor(() => expect(dialog.open).toBe(true))
+    await vi.waitFor(() => expect(document.activeElement).not.toBe(button))
 
-    visible.value = false
-    await vi.waitFor(() => expect(dialog.contains(document.activeElement)).toBe(false))
-
-    const tabAfterClose = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })
-    document.dispatchEvent(tabAfterClose)
-    expect(tabAfterClose.defaultPrevented).toBe(false)
-
+    dialog.close()
     dialog.remove()
     unmount()
   })

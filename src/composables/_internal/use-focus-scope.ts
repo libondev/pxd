@@ -5,6 +5,7 @@ import { FOCUSABLE_SELECTOR } from '../../constants/focus.js'
 import { cachedOff, cachedOn } from '../../utils/event.js'
 import { isTruthyProp } from '../../utils/format.js'
 import { isServer } from '../../utils/is.js'
+import { getOpenDialogs } from './use-layer-stack.js'
 
 export interface FocusScopeOptions {
   /** Whether the scope is active. Defaults to `true`. */
@@ -61,6 +62,22 @@ function canReceiveFocus(element: HTMLElement | null | undefined): element is HT
 /** The one rule for what a person can tab to: reachable, enabled, not inert, and visible. */
 function isFocusable(element: HTMLElement): boolean {
   return canReceiveFocus(element) && isElementVisible(element)
+}
+
+/** First focusable in `root` matching `initialFocus`, else `root` itself; `null` when focus is not requested. */
+export function resolveFocusTarget(
+  root: HTMLElement,
+  initialFocus: string | boolean | undefined,
+): HTMLElement | null {
+  if (!isTruthyProp(initialFocus)) {
+    return null
+  }
+
+  const selector =
+    typeof initialFocus === 'string' && initialFocus ? initialFocus : FOCUSABLE_SELECTOR
+  const matched = [...root.querySelectorAll<HTMLElement>(selector)].find(isFocusable)
+
+  return matched ?? root
 }
 
 function getTabbableElements(container: HTMLElement): HTMLElement[] {
@@ -134,16 +151,7 @@ export function useFocusScope(
   }
 
   function resolveInitialTarget(root: HTMLElement): HTMLElement | null {
-    const initial = toValue(options.initialFocus)
-
-    if (!isTruthyProp(initial)) {
-      return null
-    }
-
-    const selector = typeof initial === 'string' && initial ? initial : FOCUSABLE_SELECTOR
-    const matched = [...root.querySelectorAll<HTMLElement>(selector)].find(isFocusable)
-
-    return matched ?? root
+    return resolveFocusTarget(root, toValue(options.initialFocus))
   }
 
   function resolveReturnTarget(root: HTMLElement | null): HTMLElement | null {
@@ -180,6 +188,14 @@ export function useFocusScope(
     const root = getContainer()
 
     if (!root) {
+      return
+    }
+
+    const topDialog = getOpenDialogs().at(-1)
+
+    // A dialog opened above the scope owns Tab through native modal containment; a trap left
+    // behind on a page-level or lower-dialog popover must stand down.
+    if (topDialog && root.closest('dialog') !== topDialog) {
       return
     }
 

@@ -13,6 +13,7 @@ import Radio from '../../src/components/radio/index.vue'
 import Select from '../../src/components/select/index.vue'
 import Switch from '../../src/components/switch/index.vue'
 import Tabs from '../../src/components/tabs/index.vue'
+import { pressEscape } from '../helpers/dialog'
 
 const detailsOf = (wrapper: { emitted: (event: string) => unknown[][] | undefined }) =>
   wrapper.emitted('change')?.at(-1)?.[1] as ChangeDetails | undefined
@@ -203,8 +204,9 @@ describe('change source', () => {
         }),
       ),
     )
+    await nextTick()
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
 
     expect(detailsOf(wrapper.findComponent(Modal))).toMatchObject({
@@ -229,8 +231,9 @@ describe('change source', () => {
         }),
       ),
     )
+    await nextTick()
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
 
     expect(wrapper.findComponent(Command).emitted('close')?.at(-1)?.[0]).toBe('escape-key')

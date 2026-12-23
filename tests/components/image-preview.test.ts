@@ -2,6 +2,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { nextTick } from 'vue'
 import ImagePreview from '../../src/components/image-preview/index.vue'
+import Popover from '../../src/components/popover/index.vue'
+import { pressEscape } from '../helpers/dialog'
 
 const IMAGES = [
   { src: 'https://example.com/one.jpg', alt: 'One' },
@@ -246,12 +248,27 @@ describe('image-preview', () => {
     wrapper.unmount()
   })
 
+  it('renders the panel inside the shared dialog layer without a backdrop', async () => {
+    const wrapper = mountImagePreview()
+
+    await openPreview(wrapper)
+
+    const dialog = document.body.querySelector('dialog')!
+
+    expect(dialog.className).toContain('pxd-dialog')
+    expect(dialog.className).toContain('backdrop:hidden')
+    expect(dialog.contains(getDialog())).toBe(true)
+    expect(dialog.querySelector('[data-dialog-layer-host]')).not.toBeNull()
+
+    wrapper.unmount()
+  })
+
   it('closes on Escape by default', async () => {
     const wrapper = mountImagePreview()
 
     await openPreview(wrapper)
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
 
     expect(getDialog()).toBeNull()
@@ -264,7 +281,7 @@ describe('image-preview', () => {
 
     await openPreview(wrapper)
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
 
     expect(getDialog()).not.toBeNull()
@@ -530,6 +547,38 @@ describe('image-preview', () => {
     await flushPromises()
     await nextTick()
     expect(document.body.querySelector('[data-error]')).not.toBeNull()
+
+    wrapper.unmount()
+  })
+
+  it('teleports popovers from its slots into the dialog host', async () => {
+    const wrapper = mount(ImagePreview, {
+      attachTo: document.body,
+      props: { data: [{ src: () => new Promise<string>(() => {}) }] },
+      slots: {
+        loading: `
+          <Popover trigger="click">
+            <button type="button" class="slot-popover-trigger">Open</button>
+            <template #content><span>Menu</span></template>
+          </Popover>
+        `,
+      },
+      global: { components: { Popover } },
+    })
+
+    await openPreview(wrapper)
+    document.body.querySelector<HTMLButtonElement>('.slot-popover-trigger')!.click()
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.pxd-popover--wrapper')).not.toBeNull(),
+    )
+
+    const dialog = document.body.querySelector('dialog')!
+    const panel = document.body.querySelector('.pxd-popover--wrapper')
+
+    expect(panel?.parentElement).toBe(dialog.querySelector('[data-dialog-layer-host]'))
+    expect(Array.from(dialog.childNodes).some((node) => node.nodeType === Node.TEXT_NODE)).toBe(
+      false,
+    )
 
     wrapper.unmount()
   })

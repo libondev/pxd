@@ -335,7 +335,7 @@ describe('tour', () => {
     const wrapper = mountTour({ visible: true })
     await flush()
 
-    // useOverlayManager inerts <html>; the root re-enables input for the tour layer
+    // the layer scroll lock puts `pointer-events: none` on <html>; the root re-enables input for the tour layer
     // itself, and the bubble opts back in so its controls stay operable.
     expect(document.documentElement.classList.contains('pointer-events-none')).toBe(true)
 

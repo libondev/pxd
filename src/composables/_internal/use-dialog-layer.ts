@@ -3,8 +3,9 @@ import type { ComponentPublicInstance, MaybeRefOrGetter } from 'vue'
 import { onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { runBeforeAction } from '../../utils/_internal/before-action.js'
 import { isTruthyProp } from '../../utils/format.js'
-import { useFocusScope } from './use-focus-scope.js'
-import { useOverlayManager } from './use-overlay-manager.js'
+import { resolveFocusTarget } from './use-focus-scope.js'
+import { useLayerScroll } from './use-layer-scroll.js'
+import { consumeEscapeHandledByPortal, registerLayer, unregisterLayer } from './use-layer-stack.js'
 
 /** The ways a dialog closes on its own, each with its own word. */
 export type OverlayCloseReason = 'escape-key' | 'outside-press' | 'close-press' | 'swipe'
@@ -36,13 +37,17 @@ export function dialogSectionClasses(defaultHeaderStyle?: boolean, defaultFooter
   }
 }
 
-/** Owns the `<dialog>` a modal-like component renders: top-layer lifecycle, focus and dismissal. */
+/** Owns the `<dialog>` a modal-like component renders: top-layer lifecycle, focus and dismissal.
+ *  Focus containment, focus return and Escape's close request are the dialog's own; this only
+ *  intercepts the ways the layer must ask before it closes. */
 export function useDialogLayer(options: DialogLayerOptions) {
   const dialogRef = shallowRef<HTMLDialogElement>()
-  const dialogOpen = shallowRef(false)
   const isClosing = shallowRef(false)
+  const layerId = Symbol('pxd-dialog-layer')
 
   let pendingClose: Promise<boolean> | null = null
+
+  useLayerScroll({ visible: options.visible })
 
   function setDialogRef(element: Element | ComponentPublicInstance | null) {
     dialogRef.value = (element as HTMLDialogElement | null) ?? undefined
@@ -88,37 +93,6 @@ export function useDialogLayer(options: DialogLayerOptions) {
     return finishClose(reason, event)
   }
 
-  /** The dialog owns Escape: swallowing the default keeps the native `cancel` from closing it a
-   *  second time, underneath the leave transition. */
-  function closeForEscape(ev?: Event) {
-    ev?.preventDefault()
-
-    if (toValue(options.closeOnPressEscape)) {
-      void closeIfAllowed('escape-key', ev)
-    }
-  }
-
-  useOverlayManager({
-    visible: options.visible,
-    dialog: dialogRef,
-    dialogOpen,
-    onPressEscape: (ev) => {
-      closeForEscape(ev)
-
-      // Consume it: an overlay stacked underneath must not close out of sight.
-      return true
-    },
-  })
-
-  // Native `<dialog>` already restores focus on `close()`, so the scope only owns initial focus
-  // and Tab/Shift+Tab trapping while visible.
-  useFocusScope(dialogRef, {
-    enabled: () => Boolean(toValue(options.visible)),
-    trap: true,
-    initialFocus: options.initialFocus,
-    returnFocus: false,
-  })
-
   function showDialog() {
     const dialog = dialogRef.value
 
@@ -127,9 +101,7 @@ export function useDialogLayer(options: DialogLayerOptions) {
     }
 
     dialog.showModal()
-    dialogOpen.value = true
-    // Anything that has to paint above the dialog (toasts) must live inside it: the top layer
-    // paints above every `z-index` on the page.
+    registerLayer({ id: layerId, kind: 'dialog', dialog })
   }
 
   function closeDialog() {
@@ -141,14 +113,23 @@ export function useDialogLayer(options: DialogLayerOptions) {
   }
 
   function onCancel(ev: Event) {
-    // Back gestures and other native close requests take the same guarded path as Escape.
-    closeForEscape(ev)
+    // The native close request is the dialog's only Escape entry: swallowing it keeps the leave
+    // transition and `beforeClose` in charge. A portal layer above already consumed this keystroke.
+    ev.preventDefault()
+
+    if (consumeEscapeHandledByPortal() || !toValue(options.visible)) {
+      return
+    }
+
+    if (toValue(options.closeOnPressEscape)) {
+      void closeIfAllowed('escape-key', ev)
+    }
   }
 
   function onNativeClose() {
     // The native event also fires for our own `close()`, and it is the only place that knows the
     // element left the top layer, so the stack has to be updated here rather than after the leave.
-    dialogOpen.value = false
+    unregisterLayer(layerId)
 
     // Our own `close()` runs after the leave transition, once the bound value is already false.
     if (!toValue(options.visible)) {
@@ -240,6 +221,21 @@ export function useDialogLayer(options: DialogLayerOptions) {
     { immediate: true },
   )
 
+  // Native modal focus containment and focus return are the browser's; only an explicit initial
+  // target is applied here. Both dependencies are watched because a layer that starts visible
+  // gets its dialog after the first render (the client teleport).
+  watch(
+    [dialogRef, () => Boolean(toValue(options.visible))],
+    ([dialog, visible]) => {
+      if (!dialog || !visible) {
+        return
+      }
+
+      resolveFocusTarget(dialog, toValue(options.initialFocus))?.focus({ preventScroll: true })
+    },
+    { flush: 'post', immediate: true },
+  )
+
   watch(
     () => toValue(options.visible),
     (visible) => {
@@ -254,7 +250,7 @@ export function useDialogLayer(options: DialogLayerOptions) {
   )
 
   onScopeDispose(() => {
-    dialogOpen.value = false
+    unregisterLayer(layerId)
   })
 
   return {

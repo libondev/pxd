@@ -709,6 +709,42 @@ describe('agent components', () => {
     })
   })
 
+  it('should read marks written on a modal and a drawer', async () => {
+    const Host = defineComponent({
+      components: { Modal, Drawer },
+      setup() {
+        return { visible: ref(true) }
+      },
+      template: `
+        <div>
+          <Modal
+            v-model="visible"
+            heading="Settings"
+            data-agent-source="src/pages/settings.vue:24"
+            data-agent-confirm="Deletes the project"
+          />
+          <Drawer
+            v-model="visible"
+            heading="Filters"
+            data-agent-source="src/pages/filters.vue:8"
+          />
+        </div>
+      `,
+    })
+    track(mount(Host))
+    await nextTick()
+
+    expect(find(createAgent().snapshot(), 'modal')).toMatchObject({
+      label: 'Settings',
+      source: 'src/pages/settings.vue:24',
+      confirm: 'Deletes the project',
+    })
+    expect(find(createAgent().snapshot(), 'drawer')).toMatchObject({
+      label: 'Filters',
+      source: 'src/pages/filters.vue:8',
+    })
+  })
+
   it('should ask a person before pressing a marked button', async () => {
     const removed = ref(false)
     const open = ref(true)

@@ -1,19 +1,22 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { nextTick, ref } from 'vue'
-import { useOverlayManager } from '../../src/composables/_internal/use-overlay-manager'
+import { registerLayer, unregisterLayer } from '../../src/composables/_internal/use-layer-stack'
+import { useOverlayLayer } from '../../src/composables/_internal/use-overlay-layer'
+import { LAYER_Z_INDEX_BASE } from '../../src/constants/layer'
 import { useSetupWrapper } from '../helpers/setup'
 
-describe('useOverlayManager', () => {
+describe('useOverlayLayer', () => {
   afterEach(() => {
     document.documentElement.classList.remove('pointer-events-none')
   })
 
-  function createManager(options: Omit<Parameters<typeof useOverlayManager>[0], 'visible'>) {
+  function createLayer(options: Omit<Parameters<typeof useOverlayLayer>[0], 'visible'>) {
     const visible = ref(false)
-    const { unmount } = useSetupWrapper(() => useOverlayManager({ ...options, visible }))
+    const { zIndex, unmount } = useSetupWrapper(() => useOverlayLayer({ ...options, visible }))
 
     return {
       visible,
+      zIndex,
       unmount,
       show: async () => {
         visible.value = true
@@ -26,9 +29,22 @@ describe('useOverlayManager', () => {
     }
   }
 
+  function createOverlay(handler: () => void, zIndex?: number, target?: Element) {
+    const { unmount } = useSetupWrapper(() =>
+      useOverlayLayer({
+        visible: true,
+        onPressEscape: handler,
+        zIndex: () => zIndex,
+        target: () => target,
+      }),
+    )
+
+    return unmount
+  }
+
   it('should join the stack while visible and leave it when hidden', async () => {
-    const onPressEscape = vi.fn(() => true)
-    const { show, hide, unmount } = createManager({ onPressEscape, lockScrollOnVisible: true })
+    const onPressEscape = vi.fn()
+    const { show, hide, unmount } = createLayer({ onPressEscape, lockScrollOnVisible: true })
 
     await show()
 
@@ -55,9 +71,9 @@ describe('useOverlayManager', () => {
     unmount()
   })
 
-  it('should keep page interaction disabled until every overlay unlocks', async () => {
-    const first = createManager({ lockScrollOnVisible: true })
-    const second = createManager({ lockScrollOnVisible: true })
+  it('should keep page interaction disabled until every layer unlocks', async () => {
+    const first = createLayer({ lockScrollOnVisible: true })
+    const second = createLayer({ lockScrollOnVisible: true })
 
     await first.show()
     await second.show()
@@ -72,10 +88,35 @@ describe('useOverlayManager', () => {
     second.unmount()
   })
 
-  function createEscapeManager() {
+  it('should allocate a paint order above every open layer when none is given', async () => {
+    const first = createLayer({})
+    const second = createLayer({})
+
+    expect(first.zIndex.value).toBeUndefined()
+
+    await first.show()
+    expect(first.zIndex.value).toBe(LAYER_Z_INDEX_BASE + 1)
+
+    await second.show()
+    expect(second.zIndex.value).toBe(LAYER_Z_INDEX_BASE + 2)
+
+    first.unmount()
+    second.unmount()
+  })
+
+  it('should keep an explicit z-index', async () => {
+    const layer = createLayer({ zIndex: 42 })
+
+    await layer.show()
+    expect(layer.zIndex.value).toBe(42)
+
+    layer.unmount()
+  })
+
+  function createEscapeLayer() {
     const onPressEscape = vi.fn()
     const { unmount } = useSetupWrapper(() =>
-      useOverlayManager({
+      useOverlayLayer({
         visible: true,
         onPressEscape,
       }),
@@ -85,7 +126,7 @@ describe('useOverlayManager', () => {
   }
 
   it('should ignore Escape while composing', () => {
-    const { onPressEscape, unmount } = createEscapeManager()
+    const { onPressEscape, unmount } = createEscapeLayer()
     const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
     Object.assign(event, { isComposing: true })
 
@@ -97,7 +138,7 @@ describe('useOverlayManager', () => {
   })
 
   it('should ignore Escape already handled by a nested component', () => {
-    const { onPressEscape, unmount } = createEscapeManager()
+    const { onPressEscape, unmount } = createEscapeLayer()
     const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
 
     event.preventDefault()
@@ -109,7 +150,7 @@ describe('useOverlayManager', () => {
   })
 
   it('should ignore repeated Escape', () => {
-    const { onPressEscape, unmount } = createEscapeManager()
+    const { onPressEscape, unmount } = createEscapeLayer()
     const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
     Object.assign(event, { repeat: true })
 
@@ -120,52 +161,26 @@ describe('useOverlayManager', () => {
     unmount()
   })
 
-  function createOverlay(handler: () => boolean | void, zIndex?: number, level?: number) {
-    const { unmount } = useSetupWrapper(() =>
-      useOverlayManager({
-        visible: true,
-        onPressEscape: handler,
-        zIndex: () => zIndex,
-        level: () => level,
-      }),
-    )
-
-    return unmount
-  }
-
-  it('should continue to the next overlay when the top one does not consume Escape', () => {
-    const outer = vi.fn(() => true)
-    const inner = vi.fn(() => false)
+  it('should route Escape only to the topmost layer and consume it', () => {
+    const outer = vi.fn()
+    const inner = vi.fn()
     const unmountOuter = createOverlay(outer)
     const unmountInner = createOverlay(inner)
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-
-    expect(inner).toHaveBeenCalledOnce()
-    expect(outer).toHaveBeenCalledOnce()
-
-    unmountOuter()
-    unmountInner()
-  })
-
-  it('should stop at the first overlay that consumes Escape', () => {
-    const outer = vi.fn(() => true)
-    const inner = vi.fn(() => true)
-    const unmountOuter = createOverlay(outer)
-    const unmountInner = createOverlay(inner)
-
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    document.dispatchEvent(event)
 
     expect(inner).toHaveBeenCalledOnce()
     expect(outer).not.toHaveBeenCalled()
+    expect(event.defaultPrevented).toBe(true)
 
     unmountOuter()
     unmountInner()
   })
 
-  it('should order overlays by z-index before registration order', () => {
-    const high = vi.fn(() => true)
-    const low = vi.fn(() => true)
+  it('should order layers by z-index before registration order', () => {
+    const high = vi.fn()
+    const low = vi.fn()
     const unmountHigh = createOverlay(high, 20)
     const unmountLow = createOverlay(low, 5)
 
@@ -178,40 +193,51 @@ describe('useOverlayManager', () => {
     unmountLow()
   })
 
-  it('should order layers at the same level by registration order', () => {
-    const dialog = vi.fn(() => true)
-    const nested = vi.fn(() => true)
-    const unmountDialog = createOverlay(dialog, 0, 0)
-    const unmountNested = createOverlay(nested, 0, 0)
+  it('should close layers in the same host in registration order', () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    const unmountFirst = createOverlay(first, 0)
+    const unmountSecond = createOverlay(second, 0)
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 
-    expect(nested).toHaveBeenCalledOnce()
-    expect(dialog).not.toHaveBeenCalled()
+    expect(second).toHaveBeenCalledOnce()
+    expect(first).not.toHaveBeenCalled()
 
-    unmountDialog()
-    unmountNested()
+    unmountFirst()
+    unmountSecond()
   })
 
-  it('should let a deeper top-layer level win over a higher z-index', () => {
-    const outer = vi.fn(() => true)
-    const inner = vi.fn(() => true)
-    const unmountOuter = createOverlay(outer, 1000, 0)
-    const unmountInner = createOverlay(inner, 0, 0.5)
+  it('should let a layer hosted in a dialog win over a higher z-index on the page', () => {
+    const dialog = document.createElement('dialog')
+    const host = document.createElement('div')
+    const dialogId = Symbol('dialog-layer')
+
+    host.setAttribute('data-dialog-layer-host', '')
+    dialog.append(host)
+    document.body.append(dialog)
+    registerLayer({ id: dialogId, kind: 'dialog', dialog })
+
+    const page = vi.fn()
+    const hosted = vi.fn()
+    const unmountPage = createOverlay(page, 1000)
+    const unmountHosted = createOverlay(hosted, 0, host)
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
 
-    expect(inner).toHaveBeenCalledOnce()
-    expect(outer).not.toHaveBeenCalled()
+    expect(hosted).toHaveBeenCalledOnce()
+    expect(page).not.toHaveBeenCalled()
 
-    unmountOuter()
-    unmountInner()
+    unmountPage()
+    unmountHosted()
+    unregisterLayer(dialogId)
+    dialog.remove()
   })
 
-  it('should react to lockScrollOnVisible changing while the overlay is open', async () => {
+  it('should react to lockScrollOnVisible changing while the layer is open', async () => {
     const visible = ref(true)
     const lockScrollOnVisible = ref(false)
-    const { unmount } = useSetupWrapper(() => useOverlayManager({ visible, lockScrollOnVisible }))
+    const { unmount } = useSetupWrapper(() => useOverlayLayer({ visible, lockScrollOnVisible }))
 
     expect(document.documentElement.classList.contains('pointer-events-none')).toBe(false)
 

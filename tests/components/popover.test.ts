@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { defineComponent, h, ref } from 'vue'
 import Overlay from '../../src/components/overlay/index.vue'
 import Popover from '../../src/components/popover/index.vue'
+import { LAYER_Z_INDEX_BASE } from '../../src/constants/layer'
 
 const mocks = vi.hoisted(() => ({
   // The reveal converges over a few passes; every pass has to agree on the same result.
@@ -1384,6 +1385,51 @@ describe('popover', () => {
     wrapper.unmount()
   })
 
+  it('should stack a popover opened later above the one already open', async () => {
+    const first = mount(Popover, {
+      attachTo: document.body,
+      props: { modelValue: true, trigger: 'manual' },
+      slots: { default: '<button>First</button>', content: '<span>First</span>' },
+    })
+
+    await flush()
+
+    const second = mount(Popover, {
+      attachTo: document.body,
+      props: { modelValue: true, trigger: 'manual' },
+      slots: { default: '<button>Second</button>', content: '<span>Second</span>' },
+    })
+
+    await flush()
+
+    const indexes = Array.from(
+      document.body.querySelectorAll<HTMLElement>('.pxd-popover--wrapper'),
+    ).map((panel) => Number(panel.style.getPropertyValue('--popover-index')))
+
+    expect(indexes).toHaveLength(2)
+    expect(indexes[0]).toBeGreaterThanOrEqual(LAYER_Z_INDEX_BASE)
+    expect(indexes[1]).toBe((indexes[0] ?? 0) + 1)
+
+    first.unmount()
+    second.unmount()
+  })
+
+  it('should keep an explicit z-index on the panel', async () => {
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: { modelValue: true, trigger: 'manual', zIndex: 3000 },
+      slots: { default: '<button>Trigger</button>', content: '<span>Content</span>' },
+    })
+
+    await flush()
+
+    const panel = document.body.querySelector<HTMLElement>('.pxd-popover--wrapper')!
+
+    expect(panel.style.getPropertyValue('--popover-index')).toBe('3000')
+
+    wrapper.unmount()
+  })
+
   it('should render the single child as the trigger when as-child is set', () => {
     const wrapper = mount(Popover, {
       attachTo: document.body,
@@ -1857,6 +1903,33 @@ describe('popover', () => {
     expect(panel.getAttribute('data-visible')).toBe('false')
     expect(panel.contains(document.activeElement)).toBe(false)
     expect(document.activeElement).not.toBe(trigger)
+
+    wrapper.unmount()
+  })
+
+  it('should keep the panel in a dialog holding the trigger when that dialog has no PXD host', async () => {
+    const Host = defineComponent({
+      components: { Popover },
+      template: `
+        <dialog open>
+          <Popover trigger="click">
+            <button type="button" data-trigger>Open</button>
+            <template #content><span>Content</span></template>
+          </Popover>
+        </dialog>
+      `,
+    })
+    const wrapper = mount(Host, { attachTo: document.body })
+
+    const trigger = document.body.querySelector<HTMLButtonElement>('[data-trigger]')!
+    trigger.click()
+    await flush()
+
+    const dialog = document.body.querySelector('dialog')!
+    const panel = dialog.querySelector('.pxd-popover--wrapper')
+
+    expect(panel).not.toBeNull()
+    expect(panel?.getAttribute('data-visible')).toBe('true')
 
     wrapper.unmount()
   })

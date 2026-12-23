@@ -1,7 +1,9 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
-import { nextTick } from 'vue'
+import { defineComponent, nextTick, ref } from 'vue'
 import Drawer from '../../src/components/drawer/index.vue'
+import Popover from '../../src/components/popover/index.vue'
+import { pressEscape } from '../helpers/dialog'
 import { pointerEvent, setElementSize } from '../helpers/pointer'
 
 describe('drawer', () => {
@@ -126,6 +128,32 @@ describe('drawer', () => {
     wrapper.unmount()
   })
 
+  it('should name and describe the dialog element', async () => {
+    const wrapper = mount(Drawer, {
+      attachTo: document.body,
+      props: {
+        modelValue: true,
+        heading: 'Drawer Title',
+        subtitle: 'Drawer Details',
+      },
+    })
+    await nextTick()
+
+    const dialog = document.body.querySelector('dialog')!
+    const heading = document.getElementById(dialog.getAttribute('aria-labelledby')!)!
+    const subtitle = document.getElementById(dialog.getAttribute('aria-describedby')!)!
+
+    expect(heading.textContent).toContain('Drawer Title')
+    expect(subtitle.textContent).toContain('Drawer Details')
+
+    const panel = document.body.querySelector('[data-drawer]')!
+
+    expect(panel.getAttribute('aria-labelledby')).toBe(dialog.getAttribute('aria-labelledby'))
+    expect(panel.getAttribute('aria-describedby')).toBe(dialog.getAttribute('aria-describedby'))
+
+    wrapper.unmount()
+  })
+
   it('should keep the header childless without heading, subtitle or close button', async () => {
     const wrapper = mount(Drawer, {
       attachTo: document.body,
@@ -172,7 +200,7 @@ describe('drawer', () => {
     })
     await nextTick()
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
 
     expect(wrapper.emitted('update:model-value')).toEqual([[false]])
@@ -192,7 +220,7 @@ describe('drawer', () => {
     })
     await nextTick()
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
 
     expect(beforeClose).toHaveBeenLastCalledWith('escape-key')
@@ -228,7 +256,7 @@ describe('drawer', () => {
     })
     await nextTick()
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
     await nextTick()
 
@@ -440,6 +468,40 @@ describe('drawer', () => {
     await nextTick()
 
     expect(wrapper.emitted('update:model-value')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('should keep a popover opened inside the drawer inside the dialog host', async () => {
+    const Host = defineComponent({
+      components: { Drawer, Popover },
+      setup() {
+        return { visible: ref(true) }
+      },
+      template: `
+        <Drawer v-model="visible">
+          <Popover trigger="click">
+            <button type="button">Open</button>
+            <template #content><span>Menu</span></template>
+          </Popover>
+        </Drawer>
+      `,
+    })
+    const wrapper = mount(Host, { attachTo: document.body })
+    await nextTick()
+
+    document.body.querySelector<HTMLButtonElement>('[data-popover]')!.click()
+    await vi.waitFor(() =>
+      expect(document.body.querySelector('.pxd-popover--wrapper')).not.toBeNull(),
+    )
+
+    const dialog = document.body.querySelector('dialog')!
+    const panel = document.body.querySelector('.pxd-popover--wrapper')
+
+    expect(panel?.parentElement).toBe(dialog.querySelector('[data-dialog-layer-host]'))
+    expect(Array.from(dialog.childNodes).some((node) => node.nodeType === Node.TEXT_NODE)).toBe(
+      false,
+    )
 
     wrapper.unmount()
   })

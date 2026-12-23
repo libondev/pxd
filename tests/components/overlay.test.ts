@@ -55,7 +55,7 @@ describe('overlay', () => {
     wrapper.unmount()
   })
 
-  it('should reach the underlying overlay when the top one disables escape', async () => {
+  it('should keep the overlay underneath when the top one disables escape', async () => {
     const Demo = defineComponent({
       components: { Overlay },
       setup() {
@@ -73,11 +73,14 @@ describe('overlay', () => {
     const wrapper = mount(Demo, { attachTo: document.body })
     await flush()
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    const event = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true })
+
+    document.dispatchEvent(event)
     await flush()
 
+    expect(event.defaultPrevented).toBe(true)
     expect((wrapper.vm as any).inner).toBe(true)
-    expect((wrapper.vm as any).outer).toBe(false)
+    expect((wrapper.vm as any).outer).toBe(true)
 
     wrapper.unmount()
   })

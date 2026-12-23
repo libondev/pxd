@@ -50,7 +50,7 @@ function openTour() {
 | model-value | `boolean` | `false` | Whether the tour is visible |
 | current | `number` | `0` | Index of the active step, supports `v-model:current` |
 | steps | `TourStep[]` | - | Steps to walk through |
-| z-index | `number` | `10` | Stacking order of the overlay, highlight frame and bubble |
+| z-index | `number` | `1000` | Stacking order of the overlay, highlight frame and bubble |
 | show-skip | `boolean` | `true` | Show the skip button in the bubble |
 | show-progress | `boolean` | `true` | Show the `current / total` counter in the bubble |
 

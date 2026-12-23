@@ -495,7 +495,7 @@ const content = 'The button is the trigger, without a wrapper element.'
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| z-index | `number \| string` | - | Custom `z-index` for the Popover wrapper |
+| z-index | `number \| string` | - | Custom `z-index` for the Popover wrapper; without it a popover opened later stacks above the ones already open |
 | offset | `number` | - | Gap in `px` between the Popover and its trigger |
 | trigger | `'click' \| 'hover' \| 'contextmenu' \| 'manual' \| ('click' \| 'hover' \| 'contextmenu' \| 'manual')[]` | `() => ['hover']` | Trigger methods; takes one or an array of `hover`, `click`, `contextmenu`, `manual` |
 | trigger-selector | `string` | - | Selector for multiple DOM triggers inside the default slot. |

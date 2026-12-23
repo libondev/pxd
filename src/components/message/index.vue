@@ -2,10 +2,11 @@
 import type { MessageItemConfig, MessageUpdateParams } from '../../composables/use-message'
 import type { MessageEmits, MessageProps } from './types'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useTopLayerTarget } from '../../composables/_internal/use-layer-stack.js'
 import { useMessageGroup } from '../../composables/_internal/use-message-group.js'
-import { useTopLayerTarget } from '../../composables/_internal/use-overlay-manager.js'
 import { useDocumentHidden } from '../../composables/use-document-hidden.js'
 import { UPDATE_MESSAGE_EVENT_NAME } from '../../composables/use-message.js'
+import { MESSAGE_Z_INDEX } from '../../constants/layer.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { cachedOff, cachedOn } from '../../utils/event.js'
 import { getCssUnitValue } from '../../utils/format.js'
@@ -32,6 +33,7 @@ const messageGroupStyle = computed(() => {
   const frontHeight = groupMessages.value[0]?.height || 0
 
   return {
+    zIndex: MESSAGE_Z_INDEX,
     '--message-width': getCssUnitValue(props.width),
     '--message-front-height': getCssUnitValue(frontHeight),
     '--message-deck-offset': `${MESSAGE_GAP}px`,
@@ -225,7 +227,7 @@ defineExpose({
   <PClientTeleport :to="topLayerTarget">
     <section
       data-message
-      class="pxd-message h-0 fixed z-50 w-(--message-width)"
+      class="pxd-message h-0 fixed w-(--message-width)"
       aria-live="polite"
       :aria-label="configProvider.locale.message.notifications"
       :data-expand="Boolean(groupExpand)"

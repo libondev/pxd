@@ -7,6 +7,7 @@ import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { changeDetailsFor } from '../../composables/_internal/use-change-details.js'
 import { useTourTarget } from '../../composables/_internal/use-tour-target.js'
 import { useMotionReduced } from '../../composables/use-motion-reduce.js'
+import { LAYER_Z_INDEX_BASE } from '../../constants/layer.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { cachedOff, cachedOn, isCompositionKeydown } from '../../utils/event.js'
 import { clampValue } from '../../utils/format.js'
@@ -24,7 +25,7 @@ defineOptions({
 const props = withDefaults(defineProps<TourProps>(), {
   modelValue: false,
   current: 0,
-  zIndex: 10,
+  zIndex: LAYER_Z_INDEX_BASE,
   showSkip: true,
   showProgress: true,
 })

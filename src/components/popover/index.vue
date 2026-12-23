@@ -4,6 +4,7 @@ import type { ComponentPublicInstance } from 'vue'
 import { computed, mergeProps, onUpdated, shallowRef, useAttrs, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useFocusScope } from '../../composables/_internal/use-focus-scope.js'
+import { allocateLayerZIndex, getLayerTarget } from '../../composables/_internal/use-layer-stack.js'
 import { usePopover } from '../../composables/_internal/use-popover.js'
 import { PRESET_MEDIA_QUERIES, useMediaQuery } from '../../composables/use-media-query.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -49,22 +50,24 @@ let warnedForward = false
 const arrowRef = shallowRef<HTMLElement | null>(null)
 const triggerRef = shallowRef<HTMLElement | null>(null)
 const wrapperRef = shallowRef<HTMLElement | null>(null)
+const allocatedZIndex = shallowRef<number>()
 
+const panelZIndex = computed(() => (props.zIndex === '' ? undefined : props.zIndex))
+const effectiveZIndex = computed(() => panelZIndex.value ?? allocatedZIndex.value)
 const overlayZIndex = computed(() => {
-  if (props.zIndex === undefined || props.zIndex === '') {
+  const value = effectiveZIndex.value
+
+  if (value === undefined) {
     return undefined
   }
 
-  const value = Number(props.zIndex)
+  const number = Number(value)
 
-  return Number.isFinite(value) ? value : undefined
+  return Number.isFinite(number) ? number : undefined
 })
 
 const panelRole = computed(() => props.contentRole || 'dialog')
-const panelZIndex = computed(() => (props.zIndex === '' ? undefined : props.zIndex))
-const teleportTarget = computed(
-  () => triggerRef.value?.closest<HTMLElement>('dialog[open]') ?? 'body',
-)
+const teleportTarget = computed(() => getLayerTarget(triggerRef.value))
 const isAsChild = computed(() => props.asChild && !props.triggerSelector)
 
 const isSmallScreen = useMediaQuery(PRESET_MEDIA_QUERIES.IS_XS)
@@ -121,11 +124,14 @@ const popover = usePopover({
   shrinkWidth: () => props.shrinkWidth,
   closeOnInvisible: () => props.closeOnInvisible,
   closeOnOutsideClick: () => props.closeOnOutsideClick,
-  zIndex: () => panelZIndex.value,
+  zIndex: () => effectiveZIndex.value,
   triggerRef,
   wrapperRef,
   arrowRef,
-  onBeforeShow: () => capturePreOpenFocus(),
+  onBeforeShow: () => {
+    capturePreOpenFocus()
+    allocatedZIndex.value = panelZIndex.value === undefined ? allocateLayerZIndex() : undefined
+  },
   onVisibleChange: (visible) => emits('visible-change', visible),
   onShow: () => {
     emits('show')
@@ -291,7 +297,7 @@ defineExpose({
             :data-leave-motion="configProvider.leaveMotion"
           >
             <div
-              class="pxd-popover--content bg-background-100 shadow-border-menu rounded-xl h-full max-h-inherit max-w-inherit overflow-auto"
+              class="pxd-popover--content h-full max-h-inherit max-w-inherit overflow-auto rounded-xl bg-background-100 shadow-border-menu"
               :class="contentClass"
             >
               <slot

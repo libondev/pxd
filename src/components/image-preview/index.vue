@@ -17,11 +17,10 @@ import IconZoomIn from '@tabler/icons-vue/icons/IconZoomIn'
 import IconZoomOut from '@tabler/icons-vue/icons/IconZoomOut'
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
-import { useDialogLayer } from '../../composables/_internal/use-dialog-layer.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { clampValue } from '../../utils/format.js'
 import { isServer } from '../../utils/is.js'
-import PClientTeleport from '../_internal/client-teleport.vue'
+import PDialogLayer from '../_internal/dialog-layer.vue'
 
 interface SourceState {
   status: ImagePreviewStatus
@@ -97,13 +96,6 @@ const imageStyle = computed(() => ({
 }))
 
 const configProvider = useConfigProvider()
-
-const { setDialogRef, isClosing, onCancel, onNativeClose, onDialogSubmit, onAfterLeave } =
-  useDialogLayer({
-    visible: () => isVisible.value,
-    closeOnPressEscape: () => props.closeOnPressEscape,
-    onClose: () => close(),
-  })
 
 useAgentNode({
   name: 'image-preview',
@@ -430,138 +422,133 @@ defineExpose({
     </button>
   </div>
 
-  <PClientTeleport to="body">
-    <dialog
-      :ref="setDialogRef"
-      class="pxd-dialog inset-0 m-0 p-0 pointer-events-auto fixed size-full max-h-full max-w-full overflow-visible border-0 bg-transparent text-inherit outline-none backdrop:hidden"
-      :data-closing="isClosing || undefined"
+  <PDialogLayer
+    :visible="isVisible"
+    transition="pxd-transition--fade"
+    :backdrop="false"
+    :aria-label="dialogLabel"
+    :request-close="close"
+    :close-on-press-escape="closeOnPressEscape"
+    :close-on-outside-click="false"
+    @keydown="onKeydown"
+  >
+    <div
+      ref="panelRef"
+      data-image-preview-dialog
       :aria-label="dialogLabel"
-      @cancel="onCancel"
-      @close="onNativeClose"
-      @keydown="onKeydown"
-      @submit="onDialogSubmit"
+      class="pxd-image-preview--dialog inset-0 text-white pointer-events-auto fixed flex flex-col bg-background-100/80 outline-none select-none"
+      @click="onBackdropClick"
     >
-      <Transition name="pxd-transition--fade" appear @after-leave="onAfterLeave">
-        <div
-          v-if="isVisible"
-          ref="panelRef"
-          data-image-preview-dialog
-          :aria-label="dialogLabel"
-          class="pxd-image-preview--dialog inset-0 text-white pointer-events-auto fixed flex flex-col bg-background-100/80 outline-none select-none"
-          @click="onBackdropClick"
-        >
-          <div
-            data-image-preview-stage
-            class="min-h-0 relative flex-1 touch-none overflow-hidden"
-            :class="isDragging ? 'cursor-grabbing' : 'cursor-grab'"
-            @pointerdown="onPointerDown"
-            @wheel.prevent="onWheel"
-            @click="onBackdropClick"
+      <div
+        data-image-preview-stage
+        class="min-h-0 relative flex-1 touch-none overflow-hidden"
+        :class="isDragging ? 'cursor-grabbing' : 'cursor-grab'"
+        @pointerdown="onPointerDown"
+        @wheel.prevent="onWheel"
+        @click="onBackdropClick"
+      >
+        <template v-if="currentItem">
+          <img
+            v-if="currentItem.src"
+            :key="currentItem.src"
+            :src="currentItem.src"
+            :alt="currentItem.image.alt || `Image ${currentIndex + 1}`"
+            draggable="false"
+            class="inset-1 absolute m-auto max-h-full max-w-full object-contain shadow-border-menu"
+            :style="imageStyle"
+          />
+
+          <slot
+            v-else-if="currentItem.status === 'loading'"
+            name="loading"
+            :index="currentIndex"
+            :item="currentItem.image"
           >
-            <template v-if="currentItem">
-              <img
-                v-if="currentItem.src"
-                :key="currentItem.src"
-                :src="currentItem.src"
-                :alt="currentItem.image.alt || `Image ${currentIndex + 1}`"
-                draggable="false"
-                class="inset-1 absolute m-auto max-h-full max-w-full object-contain shadow-border-menu"
-                :style="imageStyle"
+            <span class="flex size-full items-center justify-center">
+              <IconLoader
+                aria-hidden="true"
+                class="motion-safe:animate-spin size-em text-foreground-secondary"
               />
-
-              <slot
-                v-else-if="currentItem.status === 'loading'"
-                name="loading"
-                :index="currentIndex"
-                :item="currentItem.image"
-              >
-                <span class="flex size-full items-center justify-center">
-                  <IconLoader
-                    aria-hidden="true"
-                    class="motion-safe:animate-spin size-em text-foreground-secondary"
-                  />
-                </span>
-              </slot>
-
-              <slot v-else name="error" :index="currentIndex" :item="currentItem.image">
-                <span
-                  class="text-sm flex size-full items-center justify-center text-foreground-secondary"
-                >
-                  Failed to load image
-                </span>
-              </slot>
-            </template>
-          </div>
-
-          <button
-            v-if="images.length > 1"
-            type="button"
-            aria-label="Previous image"
-            class="left-4"
-            :class="ARROW_CLASS"
-            @click="switchBy(-1)"
-          >
-            <IconChevronLeft aria-hidden="true" class="size-5" />
-          </button>
-
-          <button
-            v-if="images.length > 1"
-            type="button"
-            aria-label="Next image"
-            class="right-4"
-            :class="ARROW_CLASS"
-            @click="switchBy(1)"
-          >
-            <IconChevronRight aria-hidden="true" class="size-5" />
-          </button>
-
-          <div
-            class="bottom-4 p-1 gap-0.5 backdrop-blur-sm shadow-sm bg-black/50 absolute left-1/2 flex -translate-x-1/2 items-center rounded-lg"
-          >
-            <button type="button" aria-label="Zoom out" :class="CONTROL_CLASS" @click="zoomOut">
-              <IconZoomOut class="size-em" aria-hidden="true" />
-            </button>
-
-            <span data-image-preview-zoom class="min-w-12 text-sm text-center tabular-nums">
-              {{ zoomPercent }}
             </span>
+          </slot>
 
-            <button type="button" aria-label="Zoom in" :class="CONTROL_CLASS" @click="zoomIn">
-              <IconZoomIn class="size-em" aria-hidden="true" />
-            </button>
-
+          <slot v-else name="error" :index="currentIndex" :item="currentItem.image">
             <span
-              v-if="images.length > 1"
-              data-image-preview-counter
-              aria-live="polite"
-              class="px-1.5 text-sm whitespace-nowrap tabular-nums"
+              class="text-sm flex size-full items-center justify-center text-foreground-secondary"
             >
-              {{ currentIndex + 1 }} / {{ images.length }}
+              Failed to load image
             </span>
+          </slot>
+        </template>
+      </div>
 
-            <button type="button" aria-label="Rotate" :class="CONTROL_CLASS" @click="rotate">
-              <IconRotateClockwise class="size-em" aria-hidden="true" />
-            </button>
+      <button
+        v-if="images.length > 1"
+        type="button"
+        aria-label="Previous image"
+        class="left-4"
+        :class="ARROW_CLASS"
+        @click="switchBy(-1)"
+      >
+        <IconChevronLeft aria-hidden="true" class="size-5" />
+      </button>
 
-            <button type="button" aria-label="Reset" :class="CONTROL_CLASS" @click="reset">
-              <IconRefresh class="size-em" aria-hidden="true" />
-            </button>
+      <button
+        v-if="images.length > 1"
+        type="button"
+        aria-label="Next image"
+        class="right-4"
+        :class="ARROW_CLASS"
+        @click="switchBy(1)"
+      >
+        <IconChevronRight aria-hidden="true" class="size-5" />
+      </button>
 
-            <button type="button" aria-label="Download" :class="CONTROL_CLASS" @click="download">
-              <IconDownload class="size-em" aria-hidden="true" />
-            </button>
+      <div
+        class="bottom-4 p-1 gap-0.5 backdrop-blur-sm shadow-sm bg-black/50 absolute left-1/2 flex -translate-x-1/2 items-center rounded-lg"
+      >
+        <button type="button" aria-label="Zoom out" :class="CONTROL_CLASS" @click="zoomOut">
+          <IconZoomOut class="size-em" aria-hidden="true" />
+        </button>
 
-            <button
-              type="button"
-              :aria-label="configProvider.locale.interaction.close"
-              :class="CONTROL_CLASS"
-              @click="close"
-            >
-              <IconX class="size-em" aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-      </Transition>
-    </dialog>
-  </PClientTeleport>
+        <span data-image-preview-zoom class="min-w-12 text-sm text-center tabular-nums">
+          {{ zoomPercent }}
+        </span>
+
+        <button type="button" aria-label="Zoom in" :class="CONTROL_CLASS" @click="zoomIn">
+          <IconZoomIn class="size-em" aria-hidden="true" />
+        </button>
+
+        <span
+          v-if="images.length > 1"
+          data-image-preview-counter
+          aria-live="polite"
+          class="px-1.5 text-sm whitespace-nowrap tabular-nums"
+        >
+          {{ currentIndex + 1 }} / {{ images.length }}
+        </span>
+
+        <button type="button" aria-label="Rotate" :class="CONTROL_CLASS" @click="rotate">
+          <IconRotateClockwise class="size-em" aria-hidden="true" />
+        </button>
+
+        <button type="button" aria-label="Reset" :class="CONTROL_CLASS" @click="reset">
+          <IconRefresh class="size-em" aria-hidden="true" />
+        </button>
+
+        <button type="button" aria-label="Download" :class="CONTROL_CLASS" @click="download">
+          <IconDownload class="size-em" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          :aria-label="configProvider.locale.interaction.close"
+          :class="CONTROL_CLASS"
+          @click="close"
+        >
+          <IconX class="size-em" aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  </PDialogLayer>
 </template>

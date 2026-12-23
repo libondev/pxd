@@ -5,6 +5,8 @@ import ApprovalCard from '../../src/components/approval-card/index.vue'
 import Input from '../../src/components/input/index.vue'
 import Modal from '../../src/components/modal/index.vue'
 import Popover from '../../src/components/popover/index.vue'
+import { getOpenDialogs } from '../../src/composables/_internal/use-layer-stack'
+import { pressEscape } from '../helpers/dialog'
 import { pointerEvent, setElementSize } from '../helpers/pointer'
 
 function mockCompactScreen(matches: boolean) {
@@ -62,6 +64,24 @@ describe('modal', () => {
     wrapper.unmount()
   })
 
+  it('should put its style variable on the dialog element', async () => {
+    const wrapper = mount(Modal, {
+      attachTo: document.body,
+      props: {
+        modelValue: true,
+        width: '600px',
+      },
+    })
+    await nextTick()
+
+    const dialog = document.body.querySelector('dialog')!
+
+    expect(dialog.className).toContain('pxd-dialog')
+    expect(dialog.style.getPropertyValue('--modal-width')).toBe('600px')
+
+    wrapper.unmount()
+  })
+
   it('should default closeOnPressEscape to true', () => {
     const wrapper = mount(Modal)
 
@@ -87,7 +107,7 @@ describe('modal', () => {
     })
     await nextTick()
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
 
     expect(wrapper.emitted('update:model-value')).toEqual([[false]])
@@ -107,7 +127,7 @@ describe('modal', () => {
     })
     await nextTick()
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
 
     expect(beforeClose).toHaveBeenLastCalledWith('escape-key')
@@ -141,7 +161,7 @@ describe('modal', () => {
     })
     await nextTick()
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
     await nextTick()
 
@@ -367,8 +387,12 @@ describe('modal', () => {
     )
 
     const panel = document.body.querySelector('.pxd-popover--wrapper')
+    const dialog = document.body.querySelector('dialog')!
 
-    expect(panel?.parentElement?.tagName).toBe('DIALOG')
+    expect(panel?.parentElement).toBe(dialog.querySelector('[data-dialog-layer-host]'))
+    expect(Array.from(dialog.childNodes).some((node) => node.nodeType === Node.TEXT_NODE)).toBe(
+      false,
+    )
 
     wrapper.unmount()
   })
@@ -398,7 +422,7 @@ describe('modal', () => {
       ).toBe('true'),
     )
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await vi.waitFor(() =>
       expect(
         document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible'),
@@ -425,11 +449,122 @@ describe('modal', () => {
     vm.second = true
     await nextTick()
 
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    pressEscape()
     await nextTick()
 
     expect(vm.first).toBe(true)
     expect(vm.second).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('should leave Escape to the dialog that opened last when a lower dialog holds a popover', async () => {
+    const Host = defineComponent({
+      components: { Modal, Popover },
+      setup() {
+        return { first: ref(true), second: ref(false) }
+      },
+      template: `
+        <div>
+          <Modal v-model="first">
+            <Popover trigger="click">
+              <button type="button">Open</button>
+              <template #content><span>Menu</span></template>
+            </Popover>
+          </Modal>
+          <Modal v-model="second"><span>Second</span></Modal>
+        </div>
+      `,
+    })
+    const wrapper = mount(Host, { attachTo: document.body })
+    const vm = wrapper.vm as unknown as { first: boolean; second: boolean }
+    await nextTick()
+
+    document.body.querySelector<HTMLButtonElement>('[data-popover]')!.click()
+    await vi.waitFor(() =>
+      expect(
+        document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible'),
+      ).toBe('true'),
+    )
+
+    vm.second = true
+    await nextTick()
+
+    pressEscape()
+    await nextTick()
+
+    expect(vm.first).toBe(true)
+    expect(vm.second).toBe(false)
+    expect(document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible')).toBe(
+      'true',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('should close the dialog before a page-level popover on Escape', async () => {
+    const Host = defineComponent({
+      components: { Modal, Popover },
+      setup() {
+        return { visible: ref(false) }
+      },
+      template: `
+        <div>
+          <Popover trigger="click">
+            <button type="button">Open</button>
+            <template #content><span>Menu</span></template>
+          </Popover>
+          <Modal v-model="visible"><span>Content</span></Modal>
+        </div>
+      `,
+    })
+    const wrapper = mount(Host, { attachTo: document.body })
+    const vm = wrapper.vm as unknown as { visible: boolean }
+    await nextTick()
+
+    document.body.querySelector<HTMLButtonElement>('[data-popover]')!.click()
+    await vi.waitFor(() =>
+      expect(
+        document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible'),
+      ).toBe('true'),
+    )
+
+    vm.visible = true
+    await nextTick()
+
+    pressEscape()
+    await nextTick()
+
+    expect(vm.visible).toBe(false)
+    expect(document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible')).toBe(
+      'true',
+    )
+
+    wrapper.unmount()
+  })
+
+  it('should name and describe the dialog element', async () => {
+    const wrapper = mount(Modal, {
+      attachTo: document.body,
+      props: {
+        modelValue: true,
+        heading: 'Modal Title',
+        subtitle: 'Modal Details',
+      },
+    })
+    await nextTick()
+
+    const dialog = document.body.querySelector('dialog')!
+    const heading = document.getElementById(dialog.getAttribute('aria-labelledby')!)!
+    const subtitle = document.getElementById(dialog.getAttribute('aria-describedby')!)!
+
+    expect(heading.textContent).toContain('Modal Title')
+    expect(subtitle.textContent).toContain('Modal Details')
+
+    const panel = document.body.querySelector('[data-modal]')!
+
+    expect(panel.getAttribute('aria-labelledby')).toBe(dialog.getAttribute('aria-labelledby'))
+    expect(panel.getAttribute('aria-describedby')).toBe(dialog.getAttribute('aria-describedby'))
 
     wrapper.unmount()
   })
@@ -455,36 +590,99 @@ describe('modal', () => {
     wrapper.unmount()
   })
 
-  it('should trap Tab navigation only while open', async () => {
+  it('should close on a native close request without a keystroke', async () => {
     const wrapper = mount(Modal, {
       attachTo: document.body,
       props: {
         modelValue: true,
       },
+    })
+    await nextTick()
+
+    const dialog = document.body.querySelector('dialog')!
+
+    dialog.dispatchEvent(new Event('cancel', { cancelable: true }))
+    await nextTick()
+
+    expect(wrapper.emitted('update:model-value')).toEqual([[false]])
+
+    wrapper.unmount()
+  })
+
+  it('should focus the initial focus target when the modal opens', async () => {
+    const wrapper = mount(Modal, {
+      attachTo: document.body,
+      props: {
+        modelValue: true,
+        initialFocus: '[data-initial]',
+      },
       slots: {
-        default: '<button data-first>First</button><button data-last>Last</button>',
+        default: '<button>First</button><button data-initial>Initial</button>',
       },
     })
     await nextTick()
 
-    const first = document.body.querySelector<HTMLButtonElement>('[data-first]')!
-    const last = document.body.querySelector<HTMLButtonElement>('[data-last]')!
-
-    last.focus()
-    const tabOpen = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })
-    document.dispatchEvent(tabOpen)
-
-    expect(tabOpen.defaultPrevented).toBe(true)
-    expect(document.activeElement).toBe(first)
-
-    await wrapper.setProps({ modelValue: false })
-    await nextTick()
-
-    const tabClosed = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true })
-    document.dispatchEvent(tabClosed)
-    expect(tabClosed.defaultPrevented).toBe(false)
+    expect(document.activeElement).toBe(document.body.querySelector('[data-initial]'))
 
     wrapper.unmount()
+  })
+
+  it('should ignore the close request of an Escape a popover inside it consumed', async () => {
+    const Host = defineComponent({
+      components: { Modal, Popover },
+      setup() {
+        return { visible: ref(true) }
+      },
+      template: `
+        <Modal v-model="visible">
+          <Popover trigger="click">
+            <button type="button">Open</button>
+            <template #content><span>Menu</span></template>
+          </Popover>
+        </Modal>
+      `,
+    })
+    const wrapper = mount(Host, { attachTo: document.body })
+    await nextTick()
+
+    document.body.querySelector<HTMLButtonElement>('[data-popover]')!.click()
+    await vi.waitFor(() =>
+      expect(
+        document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible'),
+      ).toBe('true'),
+    )
+
+    pressEscape(document, { forceCancel: true })
+    await vi.waitFor(() =>
+      expect(
+        document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible'),
+      ).toBe('false'),
+    )
+
+    expect(wrapper.findComponent(Modal).emitted('update:model-value')).toBeUndefined()
+
+    pressEscape()
+    await nextTick()
+
+    expect((wrapper.vm as unknown as { visible: boolean }).visible).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('should leave the layer stack when unmounted while open', async () => {
+    const wrapper = mount(Modal, {
+      attachTo: document.body,
+      props: {
+        modelValue: true,
+      },
+    })
+    await nextTick()
+
+    expect(getOpenDialogs()).toHaveLength(1)
+
+    wrapper.unmount()
+
+    expect(getOpenDialogs()).toHaveLength(0)
   })
 
   it('should follow a native close it did not start', async () => {
@@ -521,17 +719,13 @@ describe('modal', () => {
 
     input.focus()
 
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
-    )
+    pressEscape(input)
     await nextTick()
 
     expect((wrapper.vm as unknown as { value: string }).value).toBe('')
     expect((wrapper.vm as unknown as { visible: boolean }).visible).toBe(true)
 
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
-    )
+    pressEscape(input)
     await nextTick()
 
     expect((wrapper.vm as unknown as { visible: boolean }).visible).toBe(false)
@@ -552,16 +746,12 @@ describe('modal', () => {
 
     const card = document.body.querySelector<HTMLElement>('[data-approval-card]')!
 
-    card.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
-    )
+    pressEscape(card)
     await nextTick()
 
     expect((wrapper.vm as unknown as { visible: boolean }).visible).toBe(true)
 
-    card.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
-    )
+    pressEscape(card)
     await nextTick()
 
     expect((wrapper.vm as unknown as { visible: boolean }).visible).toBe(false)

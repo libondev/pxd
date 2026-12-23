@@ -1,10 +1,7 @@
 <script lang="ts" setup>
 import type { OverlayEmits, OverlayProps } from './types'
 import { computed } from 'vue'
-import {
-  getNestedLevel,
-  useOverlayManager,
-} from '../../composables/_internal/use-overlay-manager.js'
+import { useOverlayLayer } from '../../composables/_internal/use-overlay-layer.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { NOOP } from '../../utils/event.js'
 import PClientTeleport from '../_internal/client-teleport.vue'
@@ -24,20 +21,16 @@ const props = withDefaults(defineProps<OverlayProps>(), {
 
 const emits = defineEmits<OverlayEmits>()
 
-const computedStyle = computed(() => ({
-  '--overlay-index': props.zIndex,
-}))
-
 const configProvider = useConfigProvider()
 
-useOverlayManager({
+const { zIndex } = useOverlayLayer({
   visible: () => props.modelValue,
-  level: () => getNestedLevel(props.to),
+  target: () => props.to,
   zIndex: () => props.zIndex,
   lockScrollOnVisible: () => props.lockScrollOnVisible,
   onPressEscape: (ev: KeyboardEvent) => {
     if (!props.closeOnPressEscape) {
-      return false
+      return
     }
 
     emits('escape', ev)
@@ -45,10 +38,12 @@ useOverlayManager({
     if (!ev.defaultPrevented) {
       emits('update:model-value', false)
     }
-
-    return true
   },
 })
+
+const computedStyle = computed(() => ({
+  '--overlay-index': zIndex.value,
+}))
 
 function onOverlayClick(ev: PointerEvent) {
   emits('click', ev)

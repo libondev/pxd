@@ -328,7 +328,7 @@ a comment beside the fix.
 ### POverlay locks the root, so slotted content must re-enable pointer events
 
 - **Symptom**: An overlay panel built on `POverlay` renders correctly but ignores every click; only Escape still closes it.
-- **Cause**: `useOverlayManager` puts `pointer-events: none` on `<html>` while an overlay is open, and `pointer-events` is inherited. `POverlay` re-enables it only on its own mask, not on the slotted panel. Its `z-index` prop likewise styles the mask, not the slot.
+- **Cause**: `useLayerScroll` puts `pointer-events: none` on `<html>` while a layer that locks the page is open, and `pointer-events` is inherited. `POverlay` re-enables it only on its own mask, not on the slotted panel. Its `z-index` prop likewise styles the mask, not the slot.
 - **Fix**: Give the teleported panel `pointer-events-auto`. If it is not a top-layer dialog, give it its own stacking value; `PImagePreview` now renders its own `<dialog>`, so the top layer owns the order and no local `z-index` is needed.
 
 ### `whitespace-pre` content leaks its intrinsic width into the ancestor layout
@@ -530,3 +530,16 @@ a comment beside the fix.
 - **Symptom**: `PCodeBlock` capped its height and put `overflow-y: auto` on the body, while the `<pre>` inside kept `overflow-x: auto`. A payload wider and taller than the box showed no horizontal scrollbar until the reader scrolled to the very bottom of the content, so long lines looked unreachable.
 - **Cause**: The horizontal scrollbar is painted at the bottom of the box that owns the scroll range. An inner scroller's height is its full content height, not the visible height, so its scrollbar lands outside the capped area.
 - **Fix**: One scroller owns both axes: the body takes `overflow: auto` and the `<pre>` grows to `w-max min-w-full` instead of scrolling. An overlay that must stay clear of that scrollbar (the clip fade) has to live *inside* the scroller — a sibling is painted above the scrollbar and blurs it — and its flow height is cancelled with `-mt-16` so the pinned band adds no scroll range.
+
+### A dialog's Escape is the native `cancel`, so a layer above owns the keystroke
+
+- **Symptom**: Pressing Esc with a popover open inside a modal closed the dialog underneath as well, or the popover was left open while the dialog closed; and a handler that only listened to `cancel` never closed in tests.
+- **Cause**: A modal dialog has two Escape routes — the browser's own close request (delivered as `cancel`, and the spec's "a canceled keydown suppresses the request" rule is not honored by every engine) and any document `keydown` listener. Routing both is how a single Esc closes two layers.
+- **Fix**: The dialog's only Escape entry is `cancel`: prevent it, ignore it when a portal layer consumed the keystroke, otherwise run the guarded close. `use-layer-stack` hands `keydown` to the topmost portal layer only — it consumes the press whether or not it closes, so a layer that keeps Escape disabled no longer closes the dialog underneath — and records the keystroke it consumed (`consumeEscapeHandledByPortal()` clears the flag on read; `keyup` clears it too) so the dialog's `cancel` for that same press is a no-op regardless of engine. The document listener is attached while any layer is open — even only a dialog — so the flag is reset by every Escape, not by the previous one.
+- **Testing note**: happy-dom's `<dialog>` never synthesizes `cancel` from a keydown. `tests/helpers/dialog.ts` `pressEscape()` dispatches the keydown and, unless it was handled, the `cancel` a browser sends; `{ forceCancel: true }` models an engine that ignores the keydown's `defaultPrevented`.
+
+### A modal `<dialog>` already contains and returns focus
+
+- **Symptom**: The dialog layer ran a hand-written Tab trap and disabled its return-focus option, because the browser's modal containment and focus return already did the same thing.
+- **Cause**: Treating `<dialog>` like a `fixed` div with a native close button still means hand-owning focus, the way every non-native modal has to.
+- **Fix**: Dialogs rely on native containment and return; only an explicit `initialFocus` target is applied, post-flush and watching `[dialogRef, visible]` so a layer that starts visible (its dialog arrives with the client teleport) also gets it. Adding `trap` or `returnFocus` back to a dialog scope duplicates the browser.

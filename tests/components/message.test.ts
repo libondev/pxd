@@ -4,6 +4,7 @@ import { defineComponent, h, nextTick, ref } from 'vue'
 import Message from '../../src/components/message/index.vue'
 import Modal from '../../src/components/modal/index.vue'
 import { UPDATE_MESSAGE_EVENT_NAME } from '../../src/composables/use-message'
+import { MESSAGE_Z_INDEX } from '../../src/constants/layer'
 
 function dispatchCreate(data: any) {
   const ev = new CustomEvent(UPDATE_MESSAGE_EVENT_NAME, {
@@ -60,6 +61,8 @@ describe('message', () => {
       attachTo: document.body,
     })
     await flushTeleportAndTransitions(wrapper)
+
+    expect((messageSection() as HTMLElement).style.zIndex).toBe(String(MESSAGE_Z_INDEX))
 
     dispatchCreate({
       id: 'k1',
@@ -387,8 +390,13 @@ describe('message over a dialog', () => {
     await nextTick()
 
     const section = messageSection()
+    const dialog = document.body.querySelector('dialog')!
 
-    expect(section.closest('dialog')).not.toBeNull()
+    expect(section.parentElement).toBe(dialog.querySelector('[data-dialog-layer-host]'))
+    expect(section.closest('dialog')).toBe(dialog)
+    expect(Array.from(dialog.childNodes).some((node) => node.nodeType === Node.TEXT_NODE)).toBe(
+      false,
+    )
 
     ;(wrapper.vm as unknown as { visible: boolean }).visible = false
 
