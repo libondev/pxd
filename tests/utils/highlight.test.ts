@@ -55,10 +55,29 @@ describe('highlightAll', () => {
     })
   })
 
+  it('highlights a diff fence with the git-diff grammar', async () => {
+    const highlights = new Map<string, Set<Range>>()
+    class StubHighlight extends Set<Range> {}
+
+    vi.stubGlobal('CSS', { highlights })
+    vi.stubGlobal('Highlight', StubHighlight)
+
+    document.body.innerHTML =
+      '<pre><code class="language-diff">@@ -1 +1 @@\n-old\n+new</code></pre>'
+
+    await highlightAll()
+
+    expect([...highlights.keys()].sort()).toEqual(['deleted', 'inserted', 'numeric'])
+  })
+
   it('has a loader for every grammar microlighter ships', () => {
+    // microlighter ships the diff grammar as `git-diff`; the loader key is the fence language
+    // (`diff`) every caller actually writes.
+    const RENAMED_GRAMMARS: Record<string, string> = { 'git-diff': 'diff' }
     const shipped = readdirSync(resolve('node_modules/microlighter/dist/grammars'))
       .filter((name) => name.endsWith('.js'))
       .map((name) => name.slice(0, -3))
+      .map((name) => RENAMED_GRAMMARS[name] ?? name)
 
     expect(Object.keys(grammarLoaders).sort()).toEqual(shipped.sort())
   })
