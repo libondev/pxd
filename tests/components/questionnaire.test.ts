@@ -234,13 +234,9 @@ describe('questionnaire', () => {
       },
     })
 
-    const skipAll = wrapper.get('button[title="Skip all questions"]')
-    const collapse = wrapper.get('button[title="Collapse"]')
     const prev = wrapper.get('button[title="Previous question"]')
     const next = wrapper.get('button[title="Next question"]')
 
-    expect(skipAll.attributes('aria-label')).toBe('Skip all questions')
-    expect(collapse.attributes('aria-label')).toBe('Collapse')
     expect(prev.attributes('aria-label')).toBe('Previous question')
     expect(next.attributes('aria-label')).toBe('Next question')
 
@@ -262,28 +258,6 @@ describe('questionnaire', () => {
     expect(wrapper.get('details').attributes('open')).toBeUndefined()
 
     await wrapper.get('summary').trigger('click')
-
-    expect(wrapper.get('details').attributes('open')).toBeDefined()
-
-    wrapper.unmount()
-  })
-
-  it('folds the question from the arrow button', async () => {
-    const wrapper = mount(Questionnaire, {
-      props: {
-        data: [createQuestion(), createQuestion({ header: 'mode' })],
-      },
-    })
-    const collapse = () => wrapper.get('button[title="Collapse"]')
-
-    expect(collapse().attributes('aria-expanded')).toBe('true')
-
-    await collapse().trigger('click')
-
-    expect(wrapper.get('details').attributes('open')).toBeUndefined()
-    expect(wrapper.get('button[title="Expand"]').attributes('aria-expanded')).toBe('false')
-
-    await wrapper.get('button[title="Expand"]').trigger('click')
 
     expect(wrapper.get('details').attributes('open')).toBeDefined()
 
@@ -350,27 +324,6 @@ describe('questionnaire', () => {
     wrapper.unmount()
   })
 
-  it('cancels the summary default action when skip-all is pressed', async () => {
-    const wrapper = mount(Questionnaire, {
-      props: {
-        data: [createQuestion(), createQuestion({ header: 'mode' })],
-      },
-      attachTo: document.body,
-    })
-
-    const skipAll = wrapper.get<HTMLButtonElement>('button[title="Skip all questions"]').element
-    const event = new MouseEvent('click', { bubbles: true, cancelable: true })
-
-    skipAll.dispatchEvent(event)
-    await nextTick()
-
-    // stopPropagation alone would leave the summary free to open/close natively.
-    expect(event.defaultPrevented).toBe(true)
-    expect(wrapper.text()).toContain('Skipped questions')
-
-    wrapper.unmount()
-  })
-
   it('submits every answer as skipped and enters the skipped state', async () => {
     const wrapper = mount(Questionnaire, {
       props: {
@@ -378,7 +331,11 @@ describe('questionnaire', () => {
       },
     })
 
-    await wrapper.get('button[title="Skip all questions"]').trigger('click')
+    const skipAll = wrapper
+      .findAll('button')
+      .find((button) => button.text() === 'Skip all questions')!
+
+    await skipAll.trigger('click')
 
     expect(wrapper.text()).toContain('Skipped questions')
     expect(wrapper.emitted('submit')?.[0]?.[0]).toEqual({

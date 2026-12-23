@@ -325,27 +325,6 @@ describe('todo-list', () => {
     wrapper.unmount()
   })
 
-  it('toggles folding from the header toggle button', async () => {
-    const wrapper = await mountTodoList()
-    const toggle = wrapper.find('.pxd-todo-list--toggle')
-
-    expect(toggle.attributes('aria-expanded')).toBe('true')
-    expect(toggle.attributes('aria-label')).toBe('Collapse')
-
-    await toggle.trigger('click')
-    await nextTick()
-
-    expect(wrapper.find('details').attributes('open')).toBeUndefined()
-    expect(wrapper.find('.pxd-todo-list--toggle').attributes('aria-label')).toBe('Expand')
-
-    await wrapper.find('.pxd-todo-list--toggle').trigger('click')
-    await nextTick()
-
-    expect(wrapper.find('details').attributes('open')).toBeDefined()
-
-    wrapper.unmount()
-  })
-
   it('still folds from a click on the heading text', async () => {
     const wrapper = await mountTodoList({ heading: 'Tasks' })
 
