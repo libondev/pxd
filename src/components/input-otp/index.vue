@@ -8,7 +8,6 @@ import { useTailwindVariant } from '../../composables/_internal/use-tailwind-var
 import { BASIC_HEIGHTS, SIZE_TEXT_CLASS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
 import { getUniqueId } from '../../utils/helper.js'
-import { isUndefined } from '../../utils/is.js'
 
 defineOptions({
   name: 'PInputOtp',
@@ -17,16 +16,15 @@ defineOptions({
 
 const props = withDefaults(defineProps<InputOtpProps>(), {
   length: 4,
-  modelValue: '',
   mode: 'numeric',
-  placeholder: '○',
+  placeholder: '',
 })
 
 const emits = defineEmits<InputOtpEmits>()
 
-const NUMERIC_REGEX = /^\d+$/
-const ALPHABETIC_REGEX = /^[a-z]+$/i
-const ALPHANUMERIC_REGEX = /^[0-9a-z]+$/i
+const NUMERIC_REGEX = /\d/
+const ALPHABETIC_REGEX = /[a-z]/i
+const ALPHANUMERIC_REGEX = /[0-9a-z]/i
 const fallbackId = getUniqueId('p-input-otp')
 
 const patternRegex = computed(() => {
@@ -43,14 +41,14 @@ const patternRegex = computed(() => {
 
 const inputsRef = shallowRef<HTMLInputElement[]>([])
 const inputMode = computed(() => {
-  return props.mode.startsWith('numeric') ? 'numeric' : 'text'
+  return props.mode === 'numeric' ? 'numeric' : 'text'
 })
-const inputType = computed(() => {
-  if (props.mode.includes('password')) {
-    return 'password'
+const maskChar = computed(() => {
+  if (!props.mask) {
+    return ''
   }
 
-  return 'text'
+  return typeof props.mask === 'string' ? props.mask : '•'
 })
 
 const {
@@ -72,9 +70,11 @@ const {
 })
 
 const configProvider = useConfigProvider()
-const { modelValue, change } = useModelValue(props, emits)
-
-let localValue: string = modelValue.value
+const { modelValue, change } = useModelValue(props, emits, { defaultValue: '' })
+const cells = shallowRef(
+  Array.from({ length: props.length }, (_, index) => modelValue.value?.[index] ?? ''),
+)
+const currentValue = computed(() => cells.value.join(''))
 
 const { classes } = useTailwindVariant(
   {
@@ -106,185 +106,239 @@ const { classes } = useTailwindVariant(
 
 useAgentNode({
   name: 'input-otp',
-  state: () => ({ value: modelValue.value ?? '', length: props.length }),
+  state: () => ({ value: currentValue.value, length: props.length }),
   actions: {
-    setValue: (value) => {
-      commitValue(String(value ?? ''), 'api')
+    setValue: (next) => {
+      commitValue(String(next ?? ''), 'api')
     },
   },
 })
 
-function replaceCharAt(str: string, index: number, char: string) {
-  return str.substring(0, index) + char + str.substring(index + 1)
+function toCells(input: string) {
+  return Array.from({ length: props.length }, (_, index) => input[index] ?? '')
 }
 
-function commitValue(value: string, reason: InputOtpChangeReason) {
-  const accepted = change(value, { reason })
+function getCellDisplay(index: number) {
+  const char = cells.value[index] ?? ''
 
-  if (accepted && value.length === props.length) {
-    emits('complete', value)
-  }
-}
-
-function setInputValue(value: string, index?: number) {
-  if (isUndefined(index)) {
-    localValue = value
-  } else {
-    inputsRef.value[index]!.value = value
-    localValue = replaceCharAt(localValue, index, value)
-  }
-
-  commitValue(localValue, 'typed')
-}
-
-function focusInputField(dir: 'next' | 'prev', index: number): void
-function focusInputField(dir: 'first' | 'last', index?: number): void
-function focusInputField(dir: 'next' | 'prev' | 'first' | 'last', index?: number): void {
-  let correctIndex = -1
-
-  if (dir === 'next') {
-    correctIndex = index! + 1
-  } else if (dir === 'prev') {
-    correctIndex = index! - 1
-  } else if (dir === 'first') {
-    correctIndex = 0
-  } else if (dir === 'last') {
-    correctIndex = props.length - 1
-  }
-
-  if (correctIndex < 0 || correctIndex >= props.length) {
-    return
-  }
-
-  inputsRef.value[correctIndex]!.select()
+  return char && maskChar.value ? maskChar.value : char
 }
 
 function getFirstEmptyIndex() {
-  const length = localValue.length
-
-  if (length === props.length) {
-    return localValue.split('').findIndex((value) => !value)
-  }
-
-  return length
+  return cells.value.findIndex((char) => !char)
 }
 
-function onInputElFocus(ev: FocusEvent) {
-  const inputEl = ev.target as HTMLInputElement
-  inputEl.select?.()
-}
+function commitCells(next: string[], reason: InputOtpChangeReason) {
+  const nextValue = next.join('')
 
-function onContainerClick(ev: MouseEvent) {
-  const input = ev.target as HTMLInputElement
-
-  if (input.tagName !== 'INPUT') {
-    return
-  }
-
-  const index = Number(input.dataset.index)
-  const firstEmptyIndex = getFirstEmptyIndex()
-
-  if (index === firstEmptyIndex || firstEmptyIndex >= props.length) {
-    return
-  }
-
-  inputsRef.value[firstEmptyIndex]?.select()
-}
-function onCompositionEnd(ev: CompositionEvent) {
-  const input = ev.target as HTMLInputElement
-  const index = Number(input.dataset.index)
-  const value = ev.data
-
-  if (validateInputValue(value)) {
-    setInputValue(value)
-
-    return
-  }
-
-  setInputValue('', index)
-}
-function validateInputValue(value: string) {
-  if (!value) {
+  if (nextValue === currentValue.value) {
     return false
   }
 
+  const accepted = change(nextValue, { reason })
+
+  if (!accepted) {
+    return false
+  }
+
+  cells.value = next
+
+  if (nextValue.length === props.length) {
+    emits('complete', nextValue)
+  }
+
+  return true
+}
+
+function commitValue(next: string, reason: InputOtpChangeReason) {
+  return commitCells(toCells(next), reason)
+}
+
+function getIndex(ev: Event) {
+  return Number((ev.target as HTMLInputElement).dataset.index)
+}
+
+function focusInput(index: number) {
+  const input = inputsRef.value[index]
+
+  if (!input) {
+    return
+  }
+
+  input.focus()
+  input.select()
+}
+
+function fillFrom(index: number, text: string) {
+  const next = [...cells.value]
+
+  for (const [offset, char] of [...text].entries()) {
+    const position = index + offset
+
+    if (position >= props.length) {
+      break
+    }
+
+    next[position] = char
+  }
+
+  return next
+}
+
+function clearBox(index: number) {
+  if (!cells.value[index]) {
+    return
+  }
+
+  const next = [...cells.value]
+
+  next[index] = ''
+  commitCells(next, 'typed')
+}
+
+function isValidChar(char: string) {
   if (patternRegex.value) {
-    return [...value].every((character) => patternRegex.value!.test(character))
+    return patternRegex.value.test(char)
   }
 
-  const { mode } = props
-
-  if (mode.startsWith('numeric')) {
-    return NUMERIC_REGEX.test(value)
-  } else if (mode.startsWith('alphabetic')) {
-    return ALPHABETIC_REGEX.test(value)
-  } else if (mode.startsWith('alphanumeric')) {
-    return ALPHANUMERIC_REGEX.test(value)
+  if (props.mode === 'numeric') {
+    return NUMERIC_REGEX.test(char)
   }
 
-  return false
+  if (props.mode === 'alphabetic') {
+    return ALPHABETIC_REGEX.test(char)
+  }
+
+  return ALPHANUMERIC_REGEX.test(char)
 }
+
+function validateInputValue(input: string) {
+  return input.length > 0 && [...input].every(isValidChar)
+}
+
+function onInputElFocus(ev: FocusEvent) {
+  const input = ev.target as HTMLInputElement
+
+  input.select()
+}
+
+function onFocusIn(ev: FocusEvent) {
+  const root = ev.currentTarget as HTMLElement
+  const related = ev.relatedTarget
+
+  if (!(related instanceof Node) || !root.contains(related)) {
+    emits('focus', ev)
+  }
+
+  onInputElFocus(ev)
+}
+
+function onFocusOut(ev: FocusEvent) {
+  const root = ev.currentTarget as HTMLElement
+  const related = ev.relatedTarget
+
+  if (related instanceof Node && root.contains(related)) {
+    return
+  }
+
+  emits('blur', ev)
+}
+
+function onContainerClick(ev: MouseEvent) {
+  const target = ev.target as HTMLElement
+  const index = target.tagName === 'INPUT' ? getIndex(ev) : -1
+  const firstEmptyIndex = getFirstEmptyIndex()
+
+  if (firstEmptyIndex === -1 || index === firstEmptyIndex) {
+    return
+  }
+
+  focusInput(firstEmptyIndex)
+}
+
 function onContainerKeydown(ev: KeyboardEvent) {
-  const index = Number((ev.target as HTMLInputElement).dataset.index)
-  const key = ev.key
+  const index = getIndex(ev)
 
-  if (key === 'ArrowLeft') {
+  if (ev.key === 'ArrowLeft') {
     ev.preventDefault()
-    focusInputField('prev', index)
-  } else if (key === 'ArrowRight') {
+    focusInput(index - 1)
+  } else if (ev.key === 'ArrowRight') {
     ev.preventDefault()
-    focusInputField('next', index)
+    focusInput(index + 1)
+  } else if (ev.key === 'Home') {
+    ev.preventDefault()
+    focusInput(0)
+  } else if (ev.key === 'End') {
+    ev.preventDefault()
+    focusInput(props.length - 1)
   }
+
+  emits('keydown', ev)
 }
 
-function onBeforeInputValue(ev: Event) {
+function onBoxBeforeInput(ev: Event) {
   const event = ev as InputEvent
 
-  if (event.isComposing) {
+  if (event.isComposing || isReadonly.value) {
     ev.preventDefault()
     return
   }
 
-  const input = event.target as HTMLInputElement
-  const index = Number(input.dataset.index)
-  const value = event.data || ''
+  const index = getIndex(event)
+  const type = event.inputType
 
-  if (event.inputType === 'deleteContentBackward') {
+  if (type === 'deleteContentBackward') {
     ev.preventDefault()
-    setInputValue('', index)
-    focusInputField('prev', index)
-  } else if (event.inputType === 'deleteContentForward') {
+    clearBox(index)
+    focusInput(index - 1)
+  } else if (type === 'deleteContentForward') {
     ev.preventDefault()
-    setInputValue('', index)
-  } else if (event.inputType === 'insertCompositionText') {
+    clearBox(index)
+  } else if (type === 'insertCompositionText') {
     ev.preventDefault()
-  } else if (event.inputType === 'insertText') {
+  } else if (type === 'insertText' || type === 'insertReplacementText') {
     ev.preventDefault()
+    const text = event.data ?? ''
 
-    if (validateInputValue(value)) {
-      setInputValue(value, index)
-      focusInputField('next', index)
+    if (validateInputValue(text)) {
+      commitCells(fillFrom(index, text), 'typed')
+      focusInput(index + [...text].length)
     }
   }
 }
 
-function onInputPastedValue(ev: ClipboardEvent) {
-  ev.preventDefault()
-  const text = ev.clipboardData?.getData('text')
+function onBoxCompositionEnd(ev: CompositionEvent) {
+  const index = getIndex(ev)
+  const text = ev.data
 
-  if (!text) {
+  if (validateInputValue(text)) {
+    commitCells(fillFrom(index, text), 'typed')
     return
   }
 
-  const slicedText = text.slice(0, props.length)
+  clearBox(index)
+}
 
-  if (validateInputValue(slicedText)) {
-    setInputValue(slicedText)
+function onBoxPaste(ev: ClipboardEvent) {
+  ev.preventDefault()
+
+  if (isReadonly.value) {
+    return
+  }
+
+  const raw = ev.clipboardData?.getData('text') ?? ''
+  const transformed = props.pasteTransformer ? props.pasteTransformer(raw) : raw.replace(/\s+/g, '')
+  const text = transformed.slice(0, props.length)
+
+  if (text && validateInputValue(text)) {
+    commitValue(text, 'typed')
   }
 }
 
 function focus() {
-  focusInputField('first')
+  const firstEmptyIndex = getFirstEmptyIndex()
+
+  focusInput(firstEmptyIndex === -1 ? 0 : firstEmptyIndex)
 }
 
 function blur() {
@@ -292,13 +346,22 @@ function blur() {
 }
 
 watch(
+  () => props.length,
+  () => {
+    cells.value = toCells(currentValue.value)
+  },
+)
+
+watch(
   () => props.modelValue,
   (newValue) => {
-    if (newValue === localValue) {
+    const next = newValue ?? ''
+
+    if (next === currentValue.value) {
       return
     }
 
-    localValue = newValue
+    cells.value = toCells(next)
   },
 )
 
@@ -309,34 +372,39 @@ defineExpose({
 </script>
 
 <template>
-  <label
+  <div
     data-input-otp
+    role="group"
     v-bind="$attrs"
     class="pxd-input-otp gap-1.5 flex size-max items-center"
     @keydown="onContainerKeydown"
-    @compositionend="onCompositionEnd"
-    @focusin="onInputElFocus"
     @click="onContainerClick"
+    @focusin="onFocusIn"
+    @focusout="onFocusOut"
+    @beforeinput="onBoxBeforeInput"
+    @compositionend="onBoxCompositionEnd"
+    @paste="onBoxPaste"
   >
     <div v-for="(n, i) of length" :key="n" :class="classes">
       <input
         ref="inputsRef"
         :id="i === 0 ? controlId : controlId + '-' + (i + 1)"
-        :value="modelValue[i]"
+        :value="getCellDisplay(i)"
         :aria-label="`pin code ${n} of ${length}`"
-        :type="inputType"
+        type="text"
         :data-index="i"
-        class="aspect-square size-full appearance-none rounded-inherit border-none bg-transparent text-center font-inherit outline-none placeholder:text-gray-600 placeholder:select-none focus:placeholder:opacity-0 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-700 disabled:placeholder:text-gray-400 motion-safe:transition-appearance"
-        minlength="1"
+        class="aspect-square size-full appearance-none rounded-inherit border-none bg-transparent text-center font-inherit slashed-zero outline-none placeholder:text-gray-600 placeholder:select-none focus:placeholder:opacity-0 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-700 disabled:placeholder:text-gray-400 motion-safe:transition-appearance"
         maxlength="1"
         autocorrect="off"
-        autocomplete="off"
+        autocomplete="one-time-code"
         autocapitalize="off"
+        spellcheck="false"
         data-form-type="other"
         data-1p-ignore
         data-lpignore="true"
         data-bwignore
         data-protonpass-ignore
+        :autofocus="autofocus && i === 0"
         :readonly="isReadonly"
         :disabled="isDisabled"
         :aria-disabled="isDisabled"
@@ -345,9 +413,9 @@ defineExpose({
         :aria-describedby="describedBy || undefined"
         :placeholder="placeholder"
         :inputmode="inputMode"
-        @paste="onInputPastedValue"
-        @beforeinput="onBeforeInputValue"
       />
     </div>
-  </label>
+
+    <input v-if="name" type="hidden" :name="name" :value="currentValue" />
+  </div>
 </template>

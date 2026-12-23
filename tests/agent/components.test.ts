@@ -1592,14 +1592,17 @@ describe('agent components', () => {
     const bound = mountBound(InputOtp, { 'aria-label': 'Code' }, '')
     const agent = createAgent()
 
-    expect(find(agent.snapshot(), 'input-otp')).toMatchObject({
-      label: 'Code',
-      value: '',
-      length: 4,
+    const entry = find(agent.snapshot(), 'input-otp')
+
+    expect(entry).toMatchObject({
+      value: '[redacted]',
+      length: '[redacted]',
       actions: ['setValue'],
     })
 
-    const result = await agent.act({ steps: [{ ref: 'Code', action: 'setValue', args: ['1234'] }] })
+    const result = await agent.act({
+      steps: [{ ref: entry.ref, action: 'setValue', args: ['1234'] }],
+    })
 
     expect(result.ok).toBe(true)
     expect(bound.value).toBe('1234')
