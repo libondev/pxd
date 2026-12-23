@@ -279,47 +279,53 @@ afterEach(() => {
 describe('useMention invariants under random operation sequences', () => {
   const seeds = [1, 7, 42, 1337, 20260930, 987654321]
   const steps = 120
+  // 120 DOM-heavy steps per seed; the 5s default only holds on an idle machine.
+  const TEST_TIMEOUT = 30_000
 
   for (const seed of seeds) {
-    it('holds every invariant through ' + steps + ' random operations', () => {
-      const rng = makeRng(seed)
-      const h = createHarness('Hello <mention key="1">Alice</mention>tail')
-      const problems: string[] = []
-      open.push(h)
+    it(
+      'holds every invariant through ' + steps + ' random operations',
+      () => {
+        const rng = makeRng(seed)
+        const h = createHarness('Hello <mention key="1">Alice</mention>tail')
+        const problems: string[] = []
+        open.push(h)
 
-      for (let step = 0; step < steps; step++) {
-        const roll = rng()
+        for (let step = 0; step < steps; step++) {
+          const roll = rng()
 
-        if (roll < 0.15) {
-          caretAtRandomTextPosition(h.editor, rng)
-          collectViolations(h, problems, seed, step, 'caret move')
-          continue
+          if (roll < 0.15) {
+            caretAtRandomTextPosition(h.editor, rng)
+            collectViolations(h, problems, seed, step, 'caret move')
+            continue
+          }
+
+          let action = ''
+
+          if (roll < 0.5) {
+            const ch = TYPED.charAt(Math.floor(rng() * TYPED.length) % TYPED.length)
+            typeAtCaret(h.editor, ch)
+            action = 'type "' + ch + '"'
+          } else if (roll < 0.78) {
+            androidBackspace(h.editor)
+            action = 'backspace'
+          } else if (roll < 0.9) {
+            insertMentionLikeUser(h)
+            action = 'insert mention'
+          } else {
+            const html =
+              rng() < 0.5 ? '<b>bold</b> text' : 'plain <mention key="2">Bob</mention> tail'
+            pasteInto(h.editor, html)
+            action = 'paste'
+          }
+
+          collectViolations(h, problems, seed, step, action)
         }
 
-        let action = ''
-
-        if (roll < 0.5) {
-          const ch = TYPED.charAt(Math.floor(rng() * TYPED.length) % TYPED.length)
-          typeAtCaret(h.editor, ch)
-          action = 'type "' + ch + '"'
-        } else if (roll < 0.78) {
-          androidBackspace(h.editor)
-          action = 'backspace'
-        } else if (roll < 0.9) {
-          insertMentionLikeUser(h)
-          action = 'insert mention'
-        } else {
-          const html =
-            rng() < 0.5 ? '<b>bold</b> text' : 'plain <mention key="2">Bob</mention> tail'
-          pasteInto(h.editor, html)
-          action = 'paste'
-        }
-
-        collectViolations(h, problems, seed, step, action)
-      }
-
-      expect(problems).toEqual([])
-      expect(h.editor.querySelector('mention')).not.toBeNull()
-    })
+        expect(problems).toEqual([])
+        expect(h.editor.querySelector('mention')).not.toBeNull()
+      },
+      TEST_TIMEOUT,
+    )
   }
 })
