@@ -1,4 +1,4 @@
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted } from 'vue'
 
 /** Past this length the regex scan and one Range per token cost more than the colors are worth. */
 export const MAX_HIGHLIGHT_LENGTH = 20000
@@ -9,13 +9,16 @@ export const MAX_HIGHLIGHT_LENGTH = 20000
  */
 export const HIGHLIGHT_DELAY = 150
 
+const HIGHLIGHT_SELECTOR = 'pre > code, .pxd-code-block--line-code'
+
 type HighlightModule = typeof import('../../utils/_internal/highlight.js')
+type Work = (clear: Set<HTMLElement>, highlight: Set<HTMLElement>) => void
 
 const IMPORT_RETRY_DELAY = 30_000
 const MAX_IMPORT_ATTEMPTS = 3
 
 let modulePromise: Promise<HighlightModule | null> | null = null
-let pending = false
+const queue = new Set<Work>()
 let flushing = false
 let timer: ReturnType<typeof setTimeout> | undefined
 let retryAfter = 0
@@ -50,30 +53,51 @@ function loadModule(): Promise<HighlightModule | null> {
 }
 
 async function flush() {
-  if (flushing || !pending) {
+  if (flushing) {
+    return
+  }
+
+  if (!isHighlightSupported()) {
+    queue.clear()
+    return
+  }
+
+  if (!queue.size) {
     return
   }
 
   flushing = true
-  pending = false
+  const clear = new Set<HTMLElement>()
+  const highlight = new Set<HTMLElement>()
+  const work = [...queue]
+
+  queue.clear()
+
+  for (const job of work) {
+    job(clear, highlight)
+  }
+
+  for (const element of clear) {
+    highlight.delete(element)
+  }
 
   try {
     const module = await loadModule()
 
     if (module) {
-      // `.pxd-code-block--line-code` are the per-line code nodes of PCodeBlock's line mode;
-      // they sit inside a row wrapper instead of being a direct `pre > code` child.
-      await module.highlightAll({
-        selector: 'pre > code, .pxd-code-block--line-code',
-      })
+      if (clear.size) {
+        module.clearBlocks(clear)
+      }
+
+      if (highlight.size) {
+        await module.highlightBlocks([...highlight])
+      }
     }
   } catch {
-    // A failed run has already cleared its registered ranges. Keep later edits able to retry
-    // instead of disabling highlighting for every block in the session.
   } finally {
     flushing = false
 
-    if (pending) {
+    if (queue.size) {
       scheduleHighlight()
     }
   }
@@ -83,8 +107,6 @@ function scheduleHighlight() {
   if (!isHighlightSupported()) {
     return
   }
-
-  pending = true
 
   if (timer !== undefined || flushing) {
     return
@@ -96,19 +118,66 @@ function scheduleHighlight() {
   }, HIGHLIGHT_DELAY)
 }
 
-/**
- * `highlightAll()` clears every range the previous run registered and keeps its highlight sets in
- * module state, so one run per instance would wipe every other block. All blocks share one batched,
- * serialized run over `document`.
- */
-export function useCodeHighlight(canHighlight: () => boolean = () => true) {
-  const request = () => {
-    if (canHighlight()) {
-      scheduleHighlight()
+export function useCodeHighlight(
+  target: () => ParentNode | null | undefined,
+  canHighlight: () => boolean = () => true,
+) {
+  let elements = new Set<HTMLElement>()
+
+  const sync: Work = (clear, highlight) => {
+    const root = target()
+    const active = Boolean(root && canHighlight())
+    const current =
+      active && root ? [...root.querySelectorAll<HTMLElement>(HIGHLIGHT_SELECTOR)] : []
+    const next = new Set(current)
+
+    for (const element of elements) {
+      if (!next.has(element)) {
+        clear.add(element)
+      }
+    }
+
+    elements = next
+
+    if (active) {
+      for (const element of current) {
+        highlight.add(element)
+      }
     }
   }
 
+  const request = () => {
+    if (!isHighlightSupported()) {
+      return
+    }
+
+    queue.add(sync)
+    scheduleHighlight()
+  }
+
   onMounted(request)
+
+  onUnmounted(() => {
+    queue.delete(sync)
+
+    if (!elements.size) {
+      return
+    }
+
+    const removed = elements
+    elements = new Set()
+    queue.add((clear) => {
+      for (const element of removed) {
+        clear.add(element)
+      }
+    })
+
+    if (!flushing && timer === undefined) {
+      void flush()
+    } else {
+      scheduleHighlight()
+    }
+  })
 
   return { scheduleHighlight: request }
 }

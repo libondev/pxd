@@ -76,9 +76,10 @@ const lineRowClass = computed(() => {
 })
 const lineCodeClass = computed(() => (resolvedSize.value === 'lg' ? 'leading-6' : 'leading-5'))
 
-// A block without a language contributes no ranges, and a streaming block's text changes on every
-// token: each of those changes would rescan every other block for nothing.
-const { scheduleHighlight } = useCodeHighlight(() => Boolean(languageClass.value))
+const { scheduleHighlight } = useCodeHighlight(
+  () => bodyEl.value,
+  () => Boolean(languageClass.value),
+)
 const slots = useSlots()
 
 const { attrs, classes } = useTailwindVariant(

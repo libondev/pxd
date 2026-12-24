@@ -103,8 +103,20 @@ const loadGrammars = createGrammarLoader(
   (language) => grammarLoaders[language]?.() ?? Promise.resolve(null),
 )
 
-// Retained between scans so stale ranges are removed before replacements are created.
+type Grammars = Awaited<ReturnType<typeof loadGrammars>>
+
+type BlockRanges = Map<string, Range[]>
+
+type BlockEntry = {
+  language: string
+  node: Text
+  text: string
+  ranges: BlockRanges
+}
+
 const highlights = new Map<string, Highlight>()
+const blocks = new Map<HTMLElement, BlockEntry>()
+const regexes = new Map<string, RegExp>()
 
 const noMatch: MatchOffsets = { indices: [[Infinity, Infinity]] as MatchIndices }
 
@@ -173,7 +185,7 @@ const getCategory = (scope: string): string | undefined => {
   }
 }
 
-const addRange = (node: Text, start: number, end: number, scope: string) => {
+const addRange = (ranges: BlockRanges, node: Text, start: number, end: number, scope: string) => {
   const category = getCategory(scope)
 
   if (!category || start === end) {
@@ -184,22 +196,27 @@ const addRange = (node: Text, start: number, end: number, scope: string) => {
   range.setStart(node, start)
   range.setEnd(node, end)
 
-  let ranges = highlights.get(category)
+  let group = ranges.get(category)
 
-  if (!ranges) {
-    ranges = new Highlight()
-    highlights.set(category, ranges)
+  if (!group) {
+    group = []
+    ranges.set(category, group)
   }
 
-  ranges.add(range)
+  group.push(range)
 }
 
-const addCaptures = (node: Text, match: Match, captures: GrammarCaptures = {}) => {
+const addCaptures = (
+  ranges: BlockRanges,
+  node: Text,
+  match: Match,
+  captures: GrammarCaptures = {},
+) => {
   Object.entries(captures).forEach(([index, capture]) => {
     const offsets = match.indices[+index]
 
     if (offsets) {
-      addRange(node, offsets[0], offsets[1], capture.name)
+      addRange(ranges, node, offsets[0], offsets[1], capture.name)
     }
   })
 }
@@ -229,28 +246,24 @@ const getRules = (rule: GrammarRule | GrammarRule[] | undefined): GrammarRule[] 
   return rule.patterns || []
 }
 
-export const highlightAll = async ({
-  root = document,
-  selector = 'pre > code',
-  languageAliases,
-}: HighlightAllOptions = {}): Promise<HTMLElement[]> => {
-  const codeBlocks = ([...root.querySelectorAll(selector)] as HTMLElement[]).filter(getLanguage)
-  const languages = codeBlocks.map((codeBlock) =>
-    normalizeLanguage(getLanguage(codeBlock), languageAliases),
-  )
-  const grammars = await loadGrammars(languages)
-  const regexes = new Map<string, RegExp>()
-  let matches = new Map<string, MatchOffsets>()
+const tokenizeBlock = (
+  codeBlock: HTMLElement,
+  grammar: Grammar,
+  grammars: Grammars,
+): { node: Text; ranges: BlockRanges } | undefined => {
+  codeBlock.normalize()
 
-  highlights.forEach((ranges, category) => {
-    if (CSS.highlights.get(category) === ranges) {
-      CSS.highlights.delete(category)
-    }
+  const node = codeBlock.firstChild
 
-    ranges.clear()
-  })
+  if (node?.nodeType !== Node.TEXT_NODE || node.nextSibling) {
+    return undefined
+  }
 
-  const exec = (pattern: string, node: Text, start: number, end: number): Match | null => {
+  const text = node as Text
+  const ranges: BlockRanges = new Map()
+  const matches = new Map<string, MatchOffsets>()
+
+  const exec = (pattern: string, start: number, end: number): Match | null => {
     let match = matches.get(pattern)
 
     if (!match || match.indices[0][0] < start) {
@@ -262,7 +275,7 @@ export const highlightAll = async ({
       }
 
       regex.lastIndex = start
-      match = (regex.exec(node.data) as Match | null) || noMatch
+      match = (regex.exec(text.data) as Match | null) || noMatch
       matches.set(pattern, match)
     }
 
@@ -335,7 +348,6 @@ export const highlightAll = async ({
   }
 
   const nextRule = (
-    node: Text,
     contexts: RuleContext[],
     start: number,
     end: number,
@@ -344,7 +356,7 @@ export const highlightAll = async ({
 
     contexts.forEach((context) => {
       const pattern = (context.rule.match || context.rule.begin) as string
-      const match = exec(pattern, node, start, end)
+      const match = exec(pattern, start, end)
 
       if (!match) {
         return
@@ -359,7 +371,6 @@ export const highlightAll = async ({
   }
 
   const scanRegion = (
-    node: Text,
     rules: GrammarRule[],
     start: number,
     end: number,
@@ -371,8 +382,8 @@ export const highlightAll = async ({
     let cursor = start
 
     while (cursor < end) {
-      const candidate = nextRule(node, contexts, cursor, end)
-      const endMatch = closing ? exec(closing.pattern, node, cursor, end) : null
+      const candidate = nextRule(contexts, cursor, end)
+      const endMatch = closing ? exec(closing.pattern, cursor, end) : null
       const candidateStart = candidate?.match.indices[0][0] ?? Infinity
       const endStart = endMatch?.indices[0][0] ?? Infinity
 
@@ -392,17 +403,16 @@ export const highlightAll = async ({
 
       if (rule.match) {
         if (rule.name) {
-          addRange(node, match.indices[0][0], match.indices[0][1], rule.name)
+          addRange(ranges, text, match.indices[0][0], match.indices[0][1], rule.name)
         }
 
-        addCaptures(node, match, rule.captures)
+        addCaptures(ranges, text, match, rule.captures)
         cursor = match.indices[0][1] > cursor ? match.indices[0][1] : cursor + 1
 
         continue
       }
 
       const nested = scanRegion(
-        node,
         rule.patterns || [],
         match.indices[0][1],
         end,
@@ -415,17 +425,17 @@ export const highlightAll = async ({
       )
 
       if (rule.name) {
-        addRange(node, match.indices[0][0], nested.end, rule.name)
+        addRange(ranges, text, match.indices[0][0], nested.end, rule.name)
       }
 
       if (rule.contentName) {
-        addRange(node, match.indices[0][1], nested.contentEnd, rule.contentName)
+        addRange(ranges, text, match.indices[0][1], nested.contentEnd, rule.contentName)
       }
 
-      addCaptures(node, match, rule.beginCaptures || rule.captures)
+      addCaptures(ranges, text, match, rule.beginCaptures || rule.captures)
 
       if (nested.match) {
-        addCaptures(node, nested.match, rule.endCaptures || rule.captures)
+        addCaptures(ranges, text, nested.match, rule.endCaptures || rule.captures)
       }
 
       cursor = nested.end > cursor ? nested.end : cursor + 1
@@ -434,31 +444,165 @@ export const highlightAll = async ({
     return { contentEnd: end, end, match: null }
   }
 
-  codeBlocks.forEach((codeBlock, index) => {
-    const grammar = grammars.languages[languages[index]]
+  scanRegion(grammar.patterns, 0, text.data.length, grammar)
 
-    if (!grammar) {
-      return
+  return { node: text, ranges }
+}
+
+const addBlockRanges = (ranges: BlockRanges) => {
+  for (const [category, group] of ranges) {
+    let highlight = highlights.get(category)
+
+    if (!highlight) {
+      highlight = new Highlight()
+      highlights.set(category, highlight)
     }
 
-    codeBlock.normalize()
-
-    const node = codeBlock.firstChild
-
-    if (node?.nodeType !== Node.TEXT_NODE || node.nextSibling) {
-      return
+    for (const range of group) {
+      highlight.add(range)
     }
 
-    matches = new Map()
+    CSS.highlights.set(category, highlight)
+  }
+}
 
-    scanRegion(node as Text, grammar.patterns, 0, (node as Text).data.length, grammar)
+const removeBlock = (codeBlock: HTMLElement) => {
+  const entry = blocks.get(codeBlock)
+
+  if (!entry) {
+    return
+  }
+
+  blocks.delete(codeBlock)
+
+  for (const [category, group] of entry.ranges) {
+    const highlight = highlights.get(category)
+
+    if (!highlight) {
+      continue
+    }
+
+    for (const range of group) {
+      highlight.delete(range)
+    }
+
+    if (highlight.size === 0) {
+      highlights.delete(category)
+
+      if (CSS.highlights.get(category) === highlight) {
+        CSS.highlights.delete(category)
+      }
+    }
+  }
+}
+
+const updateBlock = (
+  codeBlock: HTMLElement,
+  rawLanguage: string,
+  languageAliases: Record<string, string> | undefined,
+  grammars: Grammars,
+) => {
+  const language = normalizeLanguage(rawLanguage, languageAliases)
+  const existing = blocks.get(codeBlock)
+
+  if (
+    existing &&
+    existing.language === language &&
+    codeBlock.firstChild === existing.node &&
+    existing.node.nextSibling === null &&
+    existing.node.data === existing.text
+  ) {
+    return
+  }
+
+  const grammar = grammars.languages[language]
+
+  if (!grammar) {
+    removeBlock(codeBlock)
+    return
+  }
+
+  removeBlock(codeBlock)
+
+  const tokenized = tokenizeBlock(codeBlock, grammar, grammars)
+
+  if (!tokenized) {
+    return
+  }
+
+  blocks.set(codeBlock, {
+    language,
+    node: tokenized.node,
+    text: tokenized.node.data,
+    ranges: tokenized.ranges,
   })
+  addBlockRanges(tokenized.ranges)
+}
 
-  highlights.forEach((ranges, category) => {
-    if (ranges.size) {
-      CSS.highlights.set(category, ranges)
+const updateBlocks = async (
+  elements: readonly HTMLElement[],
+  languageAliases?: Record<string, string>,
+): Promise<HTMLElement[]> => {
+  const targets = [...new Set(elements)]
+  const languages = new Set<string>()
+
+  for (const element of targets) {
+    const rawLanguage = getLanguage(element)
+
+    if (rawLanguage) {
+      languages.add(normalizeLanguage(rawLanguage, languageAliases))
+    } else {
+      removeBlock(element)
     }
-  })
+  }
+
+  if (!languages.size) {
+    return targets
+  }
+
+  const grammars = await loadGrammars([...languages])
+
+  for (const element of targets) {
+    const rawLanguage = getLanguage(element)
+
+    if (rawLanguage) {
+      updateBlock(element, rawLanguage, languageAliases, grammars)
+    } else {
+      removeBlock(element)
+    }
+  }
+
+  return targets
+}
+
+export const highlightAll = async ({
+  root = document,
+  selector = 'pre > code',
+  languageAliases,
+}: HighlightAllOptions = {}): Promise<HTMLElement[]> => {
+  const codeBlocks = ([...root.querySelectorAll(selector)] as HTMLElement[]).filter(getLanguage)
+  await updateBlocks(codeBlocks, languageAliases)
+  const scanned = new Set(codeBlocks)
+  const scope = root as Node
+
+  for (const element of blocks.keys()) {
+    if (scanned.has(element)) {
+      continue
+    }
+
+    if (root === document || scope.contains(element)) {
+      removeBlock(element)
+    }
+  }
 
   return codeBlocks
+}
+
+export const highlightBlocks = (elements: Iterable<HTMLElement>): Promise<HTMLElement[]> =>
+  updateBlocks([...elements])
+
+export const clearBlocks = (elements: Iterable<HTMLElement>): void => {
+  for (const element of elements) {
+    removeBlock(element)
+  }
 }

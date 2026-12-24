@@ -5,10 +5,11 @@ import {
   HIGHLIGHT_DELAY,
   MAX_HIGHLIGHT_LENGTH,
 } from '../../src/composables/_internal/use-code-highlight.js'
-import { highlightAll } from '../../src/utils/_internal/highlight.js'
+import { clearBlocks, highlightBlocks } from '../../src/utils/_internal/highlight.js'
 
 vi.mock('../../src/utils/_internal/highlight.js', () => ({
-  highlightAll: vi.fn(() => Promise.resolve()),
+  clearBlocks: vi.fn(),
+  highlightBlocks: vi.fn(() => Promise.resolve()),
 }))
 
 describe('code-block', () => {
@@ -245,19 +246,22 @@ describe('code-block', () => {
   })
 
   it('highlights every mounted block in a single run', async () => {
-    vi.mocked(highlightAll).mockClear()
+    vi.mocked(highlightBlocks).mockClear()
     vi.stubGlobal('CSS', { highlights: new Map() })
     vi.stubGlobal('Highlight', class {})
 
     const first = mount(CodeBlock, { props: { content: 'const a = 1', language: 'ts' } })
     const second = mount(CodeBlock, { props: { content: 'const b = 2', language: 'ts' } })
+    const firstCode = first.get('pre > code').element
+    const secondCode = second.get('pre > code').element
 
     await new Promise((resolve) => setTimeout(resolve, HIGHLIGHT_DELAY + 10))
 
-    expect(highlightAll).toHaveBeenCalledTimes(1)
-    expect(highlightAll).toHaveBeenCalledWith({
-      selector: 'pre > code, .pxd-code-block--line-code',
-    })
+    const targets = vi.mocked(highlightBlocks).mock.calls[0]?.[0] as HTMLElement[]
+
+    expect(highlightBlocks).toHaveBeenCalledTimes(1)
+    expect(targets).toHaveLength(2)
+    expect(targets).toEqual(expect.arrayContaining([firstCode, secondCode]))
 
     first.unmount()
     second.unmount()
@@ -265,11 +269,12 @@ describe('code-block', () => {
   })
 
   it('coalesces rapid content changes into one run', async () => {
-    vi.mocked(highlightAll).mockClear()
+    vi.mocked(highlightBlocks).mockClear()
     vi.stubGlobal('CSS', { highlights: new Map() })
     vi.stubGlobal('Highlight', class {})
 
     const wrapper = mount(CodeBlock, { props: { content: 'const a = 0', language: 'ts' } })
+    const code = wrapper.get('pre > code').element
 
     for (let index = 1; index <= 5; index++) {
       await wrapper.setProps({ content: `const a = ${index}` })
@@ -277,14 +282,15 @@ describe('code-block', () => {
 
     await new Promise((resolve) => setTimeout(resolve, HIGHLIGHT_DELAY + 10))
 
-    expect(highlightAll).toHaveBeenCalledTimes(1)
+    expect(highlightBlocks).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(highlightBlocks).mock.calls[0]?.[0]).toEqual([code])
 
     wrapper.unmount()
     vi.unstubAllGlobals()
   })
 
   it('does not scan when the block has no language', async () => {
-    vi.mocked(highlightAll).mockClear()
+    vi.mocked(highlightBlocks).mockClear()
     vi.stubGlobal('CSS', { highlights: new Map() })
     vi.stubGlobal('Highlight', class {})
 
@@ -293,9 +299,54 @@ describe('code-block', () => {
 
     await new Promise((resolve) => setTimeout(resolve, HIGHLIGHT_DELAY + 10))
 
-    expect(highlightAll).not.toHaveBeenCalled()
+    expect(highlightBlocks).not.toHaveBeenCalled()
 
     wrapper.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('clears its ranges when the language is removed', async () => {
+    vi.mocked(highlightBlocks).mockClear()
+    vi.mocked(clearBlocks).mockClear()
+    vi.stubGlobal('CSS', { highlights: new Map() })
+    vi.stubGlobal('Highlight', class {})
+
+    const wrapper = mount(CodeBlock, { props: { content: 'const a = 1', language: 'ts' } })
+    const code = wrapper.get('pre > code').element
+
+    await new Promise((resolve) => setTimeout(resolve, HIGHLIGHT_DELAY + 10))
+    expect(highlightBlocks).toHaveBeenCalledTimes(1)
+
+    vi.mocked(highlightBlocks).mockClear()
+    vi.mocked(clearBlocks).mockClear()
+
+    await wrapper.setProps({ language: undefined })
+    await new Promise((resolve) => setTimeout(resolve, HIGHLIGHT_DELAY + 10))
+
+    expect(highlightBlocks).not.toHaveBeenCalled()
+    expect(vi.mocked(clearBlocks).mock.calls.map((call) => [...call[0]])).toEqual([[code]])
+
+    wrapper.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('clears its elements when unmounted', async () => {
+    vi.mocked(highlightBlocks).mockClear()
+    vi.mocked(clearBlocks).mockClear()
+    vi.stubGlobal('CSS', { highlights: new Map() })
+    vi.stubGlobal('Highlight', class {})
+
+    const wrapper = mount(CodeBlock, { props: { content: 'const a = 1', language: 'ts' } })
+    const code = wrapper.get('pre > code').element
+
+    await new Promise((resolve) => setTimeout(resolve, HIGHLIGHT_DELAY + 10))
+    expect(highlightBlocks).toHaveBeenCalledTimes(1)
+
+    vi.mocked(clearBlocks).mockClear()
+    wrapper.unmount()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(vi.mocked(clearBlocks).mock.calls.map((call) => [...call[0]])).toEqual([[code]])
     vi.unstubAllGlobals()
   })
 })
