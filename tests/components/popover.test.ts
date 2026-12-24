@@ -1,4 +1,4 @@
-import { type computePosition, autoUpdate } from '@floating-ui/dom'
+import { type computePosition, autoUpdate, hide } from '@floating-ui/dom'
 import { mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { defineComponent, h, ref } from 'vue'
@@ -1932,5 +1932,95 @@ describe('popover', () => {
     expect(panel?.getAttribute('data-visible')).toBe('true')
 
     wrapper.unmount()
+  })
+
+  it('should keep the panel open when it only sits outside the trigger clipping context', async () => {
+    mocks.computePosition.mockImplementation(async () => ({
+      x: 42,
+      y: 64,
+      placement: 'right',
+      strategy: 'fixed',
+      middlewareData: { hide: { escaped: true, referenceHidden: false } },
+    }))
+
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: { trigger: 'hover', position: 'right' },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    await wrapper.find('.pxd-popover').trigger('pointerover')
+    await flush()
+
+    const update = vi.mocked(autoUpdate).mock.calls.at(-1)?.[2]
+    update?.()
+    await flush()
+
+    const panel = document.body.querySelector('.pxd-popover--wrapper')
+
+    expect(panel?.getAttribute('data-visible')).toBe('true')
+    expect(wrapper.emitted('hide')).toBeUndefined()
+    const strategies = vi
+      .mocked(hide)
+      .mock.calls.map(([options]) =>
+        options && typeof options === 'object' ? options.strategy : undefined,
+      )
+
+    expect(strategies).not.toContain('escaped')
+    expect(strategies).toContain('referenceHidden')
+
+    wrapper.unmount()
+
+    mocks.computePosition.mockImplementation(async () => ({
+      x: 42,
+      y: 64,
+      placement: 'bottom',
+      strategy: 'absolute',
+      middlewareData: {},
+    }))
+  })
+
+  it('should hide the panel when the trigger is clipped out of view', async () => {
+    mocks.computePosition.mockImplementation(async () => ({
+      x: 42,
+      y: 64,
+      placement: 'bottom',
+      strategy: 'fixed',
+      middlewareData: { hide: { escaped: false, referenceHidden: true } },
+    }))
+
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: { trigger: 'hover' },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    await wrapper.find('.pxd-popover').trigger('pointerover')
+    await flush()
+
+    const update = vi.mocked(autoUpdate).mock.calls.at(-1)?.[2]
+    update?.()
+    await flush()
+
+    expect(wrapper.emitted('hide')).toHaveLength(1)
+    expect(
+      document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible'),
+    ).toBe('false')
+
+    wrapper.unmount()
+
+    mocks.computePosition.mockImplementation(async () => ({
+      x: 42,
+      y: 64,
+      placement: 'bottom',
+      strategy: 'absolute',
+      middlewareData: {},
+    }))
   })
 })

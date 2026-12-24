@@ -481,7 +481,6 @@ export function usePopover(options: UsePopoverOptions): {
           },
         }),
       toValue(options.showArrow) && arrowRef.value && arrow({ element: arrowRef.value }),
-      closeOnInvisible && floatingHide({ strategy: 'escaped' }),
       closeOnInvisible && floatingHide({ strategy: 'referenceHidden' }),
     ]
   }
@@ -513,7 +512,7 @@ export function usePopover(options: UsePopoverOptions): {
       !isManual.value &&
       isVisible.value &&
       positionReady.value &&
-      (middlewareData.hide?.referenceHidden || middlewareData.hide?.escaped)
+      middlewareData.hide?.referenceHidden
     ) {
       void hide(true)
       return
