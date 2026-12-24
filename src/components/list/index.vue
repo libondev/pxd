@@ -402,7 +402,7 @@ defineExpose({
     <p
       v-else-if="!rows.length"
       role="presentation"
-      class="pxd-list--empty py-6.5 m-0 text-sm text-center text-foreground-secondary empty:hidden"
+      class="pxd-list--empty h-full flex items-center justify-center py-6.5 m-0 text-sm text-center text-foreground-secondary empty:hidden"
     >
       <slot name="empty">{{ emptyText ?? configProvider.locale.results.noData }}</slot>
     </p>
