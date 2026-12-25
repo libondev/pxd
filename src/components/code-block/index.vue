@@ -412,19 +412,51 @@ onUnmounted(() => {
 
 <style>
 .pxd-code-block {
-  --syntax-comment: hsl(var(--color-gray-700-value));
+  --syntax-comment: color-mix(
+    in srgb,
+    hsl(var(--color-gray-700-value)) 80%,
+    hsl(var(--color-gray-1000-value))
+  );
   --syntax-keyword: hsl(var(--color-red-900-value));
   --syntax-operator: hsl(var(--color-gray-1000-value));
-  --syntax-string: hsl(var(--color-blue-1000-value));
-  --syntax-constant: hsl(var(--color-blue-900-value));
+  --syntax-string: color-mix(
+    in srgb,
+    hsl(var(--color-blue-1000-value)) 60%,
+    hsl(var(--color-blue-900-value))
+  );
+  --syntax-constant: color-mix(
+    in srgb,
+    hsl(var(--color-blue-900-value)) 80%,
+    hsl(var(--color-blue-1000-value))
+  );
   --syntax-function: hsl(var(--color-purple-900-value));
   --syntax-type: hsl(var(--color-purple-900-value));
-  --syntax-variable: hsl(var(--color-amber-900-value));
-  --syntax-property: hsl(var(--color-blue-900-value));
-  --syntax-tag: hsl(var(--color-green-900-value));
+  --syntax-variable: color-mix(
+    in srgb,
+    hsl(var(--color-amber-900-value)) 80%,
+    hsl(var(--color-amber-1000-value))
+  );
+  --syntax-property: color-mix(
+    in srgb,
+    hsl(var(--color-blue-900-value)) 80%,
+    hsl(var(--color-blue-1000-value))
+  );
+  --syntax-tag: color-mix(
+    in srgb,
+    hsl(var(--color-green-900-value)) 80%,
+    hsl(var(--color-green-1000-value))
+  );
   --syntax-selector: hsl(var(--color-purple-900-value));
-  --syntax-inserted: hsl(var(--color-green-900-value));
-  --syntax-deleted: hsl(var(--color-red-900-value));
+  --syntax-inserted: color-mix(
+    in srgb,
+    hsl(var(--color-green-900-value)) 80%,
+    hsl(var(--color-green-1000-value))
+  );
+  --syntax-deleted: color-mix(
+    in srgb,
+    hsl(var(--color-red-1000-value)),
+    hsl(var(--color-red-900-value))
+  );
 }
 
 .pxd-code-block code::highlight(comment),

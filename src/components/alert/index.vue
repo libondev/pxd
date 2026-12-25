@@ -20,8 +20,8 @@ const props = withDefaults(defineProps<AlertProps>(), {
 
 const VARIANTS_ICON = {
   success: IconCircleCheck,
-  error: IconInfoOctagon,
-  warning: IconAlertTriangle,
+  error: IconAlertTriangle,
+  warning: IconInfoOctagon,
   default: IconInfoCircle,
   primary: IconInfoCircle,
   violet: IconInfoCircle,
@@ -56,7 +56,7 @@ const { attrs, classes } = useTailwindVariant(
         error: 'border-red-500 text-red-900',
         warning: 'border-amber-500 text-amber-900',
         default: 'text-gray-1000',
-        primary: 'border-gray-alpha-400 text-primary',
+        primary: 'border-primary text-primary',
         violet: 'text-violet-900 border-violet-300',
         cyan: 'border-teal-500 text-teal-900',
         ghost: 'border-transparent',
