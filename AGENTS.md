@@ -42,6 +42,16 @@ pxd/
 - `pnpm lint:fix` — Lint and auto-fix
 - `pnpm fmt` — Format all files
 
+## Agent Feedback Loop
+
+Required checks after an edit, in order:
+
+- `vp lint` — type-aware lint + type check in one pass (shortest path to the first failure; exits non-zero on errors).
+- `vp check --continue-on-error` — format, lint and type diagnostics together; `--continue-on-error` ensures a format issue does not hide lint or type errors. Use `vp check --fix` to apply safe fixes.
+- `vp test run` — full suite before finishing. `vp test run --since-last-run` is experimental and may select zero tests, so never treat it as a substitute for the full suite; use `--last-failed` only to retry known failures.
+- `vpr <script>` — run a `package.json` script through Vite+ (e.g. `vpr build:lib`); `vp install` installs with the pinned package manager.
+- `vp run --dry-run --json <task>` — diagnose cache hits/misses for `run.tasks` (`typecheck`, `typecheck:test`).
+
 ## Browser Support
 
 **Baseline: Chrome/Edge 120 · Firefox 128 · Safari/iOS 16.4.** This is the floor for the published library, not just the docs site.
