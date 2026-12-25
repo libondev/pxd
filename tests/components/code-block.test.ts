@@ -268,6 +268,41 @@ describe('code-block', () => {
     vi.unstubAllGlobals()
   })
 
+  it('splits a large highlight run across idle slices', async () => {
+    vi.mocked(highlightBlocks).mockClear()
+    vi.stubGlobal('CSS', { highlights: new Map() })
+    vi.stubGlobal('Highlight', class {})
+
+    const idleCallbacks: (() => void)[] = []
+    const requestIdle = vi.fn((callback: IdleRequestCallback) => {
+      idleCallbacks.push(() => callback({ didTimeout: false, timeRemaining: () => 0 }))
+      return idleCallbacks.length
+    })
+
+    vi.stubGlobal('requestIdleCallback', requestIdle)
+
+    const wrappers = Array.from({ length: 10 }, (_, index) =>
+      mount(CodeBlock, { props: { content: `const a = ${index}`, language: 'ts' } }),
+    )
+    const codes = wrappers.map((wrapper) => wrapper.get('pre > code').element)
+
+    await new Promise((resolve) => setTimeout(resolve, HIGHLIGHT_DELAY + 10))
+    await flushPromises()
+
+    expect(highlightBlocks).toHaveBeenCalledTimes(1)
+    expect(vi.mocked(highlightBlocks).mock.calls[0]?.[0]).toEqual(codes.slice(0, 8))
+    expect(requestIdle).toHaveBeenCalledTimes(1)
+
+    idleCallbacks.shift()!()
+    await flushPromises()
+
+    expect(highlightBlocks).toHaveBeenCalledTimes(2)
+    expect(vi.mocked(highlightBlocks).mock.calls[1]?.[0]).toEqual(codes.slice(8, 10))
+
+    wrappers.forEach((wrapper) => wrapper.unmount())
+    vi.unstubAllGlobals()
+  })
+
   it('coalesces rapid content changes into one run', async () => {
     vi.mocked(highlightBlocks).mockClear()
     vi.stubGlobal('CSS', { highlights: new Map() })

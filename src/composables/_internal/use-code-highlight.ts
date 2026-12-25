@@ -7,7 +7,7 @@ export const MAX_HIGHLIGHT_LENGTH = 20000
  * A streaming block rewrites its text several times a frame; a scan per change costs more than the
  * colors it adds. One run per window keeps a page full of blocks to a few paints a second.
  */
-export const HIGHLIGHT_DELAY = 150
+export const HIGHLIGHT_DELAY = 200
 
 const HIGHLIGHT_SELECTOR = 'pre > code, .pxd-code-block--line-code'
 
@@ -16,6 +16,9 @@ type Work = (clear: Set<HTMLElement>, highlight: Set<HTMLElement>) => void
 
 const IMPORT_RETRY_DELAY = 30_000
 const MAX_IMPORT_ATTEMPTS = 3
+const HIGHLIGHT_SLICE_CHARS = 8_000
+const HIGHLIGHT_SLICE_BLOCKS = 8
+const IDLE_TIMEOUT = 250
 
 let modulePromise: Promise<HighlightModule | null> | null = null
 const queue = new Set<Work>()
@@ -50,6 +53,71 @@ function loadModule(): Promise<HighlightModule | null> {
   })
 
   return modulePromise
+}
+
+function nextIdle(): Promise<void> {
+  return new Promise((resolve) => {
+    if (typeof document !== 'undefined' && document.hidden) {
+      const onVisible = () => {
+        if (document.hidden) {
+          return
+        }
+
+        document.removeEventListener('visibilitychange', onVisible)
+        resolve()
+      }
+
+      document.addEventListener('visibilitychange', onVisible)
+      return
+    }
+
+    if (typeof requestIdleCallback === 'function') {
+      requestIdleCallback(() => resolve(), { timeout: IDLE_TIMEOUT })
+      return
+    }
+
+    setTimeout(resolve, 0)
+  })
+}
+
+function sliceOf(
+  elements: readonly HTMLElement[],
+  start: number,
+): { slice: HTMLElement[]; next: number } {
+  let end = start
+  let chars = 0
+
+  while (end < elements.length) {
+    const element = elements[end]!
+    const length = element.textContent?.length ?? 0
+
+    if (
+      end > start &&
+      (end - start >= HIGHLIGHT_SLICE_BLOCKS || chars + length > HIGHLIGHT_SLICE_CHARS)
+    ) {
+      break
+    }
+
+    chars += length
+    end += 1
+  }
+
+  return { slice: elements.slice(start, end), next: end }
+}
+
+async function highlightInSlices(module: HighlightModule, elements: readonly HTMLElement[]) {
+  let index = 0
+
+  while (index < elements.length) {
+    const { slice, next } = sliceOf(elements, index)
+
+    index = next
+    await module.highlightBlocks(slice)
+
+    if (index < elements.length) {
+      await nextIdle()
+    }
+  }
 }
 
 async function flush() {
@@ -90,7 +158,7 @@ async function flush() {
       }
 
       if (highlight.size) {
-        await module.highlightBlocks([...highlight])
+        await highlightInSlices(module, [...highlight])
       }
     }
   } catch {
