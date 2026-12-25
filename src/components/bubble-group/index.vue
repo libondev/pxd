@@ -21,8 +21,9 @@ const props = withDefaults(defineProps<BubbleGroupProps>(), {
 const ITEM_STYLE_CACHE_LIMIT = 512
 const itemStyles = new Map<number, CSSProperties>()
 let domOffsets: number[] = []
+let domOffsetsStale = true
 let stopScroll: (() => void) | null = null
-const bumpScroll = throttleByRaf(refreshDomOffsets)
+const bumpScroll = throttleByRaf(bumpScrollVersion)
 
 const stickRef = shallowRef<InstanceType<typeof PStickToBottom>>()
 const scrollVersion = shallowRef(0)
@@ -110,14 +111,22 @@ const contentStyle = computed(() => {
   }
 })
 
-useResizeObserver(() => stickRef.value?.contentRef ?? null, refreshDomOffsets)
+useResizeObserver(() => stickRef.value?.contentRef ?? null, invalidateDomOffsets)
 
-function refreshDomOffsets() {
+function bumpScrollVersion() {
   if (isVirtual.value) {
     return
   }
 
-  measureDomOffsets()
+  scrollVersion.value++
+}
+
+function invalidateDomOffsets() {
+  if (isVirtual.value) {
+    return
+  }
+
+  domOffsetsStale = true
   scrollVersion.value++
 }
 
@@ -168,6 +177,7 @@ function measureDomOffsets() {
   }
 
   domOffsets = next
+  domOffsetsStale = false
 }
 
 function getDomOffset(index: number): number | undefined {
@@ -179,7 +189,7 @@ function getDomOffset(index: number): number | undefined {
     return undefined
   }
 
-  if (domOffsets.length !== content.children.length) {
+  if (domOffsetsStale || domOffsets.length !== content.children.length) {
     measureDomOffsets()
   }
 

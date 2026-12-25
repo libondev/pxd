@@ -3,6 +3,7 @@ import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import { nextTick } from 'vue'
 import BubbleGroup from '../../src/components/bubble-group/index.vue'
+import { installResizeObserverMock } from '../helpers/setup'
 
 function patchScrollMetrics(
   el: HTMLElement,
@@ -208,6 +209,7 @@ describe('bubble-group', () => {
   })
 
   it('exposes a dom scroll source when virtualization is off', async () => {
+    const resize = installResizeObserverMock()
     const wrapper = mount(BubbleGroup, {
       props: {
         data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
@@ -261,7 +263,8 @@ describe('bubble-group', () => {
       })
     })
 
-    container.dispatchEvent(new Event('scroll'))
+    await flushRaf()
+    resize.fireAll()
     await flushRaf()
     scrollTo.mockClear()
 
@@ -273,6 +276,74 @@ describe('bubble-group', () => {
 
     source.scrollToIndex(2)
     expect(scrollTo).toHaveBeenCalledWith({ top: 400, behavior: 'instant' })
+
+    wrapper.unmount()
+  })
+
+  it('measures dom offsets lazily after a resize instead of on every scroll', async () => {
+    const resize = installResizeObserverMock()
+    const wrapper = mount(BubbleGroup, {
+      props: {
+        data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+        dataKey: 'id',
+      },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    patchScrollMetrics(container, {
+      scrollHeight: 300,
+      clientHeight: 100,
+      scrollTop: 200,
+    })
+
+    Object.defineProperty(container, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        top: 0,
+        bottom: 0,
+        height: 0,
+        left: 0,
+        right: 0,
+        width: 0,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    })
+
+    await flushRaf()
+
+    const rows = wrapper.findAll('.pxd-bubble-group--item')
+    let reads = 0
+
+    rows.forEach((row, index) => {
+      Object.defineProperty(row.element, 'offsetTop', {
+        configurable: true,
+        get: () => {
+          reads += 1
+          return index * 100
+        },
+      })
+    })
+
+    container.dispatchEvent(new Event('scroll'))
+    await flushRaf()
+    expect(reads).toBe(0)
+
+    resize.fireAll()
+    await flushRaf()
+    expect(reads).toBe(0)
+
+    const source = (wrapper.vm as unknown as { scrollSource: VirtualListScrollSource }).scrollSource
+
+    expect(source.getOffsetForIndex(1)).toBe(300)
+    expect(reads).toBe(3)
+    expect(source.getOffsetForIndex(2)).toBe(400)
+    expect(reads).toBe(3)
+
+    container.dispatchEvent(new Event('scroll'))
+    await flushRaf()
+    expect(reads).toBe(3)
 
     wrapper.unmount()
   })
