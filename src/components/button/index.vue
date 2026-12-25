@@ -37,7 +37,7 @@ const computedVariant = computed(() => {
 
 const { attrs, classes } = useTailwindVariant(
   {
-    base: 'pxd-button inline-flex shrink-0 cursor-pointer touch-manipulation items-center font-inherit select-none focus-visible:z-1 motion-safe:transition-appearance within-group:not-first:rounded-l-none within-group:not-first:border-l-0 within-group:not-last:rounded-r-none',
+    base: 'pxd-button relative inline-flex shrink-0 cursor-pointer touch-manipulation items-center font-inherit select-none focus-visible:z-1 motion-safe:transition-appearance within-group:not-first:rounded-l-none within-group:not-first:border-l-0 within-group:not-last:rounded-r-none',
     variants: {
       size: {
         xxs: `${BASIC_HEIGHTS.xxs} gap-0.5 px-0.5 rounded-sm ${SIZE_TEXT_CLASS.xxs}`,
@@ -132,22 +132,21 @@ useAgentNode({
     :disabled="isDisabled"
     v-bind="attrs"
   >
-    <IconLoader
-      v-if="!iconOnly && loading"
-      aria-hidden="true"
-      class="motion-safe:animate-spin size-em"
-    />
-    <slot v-else-if="!loading" name="prefix" />
+    <slot name="prefix" />
 
     <span data-button-content class="min-w-0 flex items-center whitespace-nowrap">
-      <IconLoader
-        v-if="iconOnly && loading"
-        aria-hidden="true"
-        class="motion-safe:animate-spin size-em"
-      />
-      <slot v-else>{{ text }}</slot>
+      <slot>{{ text }}</slot>
     </span>
 
     <slot name="suffix" />
+
+    <span
+      v-if="loading"
+      aria-hidden="true"
+      data-button-loading
+      class="inset-0 pointer-events-none absolute z-1 flex items-center justify-center rounded-inherit bg-inherit text-foreground-secondary"
+    >
+      <IconLoader class="motion-safe:animate-spin size-em" />
+    </span>
   </Component>
 </template>

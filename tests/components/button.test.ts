@@ -76,7 +76,7 @@ describe('button', () => {
     wrapper.unmount()
   })
 
-  it('replaces the icon with a spinner when loading', async () => {
+  it('keeps the icon of an icon-only button when loading', async () => {
     const wrapper = mount(Button, {
       props: {
         iconOnly: true,
@@ -86,29 +86,37 @@ describe('button', () => {
       },
     })
 
-    expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(false)
+    expect(wrapper.find('[data-button-loading]').exists()).toBe(false)
     expect(wrapper.text()).toBe('Icon')
 
     await wrapper.setProps({ loading: true })
 
-    expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(true)
-    expect(wrapper.text()).toBe('')
+    expect(wrapper.find('[data-button-loading] svg').exists()).toBe(true)
+    expect(wrapper.text()).toBe('Icon')
 
     wrapper.unmount()
   })
 
-  it('keeps the label and shows a spinner when loading', () => {
+  it('covers the content with an overlay when loading', async () => {
     const wrapper = mount(Button, {
       props: {
         loading: true,
       },
       slots: {
         default: 'Save',
+        prefix: 'P',
+        suffix: 'S',
       },
     })
 
-    expect(wrapper.find('svg[aria-hidden="true"]').exists()).toBe(true)
-    expect(wrapper.text()).toBe('Save')
+    expect(wrapper.find('[data-button-loading]').exists()).toBe(true)
+    expect(wrapper.find('[data-button-loading] svg').exists()).toBe(true)
+    expect(wrapper.text()).toBe('PSaveS')
+
+    await wrapper.setProps({ loading: false })
+
+    expect(wrapper.find('[data-button-loading]').exists()).toBe(false)
+    expect(wrapper.text()).toBe('PSaveS')
 
     wrapper.unmount()
   })

@@ -150,7 +150,7 @@ const submitted = ref(false)
 | align | `'left' \| 'center' \| 'right' \| 'between'` | - | Content alignment, `between` spreads the content to both ends, forced to `center` when `icon-only` is set |
 | icon-only | `boolean` | `false` | Render as a square icon-only button with centered content |
 | text | `string` | - | Text rendered when the default slot is empty |
-| loading | `boolean` | - | Show a spinner and treat the button as disabled |
+| loading | `boolean` | - | Cover the button with a loading overlay and treat the button as disabled |
 | disabled | `boolean` | - | Disable the button, also implied by `loading` or a disabled group |
 | full-width | `boolean` | - | Stretch the button to fill the whole line |
 
@@ -168,7 +168,7 @@ const submitted = ref(false)
 | Name | Description |
 | --- | --- |
 | default | Button label, falls back to the `text` prop. |
-| prefix | Leading content, replaced by the spinner while `loading` is `true`. |
+| prefix | Leading content. |
 | suffix | Trailing content. |
 
 ## ButtonGroup Slots
