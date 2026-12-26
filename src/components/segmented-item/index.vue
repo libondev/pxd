@@ -4,6 +4,7 @@ import { computed, onScopeDispose } from 'vue'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { useFormItem } from '../../composables/use-form-item.js'
+import { useFormContext } from '../../contexts/form.js'
 import { useSegmentedContext } from '../../contexts/segmented.js'
 import { getUniqueId } from '../../utils/helper.js'
 
@@ -23,12 +24,25 @@ const segmentedGroupContext = useSegmentedContext()
 
 const segmentedGroupName = segmentedGroupContext?.name ?? getUniqueId()
 
-const isReadonly = computed(() => props.readonly || segmentedGroupContext?.readonly || false)
-
+const form = useFormContext(null)
 const formItem = useFormItem()
 
+const isReadonly = computed(
+  () =>
+    props.readonly ||
+    segmentedGroupContext?.readonly ||
+    formItem?.readonly ||
+    form?.readonly ||
+    false,
+)
+
 const isDisabled = computed(
-  () => props.disabled || segmentedGroupContext?.disabled || formItem?.disabled || false,
+  () =>
+    props.disabled ||
+    segmentedGroupContext?.disabled ||
+    formItem?.disabled ||
+    form?.disabled ||
+    false,
 )
 
 const { modelValue, change } = useModelValue(

@@ -1,6 +1,7 @@
 import type { ComponentSizeWithXs } from '../../types/shared/props'
 import type { MaybeRefOrGetter } from 'vue'
-import { computed, toValue } from 'vue'
+import { computed, getCurrentScope, onScopeDispose, toValue } from 'vue'
+import { useFormContext } from '../../contexts/form.js'
 import { useFormItem } from '../use-form-item.js'
 
 interface FormControlInputs {
@@ -14,13 +15,35 @@ interface FormControlInputs {
 }
 
 export function useFormControl(inputs: FormControlInputs = {}) {
+  const form = useFormContext(null)
   const item = useFormItem()
-  const id = computed(() => toValue(inputs.id) ?? item?.id ?? toValue(inputs.fallbackId) ?? '')
+  const claimToken =
+    inputs.fallbackId !== undefined && toValue(inputs.id) == null ? Symbol('form-control') : null
+
+  if (claimToken && item) {
+    item.claimId(claimToken)
+
+    if (getCurrentScope()) {
+      onScopeDispose(() => item.releaseId(claimToken))
+    }
+  }
+
+  const id = computed(
+    () =>
+      toValue(inputs.id) ??
+      (item && (!claimToken || item.idOwner === claimToken) ? item.id : undefined) ??
+      toValue(inputs.fallbackId) ??
+      '',
+  )
   const invalid = computed(() => Boolean(toValue(inputs.invalid)) || Boolean(item?.invalid))
-  const disabled = computed(() => Boolean(toValue(inputs.disabled)) || Boolean(item?.disabled))
-  const readonly = computed(() => Boolean(toValue(inputs.readonly)) || Boolean(item?.readonly))
+  const disabled = computed(
+    () => Boolean(toValue(inputs.disabled)) || Boolean(item?.disabled ?? form?.disabled),
+  )
+  const readonly = computed(
+    () => Boolean(toValue(inputs.readonly)) || Boolean(item?.readonly ?? form?.readonly),
+  )
   const required = computed(() => Boolean(toValue(inputs.required)) || Boolean(item?.required))
-  const size = computed(() => toValue(inputs.size) ?? item?.size)
+  const size = computed(() => toValue(inputs.size) ?? item?.size ?? form?.size)
   const describedBy = computed(() => item?.describedBy)
   const labelId = computed(() => item?.labelId)
 

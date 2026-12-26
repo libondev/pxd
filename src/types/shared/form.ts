@@ -100,6 +100,9 @@ export interface FormControlBinding extends FormControlAttrs {
 
 export interface FormItemContext {
   id: string
+  idOwner: symbol | null
+  claimId: (token: symbol) => void
+  releaseId: (token: symbol) => void
   labelId: string
   describedBy?: string
   invalid: boolean

@@ -9,6 +9,7 @@ import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { useFormItem } from '../../composables/use-form-item.js'
 import { useCheckboxGroupContext } from '../../contexts/checkbox.js'
+import { useFormContext } from '../../contexts/form.js'
 import { getUniqueId } from '../../utils/helper.js'
 
 defineOptions({
@@ -28,13 +29,25 @@ const uniqueId = getUniqueId()
 const rootRef = shallowRef<HTMLElement>()
 
 const checkboxGroupContext = useCheckboxGroupContext()
-
-const isReadonly = computed(() => props.readonly || checkboxGroupContext?.readonly || false)
-
+const form = useFormContext(null)
 const formItem = useFormItem()
 
+const isReadonly = computed(
+  () =>
+    props.readonly ||
+    checkboxGroupContext?.readonly ||
+    formItem?.readonly ||
+    form?.readonly ||
+    false,
+)
+
 const isDisabled = computed(
-  () => props.disabled || checkboxGroupContext?.disabled || formItem?.disabled || false,
+  () =>
+    props.disabled ||
+    checkboxGroupContext?.disabled ||
+    formItem?.disabled ||
+    form?.disabled ||
+    false,
 )
 
 const { modelValue, change } = useModelValue(

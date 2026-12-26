@@ -5,6 +5,7 @@ import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { useModelValue } from '../../composables/_internal/use-model-value.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
 import { useFormItem } from '../../composables/use-form-item.js'
+import { useFormContext } from '../../contexts/form.js'
 import { useRadioGroupContext } from '../../contexts/radio.js'
 import { getUniqueId } from '../../utils/helper.js'
 
@@ -22,12 +23,17 @@ const radioGroupContext = useRadioGroupContext()
 
 const radioGroupName = radioGroupContext?.name ?? getUniqueId()
 
-const isReadonly = computed(() => props.readonly || radioGroupContext?.readonly || false)
-
+const form = useFormContext(null)
 const formItem = useFormItem()
 
+const isReadonly = computed(
+  () =>
+    props.readonly || radioGroupContext?.readonly || formItem?.readonly || form?.readonly || false,
+)
+
 const isDisabled = computed(
-  () => props.disabled || radioGroupContext?.disabled || formItem?.disabled || false,
+  () =>
+    props.disabled || radioGroupContext?.disabled || formItem?.disabled || form?.disabled || false,
 )
 
 const { modelValue, change } = useModelValue(

@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { defineComponent, h, nextTick, reactive, ref } from 'vue'
 import CheckboxGroup from '../../src/components/checkbox-group/index.vue'
+import Checkbox from '../../src/components/checkbox/index.vue'
 import FormItem from '../../src/components/form-item/index.vue'
 import Form from '../../src/components/form/index.vue'
 import Input from '../../src/components/input/index.vue'
@@ -273,6 +274,88 @@ describe('form accessibility', () => {
     await nextTick()
 
     expect(document.activeElement).toBe(wrapper.findAll('input')[0].element)
+  })
+
+  it('gives the item id to a single control when several controls share an item', () => {
+    const model = reactive({ first: '', second: '' })
+
+    const wrapper = track(
+      mount(
+        defineComponent({
+          setup: () => () =>
+            h(
+              Form,
+              { model, id: 'duo' },
+              {
+                default: () =>
+                  h(
+                    FormItem,
+                    { name: 'first', label: 'Both' },
+                    {
+                      default: () => [
+                        h(Input, {
+                          modelValue: model.first,
+                          'onUpdate:modelValue': update(model, 'first'),
+                        }),
+                        h(Input, {
+                          modelValue: model.second,
+                          'onUpdate:modelValue': update(model, 'second'),
+                        }),
+                      ],
+                    },
+                  ),
+              },
+            ),
+        }),
+      ),
+    )
+
+    const inputs = wrapper.findAll('input')
+    const ids = inputs.map((input) => input.attributes('id'))
+    const allIds = wrapper.findAll('[id]').map((el) => el.attributes('id'))
+
+    expect(ids[0]).toBe('duo-first')
+    expect(ids[1]).toBeTruthy()
+    expect(ids[1]).not.toBe(ids[0])
+    expect(new Set(allIds).size).toBe(allIds.length)
+  })
+
+  it('inherits form disabled, readonly and size without a form item', () => {
+    const model = reactive({ email: '', agree: false })
+
+    const wrapper = track(
+      mount(
+        defineComponent({
+          setup: () => () =>
+            h(
+              Form,
+              { model, disabled: true, readonly: true, size: 'lg' },
+              {
+                default: () => [
+                  h(Input, {
+                    modelValue: model.email,
+                    'onUpdate:modelValue': update(model, 'email'),
+                  }),
+                  h(Checkbox, {
+                    modelValue: model.agree,
+                    'onUpdate:modelValue': update(model, 'agree'),
+                  }),
+                ],
+              },
+            ),
+        }),
+      ),
+    )
+
+    const field = wrapper.find('.pxd-input')
+    const textInput = field.find('input')
+    const checkbox = wrapper.find('[data-checkbox]')
+
+    expect(field.classes()).toContain('h-10')
+    expect(textInput.attributes('disabled')).toBeDefined()
+    expect(textInput.attributes('readonly')).toBeDefined()
+    expect(checkbox.attributes('data-disabled')).toBe('true')
+    expect(checkbox.attributes('data-readonly')).toBe('true')
   })
 
   it('marks the form busy while an app-owned save is pending', () => {

@@ -67,6 +67,7 @@ const autoProps = computed<Record<string, unknown>>(() => {
   }
 })
 const autoSlots = computed(() => (isNative.value ? {} : (props.componentSlots ?? {})))
+const idClaims = shallowRef<symbol[]>([])
 
 const slots = useSlots()
 
@@ -146,6 +147,11 @@ const itemContext: FormItemContext = {
   get id() {
     return controlId.value
   },
+  get idOwner() {
+    return idClaims.value[0] ?? null
+  },
+  claimId,
+  releaseId,
   get labelId() {
     return labelId.value
   },
@@ -206,6 +212,14 @@ const slotProps = computed(() => ({
   reset,
 }))
 const showRequiredMark = computed(() => isRequired.value && (form?.requiredMark ?? true))
+
+function claimId(token: symbol): void {
+  idClaims.value = [...idClaims.value, token]
+}
+
+function releaseId(token: symbol): void {
+  idClaims.value = idClaims.value.filter((entry) => entry !== token)
+}
 
 function setValue(next: unknown): void {
   value.value = next
