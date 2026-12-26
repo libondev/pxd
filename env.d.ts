@@ -1,9 +1,10 @@
 /// <reference types="vite-plus/test" />
 
 declare module '*.vue' {
-  import type { DefineComponent } from 'vue'
-
-  const component: DefineComponent<Record<string, never>, Record<string, never>, any>
+  const component: new (...args: any[]) => {
+    $props: Record<string, any>
+    [key: string]: any
+  }
   export default component
 }
 

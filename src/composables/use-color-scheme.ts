@@ -66,7 +66,7 @@ export function useColorScheme(options: Options = {}) {
   function removeDisableTransitionStyle() {
     // Read a computed style while transitions are disabled so the theme swap commits in one
     // recalc; removing the style afterwards cannot animate a change that already landed.
-    getComputedStyle(document.documentElement).color
+    getComputedStyle(document.documentElement).getPropertyValue('color')
 
     if (disableTransitionStyleEl?.parentElement === document.head) {
       document.head.removeChild(disableTransitionStyleEl)
