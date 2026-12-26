@@ -155,7 +155,7 @@ describe('date-picker', () => {
     expect(field.attributes('aria-haspopup')).toBeUndefined()
     expect(field.attributes('aria-expanded')).toBeUndefined()
     expect(field.classes()).toContain('field-class')
-    expect(document.body.querySelector('div.pxd-popover')).toBeNull()
+    expect(document.body.querySelector('.pxd-popover--wrapper')).toBeNull()
 
     await input.trigger('click')
     await flushPopover()
