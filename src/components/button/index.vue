@@ -40,8 +40,8 @@ const { attrs, classes } = useTailwindVariant(
     base: 'pxd-button relative inline-flex shrink-0 cursor-pointer touch-manipulation items-center font-inherit select-none focus-visible:z-1 motion-safe:transition-appearance within-group:not-first:rounded-l-none within-group:not-first:border-l-0 within-group:not-last:rounded-r-none',
     variants: {
       size: {
-        xxs: `${BASIC_HEIGHTS.xxs} gap-0.5 px-0.5 rounded-sm ${SIZE_TEXT_CLASS.xxs}`,
-        xs: `${BASIC_HEIGHTS.xs} gap-1 px-1 rounded-sm ${SIZE_TEXT_CLASS.xs}`,
+        xxs: `${BASIC_HEIGHTS.xxs} gap-0.5 px-1 rounded-sm ${SIZE_TEXT_CLASS.xxs}`,
+        xs: `${BASIC_HEIGHTS.xs} gap-1 px-1.5 rounded-sm ${SIZE_TEXT_CLASS.xs}`,
         sm: `${BASIC_HEIGHTS.sm} gap-1 px-2 rounded-md ${SIZE_TEXT_CLASS.sm}`,
         md: `${BASIC_HEIGHTS.md} gap-1.5 px-3 rounded-md ${SIZE_TEXT_CLASS.md}`,
         lg: `${BASIC_HEIGHTS.lg} gap-1.5 px-4 rounded-lg ${SIZE_TEXT_CLASS.lg}`,
