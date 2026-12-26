@@ -29,7 +29,7 @@ provideAvatarGroupContext({ props })
     <div
       v-for="(item, index) in slicedData"
       :key="`${item.src}-${index}`"
-      class="group nth-[n+2]:-ms-2.5"
+      class="group nth-[n+2]:-ms-3 flex"
     >
       <PAvatar
         :dimension="dimension"
@@ -40,7 +40,7 @@ provideAvatarGroupContext({ props })
       />
     </div>
 
-    <div class="group -ms-3">
+    <div class="group -ms-3 flex">
       <PAvatar
         v-if="slicedData.length < data.length"
         class="text-xs group-hover:-translate-y-1 group-hover:shadow-lg bg-gray-1000 text-gray-100 ring-2 ring-background-100 group-hover:z-1 group-hover:scale-110 motion-safe:transition-appearance"
