@@ -45,7 +45,7 @@ The default slot replaces the command block, so a tool call that writes or edits
 ```vue demo
 <template>
   <PApprovalCard heading="Apply this patch?" variant="error">
-    <pre class="text-xs m-0 leading-tight overflow-x-auto rounded-lg border border-gray-alpha-300 bg-gray-200 p-3">--- a/src/math.ts
+    <pre class="text-xs m-0 leading-tight overflow-x-auto rounded-lg border bg-gray-200 p-3">--- a/src/math.ts
 +++ b/src/math.ts
 @@ -1,3 +1,3 @@
 -export const sum = (a, b) => a - b

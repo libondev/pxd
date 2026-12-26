@@ -22,9 +22,7 @@ A label that emphasizes an element that requires attention, or helps categorize 
     <PTag variant="vue">vue</PTag>
     <PTag variant="trial">trial</PTag>
     <PTag variant="turborepo">turborepo</PTag>
-  </PStack>
 
-  <PStack class="mt-2 capitalize" gap="2">
     <PTag variant="gray-subtle">gray-subtle</PTag>
     <PTag variant="blue-subtle">blue-subtle</PTag>
     <PTag variant="purple-subtle">purple-subtle</PTag>
