@@ -504,7 +504,7 @@ onBeforeUnmount(() => {
     }
 
     .pxd-tabs--nav {
-      gap: 0.5rem;
+      gap: 0.25rem;
     }
 
     .pxd-tabs--nav-item {
