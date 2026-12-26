@@ -41,9 +41,8 @@ export const createApp = ViteSSG(
       return
     }
 
-    router.beforeEach((to, from, next) => {
+    router.beforeEach(() => {
       useLoadingBar.start('website')
-      next()
     })
 
     router.afterEach(() => {
@@ -57,7 +56,13 @@ export const createApp = ViteSSG(
     // useViewTransition(router)
 
     if (import.meta.hot) {
-      handleHotUpdate(router)
+      handleHotUpdate(router, (newRoutes) => {
+        router.clearRoutes()
+
+        for (const route of setupLayouts(newRoutes)) {
+          router.addRoute(route)
+        }
+      })
     }
   },
   { hydration: !import.meta.env.DEV },

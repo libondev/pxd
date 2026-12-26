@@ -11,11 +11,11 @@ import { createHighlighter } from 'shiki'
 import { createJavaScriptRegexEngine } from 'shiki/engine/javascript'
 import autoImport from 'unplugin-auto-import/vite'
 import components from 'unplugin-vue-components/vite'
-import { VueRouterAutoImports } from 'unplugin-vue-router'
-import router from 'unplugin-vue-router/vite'
 import layouts from 'vite-plugin-vue-meta-layouts'
 import { defineConfig } from 'vite-plus'
 import markdown from 'vite-vue-md'
+import { VueRouterAutoImports } from 'vue-router/unplugin'
+import router from 'vue-router/vite'
 import pxdDev from '../../src/plugins/dev'
 import pxdResolver from '../../src/plugins/resolver'
 import { siteUrl } from './scripts/site-url.js'
@@ -98,6 +98,7 @@ export default defineConfig(({ mode }) => {
         defaultLayout: 'default',
       }),
       router({
+        caseSensitive: false,
         dts: './shims/typed-router.d.ts',
         extensions: ['.vue', '.md'],
         routesFolder: ['src/pages', { src: '../../docs', exclude: ['**/README.md'] }],
