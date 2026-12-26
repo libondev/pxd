@@ -274,7 +274,7 @@ function onClick(event: MouseEvent) {
         v-if="activeDay"
         ref="tooltipElement"
         aria-hidden="true"
-        class="pxd-uptime-bar--tooltip mb-2 gap-0.5 px-2.5 py-1.5 shadow-md pointer-events-none absolute bottom-full z-10 flex max-w-full flex-col rounded-md border border-gray-alpha-300 bg-background-100"
+        class="pxd-uptime-bar--tooltip mb-2 gap-0.5 px-2.5 py-1.5 shadow-md pointer-events-none absolute bottom-full z-10 flex max-w-full flex-col rounded-md border bg-background-100"
         :class="{ invisible: tooltipWidth === 0 }"
         :style="tooltipStyle"
       >

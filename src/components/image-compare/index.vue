@@ -231,7 +231,7 @@ onBeforeUnmount(stopDragging)
 
       <span
         aria-hidden="true"
-        class="pxd-image-compare--knob size-9 absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-gray-alpha-300 bg-background-100 text-foreground shadow-medium group-hover:scale-105 group-data-[dragging=true]:scale-90 motion-safe:transition-appearance"
+        class="pxd-image-compare--knob size-9 absolute top-1/2 left-1/2 grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border bg-background-100 text-foreground shadow-medium group-hover:scale-105 group-data-[dragging=true]:scale-90 motion-safe:transition-appearance"
       >
         <IconArrowsLeftRight aria-hidden="true" class="size-4" />
       </span>

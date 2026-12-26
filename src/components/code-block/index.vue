@@ -322,7 +322,7 @@ onUnmounted(() => {
 
     <div
       :data-language="language"
-      class="pxd-code-block--content overflow-hidden border border-gray-alpha-300"
+      class="pxd-code-block--content overflow-hidden border"
       :class="hasHeader() ? 'rounded-b-lg border-t-0' : 'rounded-lg'"
     >
       <div class="group/code-block relative">
@@ -397,7 +397,7 @@ onUnmounted(() => {
         </div>
       </div>
 
-      <div v-if="collapsible && isOverflowing" class="border-t border-gray-alpha-300">
+      <div v-if="collapsible && isOverflowing" class="border-t">
         <PButton
           variant="ghost"
           size="sm"
