@@ -107,6 +107,10 @@ const enUS = {
     unit: { ms: 'ms', s: 's', min: 'min' },
     barLabel: 'Starts at {start}, lasts {duration}',
   },
+  subagents: {
+    cursor: 'Time cursor',
+    handoff: 'Handoff from {from} to {to}',
+  },
   message: {
     notifications: 'Notifications',
   },

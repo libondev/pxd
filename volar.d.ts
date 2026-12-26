@@ -123,6 +123,7 @@ declare module 'vue' {
     PStatusDot: (typeof import('pxd/components/status-dot'))['default']
     PSteps: (typeof import('pxd/components/steps'))['default']
     PStickToBottom: (typeof import('pxd/components/stick-to-bottom'))['default']
+    PSubagents: (typeof import('pxd/components/subagents'))['default']
     PSuggestion: (typeof import('pxd/components/suggestion'))['default']
     PSwipeCell: (typeof import('pxd/components/swipe-cell'))['default']
     PSwitch: (typeof import('pxd/components/switch'))['default']

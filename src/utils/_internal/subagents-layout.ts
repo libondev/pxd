@@ -1,0 +1,585 @@
+import type {
+  SubagentsAgent,
+  SubagentsAgents,
+  SubagentsColor,
+  SubagentsData,
+  SubagentsHandoff,
+  SubagentsHandoffKind,
+  SubagentsStats,
+  SubagentsTask,
+  SubagentsTick,
+} from '../../components/subagents/types'
+import type { ComponentValue } from '../../types/shared/props'
+import { percentAt, tickStep, tickTimes } from '../../composables/_internal/trace-time.js'
+import { clampValue } from '../format.js'
+
+const SUBAGENTS_LANE_COLORS: readonly SubagentsColor[] = [
+  'blue',
+  'purple',
+  'teal',
+  'green',
+  'amber',
+  'pink',
+  'red',
+  'gray',
+]
+
+const CORNER_RADIUS = 8
+const MIN_BAR_WIDTH = 8
+
+interface SubagentsPoint {
+  x: number
+  y: number
+}
+
+export interface SubagentsLaneLayout {
+  agent: SubagentsAgent
+  index: number
+  color: SubagentsColor
+  top: number
+  height: number
+}
+
+export interface SubagentsTaskLayout {
+  task: SubagentsTask
+  index: number
+  laneIndex: number
+  agent: SubagentsAgent
+  color: SubagentsColor
+  start: number
+  end: number
+  x: number
+  y: number
+  width: number
+  height: number
+  centerY: number
+}
+
+export interface SubagentsHandoffLayout {
+  handoff: SubagentsHandoff
+  index: number
+  kind: SubagentsHandoffKind
+  color: SubagentsColor
+  from: SubagentsPoint
+  to: SubagentsPoint
+  points: readonly SubagentsPoint[]
+  path: string
+}
+
+interface SubagentsLayout {
+  range: readonly [number, number]
+  width: number
+  height: number
+  step: number
+  lanes: readonly SubagentsLaneLayout[]
+  tasks: readonly SubagentsTaskLayout[]
+  handoffs: readonly SubagentsHandoffLayout[]
+  ticks: readonly SubagentsTick[]
+}
+
+interface SubagentsLayoutOptions {
+  agents?: SubagentsAgents
+  data: SubagentsData
+  range: readonly [number, number]
+  width: number
+  laneHeight: number
+  maxTicks?: number
+  timeFormat?: (time: number) => string
+}
+
+export function taskEnd(task: Pick<SubagentsTask, 'start' | 'end' | 'duration'>): number {
+  if (task.end !== undefined) {
+    return Math.max(task.start, task.end)
+  }
+
+  return task.start + Math.max(0, task.duration ?? 0)
+}
+
+export function subagentsRange(tasks: SubagentsData): [number, number] {
+  let start = Infinity
+
+  let end = -Infinity
+
+  for (const task of tasks) {
+    start = Math.min(start, task.start)
+    end = Math.max(end, taskEnd(task))
+  }
+
+  return Number.isFinite(start) ? [start, end] : [0, 0]
+}
+
+export function subagentsHandoffs(tasks: SubagentsData): SubagentsHandoff[] {
+  const byId = new Map<ComponentValue, SubagentsTask>()
+
+  for (const task of tasks) {
+    if (!byId.has(task.id)) {
+      byId.set(task.id, task)
+    }
+  }
+
+  const result: SubagentsHandoff[] = []
+  const seen = new Set<string>()
+
+  for (const target of tasks) {
+    const list: readonly ComponentValue[] =
+      target.from == null ? [] : Array.isArray(target.from) ? target.from : [target.from]
+
+    for (const fromId of list) {
+      if (fromId === target.id) {
+        continue
+      }
+
+      const source = byId.get(fromId)
+
+      if (!source) {
+        continue
+      }
+
+      const key = `${String(fromId)}\u0000${String(target.id)}`
+
+      if (seen.has(key)) {
+        continue
+      }
+
+      seen.add(key)
+      result.push({
+        from: source,
+        to: target,
+        kind: target.start < taskEnd(source) ? 'spawn' : 'delivery',
+      })
+    }
+  }
+
+  return result
+}
+
+export function formatSubagentsTime(time: number, step: number): string {
+  if (step < 1000) {
+    return `${Math.round(time)}ms`
+  }
+
+  const totalSeconds = Math.round(time / 1000)
+  const sign = totalSeconds < 0 ? '-' : ''
+  const abs = Math.abs(totalSeconds)
+  const hours = Math.floor(abs / 3600)
+  const minutes = Math.floor((abs % 3600) / 60)
+  const seconds = String(abs % 60).padStart(2, '0')
+
+  return hours > 0
+    ? `${sign}${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
+    : `${sign}${minutes}:${seconds}`
+}
+
+export function subagentsTicks(
+  range: readonly [number, number],
+  max: number,
+  format?: (time: number) => string,
+): SubagentsTick[] {
+  const ordered: readonly [number, number] = range[0] <= range[1] ? range : [range[1], range[0]]
+  const step = tickStep(ordered[1] - ordered[0], max)
+
+  return tickTimes(ordered, max).map((time) => ({
+    time,
+    label: format ? format(time) : formatSubagentsTime(time, step),
+    position: percentAt(time, ordered),
+  }))
+}
+
+export function taskProgress(
+  start: number,
+  end: number,
+  currentTime: number | null | undefined,
+): number {
+  if (currentTime == null || !(end > start)) {
+    return 0
+  }
+
+  return clampValue((currentTime - start) / (end - start), 0, 1)
+}
+
+export function roundedOrthogonalPath(points: readonly SubagentsPoint[], radius: number): string {
+  const clean: SubagentsPoint[] = []
+
+  for (const point of points) {
+    const last = clean[clean.length - 1]
+
+    if (!last || last.x !== point.x || last.y !== point.y) {
+      clean.push(point)
+    }
+  }
+
+  if (clean.length === 0) {
+    return ''
+  }
+
+  const round = (value: number) => Math.round(value * 100) / 100
+
+  let path = `M ${round(clean[0].x)} ${round(clean[0].y)}`
+
+  for (let index = 1; index < clean.length - 1; index++) {
+    const prev = clean[index - 1]
+    const corner = clean[index]
+    const next = clean[index + 1]
+    const inLength = Math.hypot(corner.x - prev.x, corner.y - prev.y)
+    const outLength = Math.hypot(next.x - corner.x, next.y - corner.y)
+    // Half the shorter segment keeps the corner from eating a neighbouring one.
+    const r = Math.min(radius, inLength / 2, outLength / 2)
+
+    if (!(r > 0)) {
+      path += ` L ${round(corner.x)} ${round(corner.y)}`
+
+      continue
+    }
+
+    const inX = corner.x - ((corner.x - prev.x) / inLength) * r
+    const inY = corner.y - ((corner.y - prev.y) / inLength) * r
+    const outX = corner.x + ((next.x - corner.x) / outLength) * r
+    const outY = corner.y + ((next.y - corner.y) / outLength) * r
+
+    path += ` L ${round(inX)} ${round(inY)} Q ${round(corner.x)} ${round(corner.y)} ${round(outX)} ${round(outY)}`
+  }
+
+  const last = clean[clean.length - 1]
+
+  return `${path} L ${round(last.x)} ${round(last.y)}`
+}
+
+interface LaneBase {
+  agent: SubagentsAgent
+  index: number
+  color: SubagentsColor
+}
+
+interface PackedTask {
+  task: SubagentsTask
+  index: number
+  laneIndex: number
+  start: number
+  end: number
+}
+
+function resolveLanes(agents: SubagentsAgents | undefined, data: SubagentsData): LaneBase[] {
+  const list: SubagentsAgent[] = []
+  const seen = new Set<string>()
+
+  for (const agent of agents ?? []) {
+    if (seen.has(agent.id)) {
+      continue
+    }
+
+    seen.add(agent.id)
+    list.push(agent)
+  }
+
+  for (const task of data) {
+    if (seen.has(task.agent)) {
+      continue
+    }
+
+    seen.add(task.agent)
+    list.push({ id: task.agent, label: task.agent, role: 'agent' })
+  }
+
+  return list.map((agent, index) => ({
+    agent,
+    index,
+    color: agent.color ?? SUBAGENTS_LANE_COLORS[index % SUBAGENTS_LANE_COLORS.length],
+  }))
+}
+
+function normalizeRange(range: readonly [number, number]): readonly [number, number] {
+  return range[0] <= range[1] ? [range[0], range[1]] : [range[1], range[0]]
+}
+
+export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayout {
+  const width = Math.max(0, options.width)
+  const laneHeight = Math.max(1, options.laneHeight)
+  const range = normalizeRange(options.range)
+  const lanes = resolveLanes(options.agents, options.data)
+  const laneIndexOf = new Map(lanes.map((lane) => [lane.agent.id, lane.index] as const))
+  const packed: PackedTask[] = []
+
+  options.data.forEach((task, index) => {
+    const laneIndex = laneIndexOf.get(task.agent) ?? 0
+
+    packed.push({
+      task,
+      index,
+      laneIndex,
+      start: task.start,
+      end: taskEnd(task),
+    })
+  })
+
+  const laneLayouts: SubagentsLaneLayout[] = []
+
+  let height = 0
+
+  lanes.forEach((lane) => {
+    laneLayouts.push({
+      agent: lane.agent,
+      index: lane.index,
+      color: lane.color,
+      top: height,
+      height: laneHeight,
+    })
+
+    height += laneHeight
+  })
+
+  const taskHeight = Math.min(28, Math.max(12, laneHeight - 12))
+  const [rangeStart, rangeEnd] = range
+  const toX = (time: number) => {
+    if (!(rangeEnd > rangeStart)) {
+      return 0
+    }
+
+    return clampValue((time - rangeStart) / (rangeEnd - rangeStart), 0, 1) * width
+  }
+  const minBarWidth = Math.min(MIN_BAR_WIDTH, width)
+
+  const taskLayouts: SubagentsTaskLayout[] = packed.map((item) => {
+    const lane = laneLayouts[item.laneIndex]
+    const startX = toX(item.start)
+    const endX = toX(item.end)
+    const barWidth = Math.max(endX - startX, minBarWidth)
+    const x = Math.max(0, Math.min(startX, width - barWidth))
+    const y = lane.top + (laneHeight - taskHeight) / 2
+
+    return {
+      task: item.task,
+      index: item.index,
+      laneIndex: item.laneIndex,
+      agent: lane.agent,
+      color: item.task.color ?? lane.color,
+      start: item.start,
+      end: item.end,
+      x,
+      y,
+      width: barWidth,
+      height: taskHeight,
+      centerY: y + taskHeight / 2,
+    }
+  })
+
+  const byId = new Map<ComponentValue, SubagentsTaskLayout>()
+
+  for (const layout of taskLayouts) {
+    if (!byId.has(layout.task.id)) {
+      byId.set(layout.task.id, layout)
+    }
+  }
+
+  const handoffs = subagentsHandoffs(options.data)
+  const deliveryEndsByTarget = new Map<number, number[]>()
+
+  for (const handoff of handoffs) {
+    if (handoff.kind !== 'delivery') {
+      continue
+    }
+
+    const source = byId.get(handoff.from.id)
+    const target = byId.get(handoff.to.id)
+
+    if (!source || !target || source.laneIndex === target.laneIndex) {
+      continue
+    }
+
+    if (target.x - (source.x + source.width) < CORNER_RADIUS * 2) {
+      continue
+    }
+
+    const ends = deliveryEndsByTarget.get(target.index) ?? []
+
+    ends.push(source.x + source.width)
+    deliveryEndsByTarget.set(target.index, ends)
+  }
+
+  const handoffLayouts: SubagentsHandoffLayout[] = handoffs.map((handoff, index) => {
+    const source = byId.get(handoff.from.id)!
+    const target = byId.get(handoff.to.id)!
+    let from: SubagentsPoint
+    let to: SubagentsPoint
+    let points: SubagentsPoint[]
+
+    // A cross-lane spawn, or a cross-lane delivery with less than a corner's clearance,
+    // leaves from the source's near edge: a trunk squeezed against the target edge reads
+    // as a stray line.
+    const cramped =
+      source.laneIndex !== target.laneIndex &&
+      (handoff.kind === 'spawn' || target.x - (source.x + source.width) < CORNER_RADIUS * 2)
+
+    if (cramped) {
+      const down = target.centerY >= source.centerY
+      const sourceEdgeY = down ? source.y + source.height : source.y
+      const targetEdgeY = down ? target.y : target.y + target.height
+      const overlapStart = Math.max(source.x, target.x)
+      const overlapEnd = Math.min(source.x + source.width, target.x + target.width)
+
+      // A cramped delivery whose bars already overlap sideways reads cleaner as a straight
+      // vertical link between their facing edges than as a trunk hugging the target's side.
+      if (handoff.kind === 'delivery' && overlapEnd > overlapStart) {
+        const x = (overlapStart + overlapEnd) / 2
+
+        from = { x, y: sourceEdgeY }
+        to = { x, y: targetEdgeY }
+        points = [from, to]
+      } else {
+        const inset = Math.min(CORNER_RADIUS, source.width / 2)
+        const portX = clampValue(
+          target.x - CORNER_RADIUS,
+          source.x + inset,
+          source.x + source.width - inset,
+        )
+
+        from = { x: portX, y: sourceEdgeY }
+        to = { x: target.x, y: target.centerY }
+        points = [from, { x: portX, y: target.centerY }, to]
+      }
+    } else {
+      from = { x: source.x + source.width, y: source.centerY }
+      to = { x: target.x, y: target.centerY }
+
+      const ends = deliveryEndsByTarget.get(target.index)
+
+      if (source.laneIndex === target.laneIndex || !ends || source.centerY === target.centerY) {
+        points = [from, to]
+      } else {
+        const mergeX = Math.min((Math.max(...ends) + target.x) / 2, target.x)
+
+        points = [from, { x: mergeX, y: from.y }, { x: mergeX, y: to.y }, to]
+      }
+    }
+
+    return {
+      handoff,
+      index,
+      kind: handoff.kind,
+      color: source.color,
+      from,
+      to,
+      points,
+      path: roundedOrthogonalPath(points, CORNER_RADIUS),
+    }
+  })
+
+  const maxTicks = options.maxTicks ?? 5
+
+  return {
+    range,
+    width,
+    height,
+    step: tickStep(range[1] - range[0], maxTicks),
+    lanes: laneLayouts,
+    tasks: taskLayouts,
+    handoffs: handoffLayouts,
+    ticks: subagentsTicks(range, maxTicks, options.timeFormat),
+  }
+}
+
+interface SubagentsChainLayout {
+  tasks: Set<ComponentValue>
+  handoffs: Set<number>
+}
+
+export function subagentsChain(
+  handoffs: readonly SubagentsHandoffLayout[],
+  key: ComponentValue | null | undefined,
+): SubagentsChainLayout {
+  const tasks = new Set<ComponentValue>()
+  const edges = new Set<number>()
+
+  if (key == null) {
+    return { tasks, handoffs: edges }
+  }
+
+  const outgoing = new Map<ComponentValue, SubagentsHandoffLayout[]>()
+  const incoming = new Map<ComponentValue, SubagentsHandoffLayout[]>()
+
+  for (const edge of handoffs) {
+    const from = outgoing.get(edge.handoff.from.id) ?? []
+
+    from.push(edge)
+    outgoing.set(edge.handoff.from.id, from)
+
+    const to = incoming.get(edge.handoff.to.id) ?? []
+
+    to.push(edge)
+    incoming.set(edge.handoff.to.id, to)
+  }
+
+  const collect = (
+    edgesFor: Map<ComponentValue, SubagentsHandoffLayout[]>,
+    nextOf: (edge: SubagentsHandoffLayout) => ComponentValue,
+  ): Set<ComponentValue> => {
+    const seen = new Set<ComponentValue>([key])
+    const stack: ComponentValue[] = [key]
+
+    while (stack.length > 0) {
+      const id = stack.pop()!
+
+      for (const edge of edgesFor.get(id) ?? []) {
+        const next = nextOf(edge)
+
+        if (!seen.has(next)) {
+          seen.add(next)
+          stack.push(next)
+        }
+      }
+    }
+
+    return seen
+  }
+
+  // Walk upstream and downstream apart: a sibling sharing an ancestor is not on this chain.
+  for (const id of collect(incoming, (edge) => edge.handoff.from.id)) {
+    tasks.add(id)
+  }
+
+  for (const id of collect(outgoing, (edge) => edge.handoff.to.id)) {
+    tasks.add(id)
+  }
+
+  for (const edge of handoffs) {
+    if (tasks.has(edge.handoff.from.id) && tasks.has(edge.handoff.to.id)) {
+      edges.add(edge.index)
+    }
+  }
+
+  return { tasks, handoffs: edges }
+}
+
+export function subagentsStats(
+  layout: Pick<SubagentsLayout, 'tasks' | 'handoffs' | 'range'>,
+  currentTime: number | null = null,
+): SubagentsStats {
+  const stats: SubagentsStats = {
+    total: layout.tasks.length,
+    handoffs: layout.handoffs.length,
+    pending: 0,
+    running: 0,
+    completed: 0,
+    error: 0,
+    duration: Math.max(0, layout.range[1] - layout.range[0]),
+    elapsed: 0,
+  }
+
+  for (const { task } of layout.tasks) {
+    if (task.status === 'pending') {
+      stats.pending++
+    } else if (task.status === 'running') {
+      stats.running++
+    } else if (task.status === 'completed') {
+      stats.completed++
+    } else if (task.status === 'error') {
+      stats.error++
+    }
+  }
+
+  stats.elapsed =
+    currentTime == null
+      ? stats.duration
+      : clampValue(currentTime - layout.range[0], 0, stats.duration)
+
+  return stats
+}

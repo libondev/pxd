@@ -122,6 +122,10 @@ const zhCN = {
     unit: { ms: '毫秒', s: '秒', min: '分' },
     barLabel: '{start} 开始，持续 {duration}',
   },
+  subagents: {
+    cursor: '时间游标',
+    handoff: '从 {from} 交付至 {to}',
+  },
   message: {
     notifications: '通知',
   },
