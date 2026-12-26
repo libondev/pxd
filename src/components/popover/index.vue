@@ -328,6 +328,7 @@ defineExpose({
 .pxd-popover--wrapper {
   --popover-padding: calc(var(--popover-offset, 8) * 0.0625rem);
   --popover-origin: center;
+  --popover-arrow-radius: 0.75rem;
 
   &[data-layout='anchored'] {
     max-height: min(var(--popover-available-height, 100svh), var(--popover-max-height));
@@ -404,6 +405,11 @@ defineExpose({
     }
 
     .pxd-popover--arrow {
+      left: clamp(
+        var(--popover-arrow-radius),
+        var(--popover-arrow-x),
+        calc(100% - var(--popover-arrow-radius) - 14px)
+      );
       bottom: calc(2px - var(--popover-padding));
     }
   }
@@ -414,6 +420,11 @@ defineExpose({
     }
 
     .pxd-popover--arrow {
+      left: clamp(
+        var(--popover-arrow-radius),
+        var(--popover-arrow-x),
+        calc(100% - var(--popover-arrow-radius) - 14px)
+      );
       top: calc(2px - var(--popover-padding));
       transform: rotate(180deg);
     }
@@ -425,6 +436,11 @@ defineExpose({
     }
 
     .pxd-popover--arrow {
+      top: clamp(
+        calc(var(--popover-arrow-radius) + 3.5px),
+        var(--popover-arrow-y),
+        calc(100% - var(--popover-arrow-radius) - 10.5px)
+      );
       right: calc(2px - var(--popover-padding));
       transform: translateX(4px) rotate(-90deg);
     }
@@ -436,6 +452,11 @@ defineExpose({
     }
 
     .pxd-popover--arrow {
+      top: clamp(
+        calc(var(--popover-arrow-radius) + 3.5px),
+        var(--popover-arrow-y),
+        calc(100% - var(--popover-arrow-radius) - 10.5px)
+      );
       left: calc(2px - var(--popover-padding));
       transform: translateX(-4px) rotate(90deg);
     }

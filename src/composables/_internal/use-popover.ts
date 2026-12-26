@@ -531,10 +531,10 @@ export function usePopover(options: UsePopoverOptions): {
 
     if (middlewareData.arrow && arrowRef.value) {
       const { x: arrowX, y: arrowY } = middlewareData.arrow
-      Object.assign(arrowRef.value.style, {
-        left: arrowX != null ? `${Math.max(Math.ceil(arrowX), 5)}px` : '',
-        top: arrowY != null ? `${Math.max(Math.ceil(arrowY), 5)}px` : '',
-      })
+      const style = arrowRef.value.style
+
+      style.setProperty('--popover-arrow-x', arrowX == null ? '' : `${Math.ceil(arrowX)}px`)
+      style.setProperty('--popover-arrow-y', arrowY == null ? '' : `${Math.ceil(arrowY)}px`)
     }
   }
 

@@ -29,6 +29,6 @@ export const TOOLTIP_CONTENT_CLASS =
   'rounded-md! text-[0.8125rem] whitespace-pre-wrap break-words bg-(--popover-arrow-color)! shadow-tooltip! motion-safe:transition-colors'
 
 export const TOOLTIP_WRAPPER_CLASS =
-  'max-sm:data-[position^=top]:px-1 max-sm:data-[position^=bottom]:px-1 max-sm:data-[position^=left]:ps-1 max-sm:data-[position^=right]:pe-1'
+  '[--popover-arrow-radius:0.375rem]! max-sm:data-[position^=top]:px-1 max-sm:data-[position^=bottom]:px-1 max-sm:data-[position^=left]:ps-1 max-sm:data-[position^=right]:pe-1'
 
 export type TooltipVariant = keyof typeof TOOLTIP_VARIANTS

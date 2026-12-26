@@ -2023,4 +2023,43 @@ describe('popover', () => {
       middlewareData: {},
     }))
   })
+
+  it('should hand the raw arrow offset to CSS without clamping it in JS', async () => {
+    mocks.computePosition.mockImplementation(async () => ({
+      x: 42,
+      y: 64,
+      placement: 'right',
+      strategy: 'fixed',
+      middlewareData: { arrow: { x: 3, y: 2, centerOffset: 0 } },
+    }))
+
+    const wrapper = mount(Popover, {
+      attachTo: document.body,
+      props: { trigger: 'hover', position: 'right', showArrow: true },
+      slots: {
+        default: '<button>Trigger</button>',
+        content: '<span>Content</span>',
+      },
+    })
+
+    await wrapper.find('.pxd-popover').trigger('pointerover')
+    await flush()
+
+    const arrow = document.body.querySelector<HTMLElement>('.pxd-popover--arrow')!
+
+    expect(arrow.style.getPropertyValue('--popover-arrow-x')).toBe('3px')
+    expect(arrow.style.getPropertyValue('--popover-arrow-y')).toBe('2px')
+    expect(arrow.style.left).toBe('')
+    expect(arrow.style.top).toBe('')
+
+    wrapper.unmount()
+
+    mocks.computePosition.mockImplementation(async () => ({
+      x: 42,
+      y: 64,
+      placement: 'bottom',
+      strategy: 'absolute',
+      middlewareData: {},
+    }))
+  })
 })
