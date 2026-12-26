@@ -26,6 +26,7 @@ These pages ship with the `pxd` package and match the installed version. Read th
 - [Reasoning](components/reasoning.md)
 - [Sources](components/sources.md)
 - [Stick To Bottom](components/stick-to-bottom.md)
+- [Subagents](components/subagents.md)
 - [Suggestion](components/suggestion.md)
 - [Todo List](components/todo-list.md)
 - [Tool Call](components/tool-call.md)

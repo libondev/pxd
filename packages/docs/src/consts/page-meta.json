@@ -423,6 +423,10 @@
     "title": "Stick To Bottom",
     "description": "Keep a scroll container pinned to the bottom while content updates, until the user scrolls away. Scrolling back to the bottom restores auto-follow."
   },
+  "/components/subagents": {
+    "title": "Subagents",
+    "description": "Show the handoffs between multiple agents on shared time lanes — dispatched by an orchestrator, spawned mid-flight onto another lane, merged back from several …"
+  },
   "/components/suggestion": {
     "title": "Suggestion",
     "description": "Starter or follow-up prompts a user can pick. The component holds no state: select carries the chosen option, and the parent decides whether it fills the compo…"

@@ -448,6 +448,7 @@ A component appears in `snapshot` only when it declares itself to the bridge. To
 | `splitter` | `setValue` |
 | `steps` | `setValue` |
 | `stick-to-bottom` | `scrollToBottom` |
+| `subagents` | `setValue`, `setCurrentTime`, `focus` |
 | `suggestion` | — |
 | `swipe-cell` | `open`, `close` |
 | `switch` | `setValue` |

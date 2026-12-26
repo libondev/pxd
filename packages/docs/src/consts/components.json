@@ -530,6 +530,11 @@
     "category": "AI"
   },
   {
+    "camelized": "Subagents",
+    "name": "subagents",
+    "category": "AI"
+  },
+  {
     "camelized": "Suggestion",
     "name": "suggestion",
     "category": "AI"
