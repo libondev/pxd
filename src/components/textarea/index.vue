@@ -184,6 +184,18 @@ function onInputFocus(event: FocusEvent) {
 function onInputBlur(event: FocusEvent) {
   emits('blur', event)
 }
+
+function onRootClick(event: MouseEvent) {
+  if (!(event.target instanceof Element)) {
+    return
+  }
+
+  if (event.target.closest('button, input, textarea, select, a')) {
+    return
+  }
+
+  textareaRef.value?.focus()
+}
 function onInputChange(event: Event) {
   commit((event.target as HTMLTextAreaElement).value, { reason: 'typed', event })
 }
@@ -234,7 +246,7 @@ onMounted(syncHeight)
 </script>
 
 <template>
-  <label data-textarea :for="controlId" :class="classes" v-bind="attrs">
+  <div data-textarea :class="classes" v-bind="attrs" @click="onRootClick">
     <textarea
       ref="textareaRef"
       :id="controlId"
@@ -271,5 +283,5 @@ onMounted(syncHeight)
     >
       {{ wordLimitText }}
     </span>
-  </label>
+  </div>
 </template>

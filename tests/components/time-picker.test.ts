@@ -36,7 +36,7 @@ describe('time-picker', () => {
 
     const field = wrapper.find('.pxd-input')
 
-    expect(field.element.tagName).toBe('LABEL')
+    expect(field.element.tagName).toBe('DIV')
     expect(field.attributes('data-test')).toBe('time')
     expect(wrapper.find('input').attributes('data-test')).toBeUndefined()
 

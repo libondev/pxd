@@ -166,6 +166,16 @@ function onBlur(event: FocusEvent) {
 
 function onClick(event: MouseEvent) {
   emits('click', event)
+
+  if (!(event.target instanceof Element)) {
+    return
+  }
+
+  if (event.target.closest('button, input, textarea, select, a')) {
+    return
+  }
+
+  inputRef.value?.focus()
 }
 
 function onChange(event: Event) {
@@ -259,10 +269,9 @@ defineExpose({
 </script>
 
 <template>
-  <label
+  <div
     ref="rootRef"
     data-input
-    :for="controlId"
     :data-disabled="isDisabled"
     :class="classes"
     v-bind="attrs"
@@ -369,7 +378,7 @@ defineExpose({
     >
       <slot name="suffix" />
     </div>
-  </label>
+  </div>
 </template>
 
 <style>
