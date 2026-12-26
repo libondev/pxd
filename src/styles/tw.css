@@ -143,7 +143,7 @@
   --pxd-initial-index: 10;
   --active-graph-item-radius: 0.125rem;
   --avatar-dimension: 2rem;
-  --badge-dimension: 0.75rem;
+  --badge-dimension: 0.6125rem;
   --hold-button-progress-color: var(--color-gray-alpha-600);
   --popover-arrow-color: var(--color-gray-1000);
   --popover-scale: 0.95;
