@@ -321,8 +321,8 @@ defineExpose({
         v-if="canClear"
         icon-only
         size="xxs"
-        variant="ghost"
-        class="pxd-todo-list--clear right-10 absolute top-1/2 ml-auto shrink-0 -translate-y-1/2 text-red-900"
+        variant="error-subtle"
+        class="pxd-todo-list--clear right-10 absolute top-1/2 ml-auto shrink-0 -translate-y-1/2"
         :title="configProvider.locale.interaction.clear"
         :aria-label="configProvider.locale.interaction.clear"
         @click.prevent.stop="clear"
