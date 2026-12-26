@@ -35,8 +35,11 @@ One of the most basic components, it will help you complete the interaction.
     <PButton variant="default">default</PButton>
     <PButton variant="primary">primary</PButton>
     <PButton variant="success">success</PButton>
+    <PButton variant="success-subtle">success-subtle</PButton>
     <PButton variant="warning">warning</PButton>
+    <PButton variant="warning-subtle">warning-subtle</PButton>
     <PButton variant="error">error</PButton>
+    <PButton variant="error-subtle">error-subtle</PButton>
     <PButton variant="ghost">ghost</PButton>
   </PStack>
 </template>
@@ -144,7 +147,7 @@ const submitted = ref(false)
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | as | `string \| object` | `button` | Element or component rendered instead of a native `button` |
-| variant | `'default' \| 'primary' \| 'error' \| 'warning' \| 'success' \| 'ghost' \| 'simple' \| 'link'` | - | Colour scheme, one of `primary`, `error`, `warning`, `success`, `ghost`, `simple` or `link` |
+| variant | `'default' \| 'primary' \| 'error' \| 'error-subtle' \| 'warning' \| 'warning-subtle' \| 'success' \| 'success-subtle' \| 'ghost' \| 'simple' \| 'link'` | - | Colour scheme, one of `primary`, `error`, `error-subtle`, `warning`, `warning-subtle`, `success`, `success-subtle`, `ghost`, `simple` or `link` |
 | size | `'xs' \| 'sm' \| 'md' \| 'lg'` | - | Size preset controlling height, padding and font size |
 | shape | `'default' \| 'square' \| 'rounded'` | `default` | Corner radius, `square` removes it and `rounded` makes it fully round |
 | align | `'left' \| 'center' \| 'right' \| 'between'` | - | Content alignment, `between` spreads the content to both ends, forced to `center` when `icon-only` is set |

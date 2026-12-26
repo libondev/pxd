@@ -60,10 +60,16 @@ const { attrs, classes } = useTailwindVariant(
         primary:
           'border-transparent bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active',
         error: 'text-white border-transparent bg-red-800 hover:bg-red-700 active:bg-red-900',
+        'error-subtle':
+          'border-red-300 border-transparent bg-red-200 text-red-900 hover:bg-red-400 active:bg-red-500',
         warning:
           'text-black border-transparent bg-amber-800 hover:bg-amber-700 active:bg-amber-900',
+        'warning-subtle':
+          'border-amber-300 border-transparent bg-amber-200 text-amber-900 hover:bg-amber-400 active:bg-amber-500',
         success:
           'text-white border-transparent bg-green-900 hover:bg-green-700 active:bg-green-800',
+        'success-subtle':
+          'border-transparent bg-green-200 text-green-900 hover:bg-green-400 active:bg-green-500',
       },
       disabled: {
         true: 'is-disabled hover:bg-gray-100 active:bg-gray-100 disabled:cursor-not-allowed disabled:border-gray-300 disabled:bg-gray-100 disabled:text-gray-700',
@@ -84,7 +90,17 @@ const { attrs, classes } = useTailwindVariant(
     },
     compoundVariants: [
       {
-        variant: ['default', 'ghost', 'primary', 'error', 'warning', 'success'],
+        variant: [
+          'default',
+          'ghost',
+          'primary',
+          'error',
+          'error-subtle',
+          'warning',
+          'warning-subtle',
+          'success',
+          'success-subtle',
+        ],
         class: 'border self-focus-ring outline-none',
       },
     ],
