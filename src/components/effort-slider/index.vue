@@ -367,7 +367,7 @@ onMounted(measureLabel)
       <span
         v-for="tick in tickList"
         :key="tick.level"
-        class="pxd-effort-slider--tick size-1 pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gray-alpha-200"
+        class="pxd-effort-slider--tick size-1 pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gray-alpha-500"
         :style="{ left: `${tick.percentage}%` }"
       />
 

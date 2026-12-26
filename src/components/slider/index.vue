@@ -504,7 +504,7 @@ onMounted(measureLabels)
       <span
         v-for="stop in stopList"
         :key="stop.value"
-        class="pxd-slider--stop size-1 pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gray-alpha-200"
+        class="pxd-slider--stop size-1 pointer-events-none absolute top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-gray-alpha-500"
         :style="{ left: `${stop.percentage}%` }"
       />
 
