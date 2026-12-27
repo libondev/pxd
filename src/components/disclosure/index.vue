@@ -26,7 +26,7 @@ const SUMMARY_BASE =
 const SUMMARY_VARIANTS: Record<DisclosureVariant, string> = {
   default: 'font-medium px-2.5 py-2 rounded-lg text-foreground focus-visible:-outline-offset-2',
   simple:
-    'w-max rounded-sm text-foreground-secondary group-open/disclosure:text-foreground hover:text-foreground motion-safe:transition-colors',
+    'w-max rounded-sm text-foreground-secondary [details[open]>&]:text-foreground hover:text-foreground motion-safe:transition-colors',
   plain: '',
 }
 
@@ -51,7 +51,7 @@ const contentClasses = computed(() => cn(CONTENT_VARIANTS[props.variant], props.
 
 const { attrs, classes } = useTailwindVariant(
   {
-    base: 'pxd-disclosure group/disclosure w-full max-w-full',
+    base: 'pxd-disclosure w-full max-w-full',
     variants: {
       variant: {
         default: 'overflow-hidden rounded-lg border bg-background-100',
