@@ -48,6 +48,7 @@ const props = withDefaults(defineProps<SubagentsProps>(), {
   scrubbable: true,
   range: undefined,
   pxPerMs: 0.05,
+  mode: 'scroll',
   maxTicks: 5,
   timeFormat: undefined,
   laneHeight: 40,
@@ -58,9 +59,10 @@ const emits = defineEmits<SubagentsEmits>()
 
 const DEFAULT_VIEWPORT_WIDTH = 600
 const AXIS_HEIGHT = 28
+const PLOT_PADDING = 8
 const DRAG_GAIN = 1.68
 const taskEls = new Map<string, HTMLElement>()
-const dragOrigin = { pointerId: -1, clientX: 0, scrollLeft: 0 }
+const dragOrigin = { pointerId: -1, clientX: 0, scrollLeft: 0, time: 0 }
 
 const rootRef = shallowRef<HTMLElement>()
 const cursorRef = shallowRef<HTMLElement>()
@@ -78,7 +80,11 @@ const currentTime = computed<number | null>(() =>
 )
 const halfViewport = computed(() => (viewportWidth.value || DEFAULT_VIEWPORT_WIDTH) / 2)
 
-const edgePad = computed(() => (currentTime.value == null ? 0 : halfViewport.value))
+const edgePad = computed(() =>
+  props.mode === 'scroll' && currentTime.value != null ? halfViewport.value : 0,
+)
+
+const timelineOffset = computed(() => edgePad.value + PLOT_PADDING)
 
 const configProvider = useConfigProvider()
 const { modelValue: value, change } = useModelValue(props, emits, {
@@ -88,18 +94,37 @@ const { modelValue: value, change } = useModelValue(props, emits, {
 const layout = computed(() => {
   const value = rawRange.value
   const [start, end] = value[0] <= value[1] ? value : [value[1], value[0]]
+  const span = Math.max(0, end - start)
+  const width =
+    props.mode === 'overview'
+      ? Math.max(0, (viewportWidth.value || DEFAULT_VIEWPORT_WIDTH) - PLOT_PADDING * 2)
+      : span * props.pxPerMs
 
   return subagentsLayout({
     agents: props.agents,
     data: props.data,
     range: [start, end],
-    width: Math.max(0, end - start) * props.pxPerMs,
+    width,
     laneHeight: props.laneHeight,
     maxTicks: props.maxTicks,
     timeFormat: props.timeFormat,
   })
 })
-const contentWidth = computed(() => layout.value.width + edgePad.value * 2)
+const contentWidth = computed(() => layout.value.width + timelineOffset.value * 2)
+
+const overviewCursorLeft = computed(() => {
+  const time = currentTime.value
+
+  if (time == null) {
+    return PLOT_PADDING
+  }
+
+  const [start, end] = layout.value.range
+  const span = end - start
+  const ratio = span > 0 ? clampValue((time - start) / span, 0, 1) : 0
+
+  return PLOT_PADDING + ratio * layout.value.width
+})
 
 const cursorValueText = computed(() => {
   const time = currentTime.value
@@ -258,20 +283,37 @@ function setCurrentTime(time: number | null) {
 function scrollLeftForTime(time: number) {
   const [start] = layout.value.range
 
-  return clampValue((time - start) * props.pxPerMs, 0, layout.value.width)
+  return clampValue(
+    (time - start) * props.pxPerMs + PLOT_PADDING,
+    0,
+    layout.value.width + PLOT_PADDING,
+  )
 }
 
 function timeForScroll(scrollLeft: number) {
   const [start, end] = layout.value.range
 
-  return Math.round(clampValue(start + scrollLeft / props.pxPerMs, start, end))
+  return Math.round(clampValue(start + (scrollLeft - PLOT_PADDING) / props.pxPerMs, start, end))
 }
 
 function syncScrollFromTime() {
   const el = scrollerRef.value
+
+  if (!el) {
+    return
+  }
+
+  if (props.mode === 'overview') {
+    if (el.scrollLeft !== 0) {
+      el.scrollLeft = 0
+    }
+
+    return
+  }
+
   const time = currentTime.value
 
-  if (!el || time == null) {
+  if (time == null) {
     return
   }
 
@@ -285,7 +327,7 @@ function syncScrollFromTime() {
 function onScroll() {
   const el = scrollerRef.value
 
-  if (!el || currentTime.value == null) {
+  if (!el || props.mode === 'overview' || currentTime.value == null) {
     return
   }
 
@@ -303,7 +345,7 @@ function onScroll() {
 function onWheel(event: WheelEvent) {
   const el = scrollerRef.value
 
-  if (!el) {
+  if (!el || props.mode === 'overview') {
     return
   }
 
@@ -326,6 +368,26 @@ function onWheel(event: WheelEvent) {
 }
 
 function dragCursor(clientX: number) {
+  if (props.mode === 'overview') {
+    const [start, end] = layout.value.range
+    const span = end - start
+
+    if (!(span > 0) || !(layout.value.width > 0)) {
+      return
+    }
+
+    const nextTime = Math.round(
+      dragOrigin.time + ((clientX - dragOrigin.clientX) / layout.value.width) * span,
+    )
+    const clamped = clampValue(nextTime, start, end)
+
+    if (clamped !== currentTime.value) {
+      writeTime(clamped, { reason: 'drag' })
+    }
+
+    return
+  }
+
   const el = scrollerRef.value
 
   if (!el) {
@@ -335,7 +397,7 @@ function dragCursor(clientX: number) {
   const nextLeft = clampValue(
     dragOrigin.scrollLeft + (clientX - dragOrigin.clientX) * DRAG_GAIN,
     0,
-    layout.value.width,
+    layout.value.width + PLOT_PADDING,
   )
 
   if (Math.abs(el.scrollLeft - nextLeft) > 0.5) {
@@ -365,6 +427,7 @@ function onCursorPointerDown(event: PointerEvent) {
   dragOrigin.pointerId = event.pointerId
   dragOrigin.clientX = event.clientX
   dragOrigin.scrollLeft = scrollerRef.value?.scrollLeft ?? 0
+  dragOrigin.time = currentTime.value ?? layout.value.range[0]
   scrubbing.value = true
 }
 
@@ -529,7 +592,7 @@ function onHandoffKeydown(edge: SubagentsHandoffLayout, event: KeyboardEvent) {
   emits('handoff-click', edge.handoff, event)
 }
 
-watch([currentTime, layout, halfViewport], syncScrollFromTime, { flush: 'post' })
+watch([currentTime, layout, halfViewport, () => props.mode], syncScrollFromTime, { flush: 'post' })
 
 onMounted(() => {
   updateViewportWidth()
@@ -602,7 +665,7 @@ defineExpose({
             >
               <div
                 class="pxd-subagents--timeline top-0 absolute"
-                :style="{ left: `${edgePad}px`, width: `${layout.width}px` }"
+                :style="{ left: `${timelineOffset}px`, width: `${layout.width}px` }"
               >
                 <div
                   class="pxd-subagents--axis h-7 text-xs relative text-foreground-secondary select-none"
@@ -641,6 +704,43 @@ defineExpose({
                       :style="{ top: `${lane.top}px` }"
                     />
                   </div>
+
+                  <svg
+                    class="pxd-subagents--edges inset-0 pointer-events-none absolute overflow-visible"
+                    :width="layout.width"
+                    :height="layout.height"
+                    :viewBox="`0 0 ${layout.width} ${layout.height}`"
+                  >
+                    <g
+                      v-for="item in renderHandoffs"
+                      :key="item.edge.index"
+                      class="pxd-subagents--handoff"
+                      :class="{ 'opacity-35': chainActive && !item.active }"
+                      :data-color="item.edge.color"
+                      :data-kind="item.edge.kind"
+                      :data-highlighted="item.active || undefined"
+                    >
+                      <g aria-hidden="true">
+                        <path class="pxd-subagents--edge-base" :d="item.edge.path" fill="none" />
+                        <path
+                          v-if="item.active"
+                          class="pxd-subagents--edge-active"
+                          :d="item.edge.path"
+                          fill="none"
+                        />
+                      </g>
+                      <path
+                        class="pxd-subagents--edge-hit cursor-pointer outline-none"
+                        :d="item.edge.path"
+                        fill="none"
+                        tabindex="0"
+                        role="button"
+                        :aria-label="item.label"
+                        @click="onHandoffClick(item.edge, $event)"
+                        @keydown="onHandoffKeydown(item.edge, $event)"
+                      />
+                    </g>
+                  </svg>
 
                   <button
                     v-for="item in renderTasks"
@@ -686,43 +786,6 @@ defineExpose({
                   </button>
 
                   <svg
-                    class="pxd-subagents--edges inset-0 pointer-events-none absolute overflow-visible"
-                    :width="layout.width"
-                    :height="layout.height"
-                    :viewBox="`0 0 ${layout.width} ${layout.height}`"
-                  >
-                    <g
-                      v-for="item in renderHandoffs"
-                      :key="item.edge.index"
-                      class="pxd-subagents--handoff"
-                      :class="{ 'opacity-35': chainActive && !item.active }"
-                      :data-color="item.edge.color"
-                      :data-kind="item.edge.kind"
-                      :data-highlighted="item.active || undefined"
-                    >
-                      <g aria-hidden="true">
-                        <path class="pxd-subagents--edge-base" :d="item.edge.path" fill="none" />
-                        <path
-                          v-if="item.active"
-                          class="pxd-subagents--edge-active"
-                          :d="item.edge.path"
-                          fill="none"
-                        />
-                      </g>
-                      <path
-                        class="pxd-subagents--edge-hit cursor-pointer outline-none"
-                        :d="item.edge.path"
-                        fill="none"
-                        tabindex="0"
-                        role="button"
-                        :aria-label="item.label"
-                        @click="onHandoffClick(item.edge, $event)"
-                        @keydown="onHandoffKeydown(item.edge, $event)"
-                      />
-                    </g>
-                  </svg>
-
-                  <svg
                     v-if="renderHandoffs.length"
                     class="pxd-subagents--ports inset-0 pointer-events-none absolute z-3 overflow-visible"
                     :width="layout.width"
@@ -755,8 +818,12 @@ defineExpose({
           >
             <div
               ref="cursorRef"
-              class="pxd-subagents--cursor bottom-0 pointer-events-auto absolute left-1/2 z-2 cursor-ew-resize touch-none"
-              :style="{ top: `${AXIS_HEIGHT}px` }"
+              class="pxd-subagents--cursor bottom-0 pointer-events-auto absolute z-2 cursor-ew-resize touch-none"
+              :class="{ 'left-1/2': mode === 'scroll' }"
+              :style="{
+                top: `${AXIS_HEIGHT}px`,
+                left: mode === 'overview' ? `${overviewCursorLeft}px` : undefined,
+              }"
               :data-scrubbing="scrubbing || undefined"
               :role="scrubbable ? 'slider' : undefined"
               :tabindex="scrubbable ? 0 : undefined"
@@ -779,10 +846,6 @@ defineExpose({
               />
               <span
                 class="pxd-subagents--cursor-line top-0 bottom-0 absolute left-1/2 w-px -translate-x-1/2 bg-blue-700"
-                aria-hidden="true"
-              />
-              <span
-                class="pxd-subagents--cursor-dot top-0 size-2.5 absolute left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-blue-600"
                 aria-hidden="true"
               />
             </div>
@@ -921,17 +984,7 @@ defineExpose({
   stroke-width: 6;
 }
 
-.pxd-subagents--cursor-dot {
-  box-shadow: 0 0 0 3px hsla(var(--color-blue-700-value), 0.18);
-  transition: scale var(--duration) var(--timing-function);
-}
-
-.pxd-subagents--cursor[data-scrubbing] .pxd-subagents--cursor-dot {
-  scale: 1.2;
-}
-
 .pxd-subagents-root[data-animated='false'] .pxd-subagents--task,
-.pxd-subagents-root[data-animated='false'] .pxd-subagents--cursor-dot,
 .pxd-subagents-root[data-animated='false'] .pxd-subagents--handoff,
 .pxd-subagents-root[data-animated='false'] .pxd-subagents--edge-base,
 .pxd-subagents-root[data-animated='false'] .pxd-subagents--edge-active,

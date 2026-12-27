@@ -26,6 +26,8 @@ export type SubagentsAgents = readonly SubagentsAgent[]
 
 export type SubagentsTaskStatus = 'pending' | 'running' | 'completed' | 'error'
 
+export type SubagentsMode = 'scroll' | 'overview'
+
 export interface SubagentsTask {
   id: ComponentValue
   agent: string
@@ -124,6 +126,7 @@ export interface SubagentsProps {
   /** Defaults to the range of every task. */
   range?: readonly [number, number]
   pxPerMs?: number
+  mode?: SubagentsMode
   maxTicks?: number
   timeFormat?: (time: number) => string
   laneHeight?: number

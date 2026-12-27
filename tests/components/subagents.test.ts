@@ -83,7 +83,7 @@ describe('subagents', () => {
   it('keeps a fixed time scale and lets the scroller overflow horizontally', () => {
     const wrapper = mount(Subagents, { props: { agents, data: tasks, pxPerMs: 2 } })
 
-    expect(wrapper.find('.pxd-subagents--content').attributes('style')).toContain('width: 1600px')
+    expect(wrapper.find('.pxd-subagents--content').attributes('style')).toContain('width: 1616px')
     expect(taskButton(wrapper, 'a').attributes('style')).toContain('width: 400px')
     expect(taskButton(wrapper, 'b').attributes('style')).toContain('width: 800px')
     expect(taskButton(wrapper, 'c').attributes('style')).toContain('width: 500px')
@@ -141,6 +141,12 @@ describe('subagents', () => {
     expect(handoffs[0].find('.pxd-subagents--edge-base').attributes('d')).toContain('Q')
     expect(wrapper.findAll('.pxd-subagents--edges .pxd-subagents--port')).toHaveLength(0)
     expect(wrapper.findAll('.pxd-subagents--ports .pxd-subagents--port')).toHaveLength(2)
+
+    const plot = wrapper.find('.pxd-subagents--plot').element
+    const edges = plot.querySelector('.pxd-subagents--edges')!
+    const firstTask = plot.querySelector('.pxd-subagents--task')!
+
+    expect(edges.compareDocumentPosition(firstTask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
     wrapper.unmount()
   })
@@ -208,9 +214,9 @@ describe('subagents', () => {
     expect(cursor.attributes('aria-valuetext')).toBe('200ms')
     expect(cursor.attributes('aria-label')).toBe('Time cursor')
 
-    expect(wrapper.find('.pxd-subagents--content').attributes('style')).toContain('width: 1200px')
-    expect(wrapper.find('.pxd-subagents--timeline').attributes('style')).toContain('left: 300px')
-    expect(scroller.scrollLeft).toBe(150)
+    expect(wrapper.find('.pxd-subagents--content').attributes('style')).toContain('width: 1216px')
+    expect(wrapper.find('.pxd-subagents--timeline').attributes('style')).toContain('left: 308px')
+    expect(scroller.scrollLeft).toBe(158)
 
     expect(taskButton(wrapper, 'a').find('.pxd-subagents--task-scrim').exists()).toBe(false)
     expect(
@@ -228,7 +234,7 @@ describe('subagents', () => {
     const plain = mount(Subagents, { props: { agents, data: tasks, pxPerMs: SCALE } })
 
     expect(plain.find('[role="slider"]').exists()).toBe(false)
-    expect(plain.find('.pxd-subagents--content').attributes('style')).toContain('width: 600px')
+    expect(plain.find('.pxd-subagents--content').attributes('style')).toContain('width: 616px')
 
     const hidden = mount(Subagents, {
       props: {
@@ -241,7 +247,7 @@ describe('subagents', () => {
     })
 
     expect(hidden.find('.pxd-subagents--cursor').exists()).toBe(false)
-    expect(hidden.find('.pxd-subagents--content').attributes('style')).toContain('width: 600px')
+    expect(hidden.find('.pxd-subagents--content').attributes('style')).toContain('width: 616px')
 
     plain.unmount()
     hidden.unmount()
@@ -261,13 +267,13 @@ describe('subagents', () => {
       400,
       { source: 'user', reason: 'step-key' },
     ])
-    expect(scroller.scrollLeft).toBe(300)
+    expect(scroller.scrollLeft).toBe(308)
 
     await cursor.trigger('keydown', { key: 'End' })
     await cursor.trigger('keydown', { key: 'Home' })
 
     expect(wrapper.emitted('update:current-time')).toEqual([[400], [800], [0]])
-    expect(scroller.scrollLeft).toBe(0)
+    expect(scroller.scrollLeft).toBe(8)
 
     wrapper.unmount()
   })
@@ -287,15 +293,15 @@ describe('subagents', () => {
     expect(capture).toHaveBeenCalledWith(1)
     expect(wrapper.find('[data-subagents]').attributes('data-scrubbing')).toBe('true')
     expect(wrapper.emitted('update:current-time')).toBeUndefined()
-    expect(scroller.scrollLeft).toBe(150)
+    expect(scroller.scrollLeft).toBe(158)
 
     await cursor.trigger('pointermove', { clientX: 620, pointerId: 1 })
 
     const moved = scroller.scrollLeft
-    const movedTime = Math.round(moved / SCALE)
+    const movedTime = Math.round((moved - 8) / SCALE)
 
-    expect(moved).toBeGreaterThanOrEqual(150 + 120)
-    expect(moved).toBeLessThanOrEqual(600)
+    expect(moved).toBeGreaterThanOrEqual(158 + 120)
+    expect(moved).toBeLessThanOrEqual(608)
     expect(wrapper.emitted('update:current-time')).toEqual([[movedTime]])
     expect(wrapper.emitted('time-change')?.[0]).toMatchObject([
       movedTime,
@@ -354,7 +360,7 @@ describe('subagents', () => {
     el.dispatchEvent(event)
 
     expect(event.defaultPrevented).toBe(true)
-    expect(el.scrollLeft).toBe(300)
+    expect(el.scrollLeft).toBe(308)
     expect(wrapper.emitted('update:current-time')).toEqual([[400]])
     expect(wrapper.emitted('time-change')?.[0]).toMatchObject([
       400,
@@ -370,7 +376,7 @@ describe('subagents', () => {
     })
     const scroller = wrapper.find('.pxd-subagents--scroller')
 
-    ;(scroller.element as HTMLElement).scrollLeft = 300
+    ;(scroller.element as HTMLElement).scrollLeft = 308
 
     await scroller.trigger('scroll')
 
@@ -393,11 +399,11 @@ describe('subagents', () => {
     })
     const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
 
-    expect(scroller.scrollLeft).toBe(150)
+    expect(scroller.scrollLeft).toBe(158)
 
     await wrapper.setProps({ currentTime: 400 })
 
-    expect(scroller.scrollLeft).toBe(300)
+    expect(scroller.scrollLeft).toBe(308)
 
     wrapper.unmount()
   })
@@ -600,6 +606,88 @@ describe('subagents', () => {
     wrapper.vm.focus()
 
     expect(cursorFocus).toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('fits the whole range in overview mode and positions the cursor by time', () => {
+    const wrapper = mount(Subagents, {
+      props: {
+        agents,
+        data: tasks,
+        pxPerMs: SCALE,
+        mode: 'overview',
+        defaultCurrentTime: 200,
+      },
+    })
+    const cursor = wrapper.find('[role="slider"]')
+    const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
+
+    expect(wrapper.find('.pxd-subagents--content').attributes('style')).toContain('width: 600px')
+    expect(wrapper.find('.pxd-subagents--timeline').attributes('style')).toContain('left: 8px')
+    expect(scroller.scrollLeft).toBe(0)
+    expect(taskButton(wrapper, 'a').attributes('style')).toContain('width: 146px')
+    expect(taskButton(wrapper, 'b').attributes('style')).toContain('left: 73px')
+    expect(taskButton(wrapper, 'b').attributes('style')).toContain('width: 292px')
+    expect(cursor.classes()).not.toContain('left-1/2')
+    expect(cursor.attributes('style')).toContain('left: 154px')
+
+    wrapper.unmount()
+  })
+
+  it('drags the overview cursor directly by time', async () => {
+    const wrapper = mount(Subagents, {
+      props: {
+        agents,
+        data: tasks,
+        mode: 'overview',
+        defaultCurrentTime: 200,
+      },
+    })
+    const cursor = wrapper.find('.pxd-subagents--cursor')
+    const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
+
+    await cursor.trigger('pointerdown', { clientX: 500, pointerId: 1 })
+    await cursor.trigger('pointermove', { clientX: 573, pointerId: 1 })
+
+    expect(wrapper.emitted('update:current-time')).toEqual([[300]])
+    expect(wrapper.emitted('time-change')?.[0]).toMatchObject([
+      300,
+      { source: 'user', reason: 'drag' },
+    ])
+    expect(cursor.attributes('style')).toContain('left: 227px')
+    expect(scroller.scrollLeft).toBe(0)
+
+    wrapper.unmount()
+  })
+
+  it('switches between overview and scroll modes', async () => {
+    const wrapper = mount(Subagents, {
+      props: {
+        agents,
+        data: tasks,
+        pxPerMs: SCALE,
+        defaultCurrentTime: 200,
+      },
+    })
+    const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
+
+    expect(scroller.scrollLeft).toBe(158)
+    expect(wrapper.find('.pxd-subagents--cursor').classes()).toContain('left-1/2')
+
+    await wrapper.setProps({ mode: 'overview' })
+    await nextTick()
+
+    expect(scroller.scrollLeft).toBe(0)
+    expect(wrapper.find('.pxd-subagents--content').attributes('style')).toContain('width: 600px')
+    expect(wrapper.find('.pxd-subagents--cursor').classes()).not.toContain('left-1/2')
+    expect(wrapper.find('.pxd-subagents--cursor').attributes('style')).toContain('left: 154px')
+
+    await wrapper.setProps({ mode: 'scroll' })
+    await nextTick()
+
+    expect(scroller.scrollLeft).toBe(158)
+    expect(wrapper.find('.pxd-subagents--cursor').classes()).toContain('left-1/2')
 
     wrapper.unmount()
   })

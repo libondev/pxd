@@ -132,7 +132,9 @@ const tasks = [
 
 ```vue demo
 <script setup>
-import { ref } from 'vue'
+import { onUnmounted, ref } from 'vue'
+
+const RANGE_END = 15_000
 
 const tasks = [
   { id: 'fetch', agent: 'control', label: 'Fetch sources', start: 0, duration: 4000 },
@@ -141,17 +143,61 @@ const tasks = [
 ]
 
 const currentTime = ref(8000)
+const playing = ref(false)
+let frame = 0
+let last = 0
+
+function step(now) {
+  const delta = now - last
+  last = now
+  currentTime.value = Math.min(RANGE_END, Math.round(currentTime.value + delta))
+  if (currentTime.value >= RANGE_END) {
+    playing.value = false
+    return
+  }
+  frame = requestAnimationFrame(step)
+}
+
+function stop() {
+  cancelAnimationFrame(frame)
+  frame = 0
+  playing.value = false
+}
+
+function play() {
+  if (playing.value) {
+    stop()
+    return
+  }
+  if (currentTime.value >= RANGE_END) {
+    currentTime.value = 0
+  }
+  playing.value = true
+  last = performance.now()
+  frame = requestAnimationFrame(step)
+}
+
+function reset() {
+  stop()
+  currentTime.value = 0
+}
+
+onUnmounted(stop)
 </script>
 
 <template>
   <PStack direction="vertical" gap="3">
     <PSubagents v-model:current-time="currentTime" :data="tasks" />
-    <span class="text-xs text-foreground-secondary tabular-nums">Cursor: {{ currentTime }} ms</span>
+    <div class="flex items-center gap-2">
+      <PButton size="sm" @click="play">{{ playing ? 'Pause' : 'Play' }}</PButton>
+      <PButton size="sm" @click="reset">Reset</PButton>
+      <span class="text-xs text-foreground-secondary tabular-nums">Cursor: {{ currentTime }} ms</span>
+    </div>
   </PStack>
 </template>
 ```
 
-## Slots
+## Custom
 
 `#task`, `#lane`, `#axis`, `#header`, `#footer` and `#empty` replace region content; extra task fields reach `#task`.
 
@@ -248,12 +294,39 @@ const tasks = [
     duration: 5 * MINUTE,
     from: ['crawl', 'audit'],
   },
-  { id: 'ping', agent: 'control', label: 'Ping', start: 12 * HOUR, duration: 10_000 },
+  { id: 'ping', agent: 'control', label: 'Ping', start: 1 * HOUR, duration: 10_000 },
 ]
 </script>
 
 <template>
   <PSubagents :agents="agents" :data="tasks" :px-per-ms="0.00002" />
+</template>
+```
+
+## Overview
+
+`mode="overview"` fits the whole range into the viewport; the cursor sits at its time position and drags directly.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const mode = ref('overview')
+const currentTime = ref(6000)
+const tasks = [
+  { id: 'fetch', agent: 'control', label: 'Fetch sources', start: 0, duration: 4000 },
+  { id: 'read', agent: 'reader', label: 'Read pages', start: 3000, duration: 6000, from: 'fetch' },
+  { id: 'write', agent: 'writer', label: 'Write summary', start: 10000, duration: 5000, from: 'read' },
+]
+</script>
+
+<template>
+  <PStack direction="vertical" gap="3">
+    <PSubagents v-model:current-time="currentTime" :mode="mode" :data="tasks" />
+    <PButton size="sm" @click="mode = mode === 'overview' ? 'scroll' : 'overview'">
+      {{ mode === 'overview' ? 'Scroll mode' : 'Overview mode' }}
+    </PButton>
+  </PStack>
 </template>
 ```
 
@@ -279,6 +352,7 @@ const tasks = [
 | scrubbable | `boolean` | `true` | Whether the cursor can be dragged, focused and stepped with the keyboard. |
 | range | `[number, number]` | - | The stretch of time the axis shows. Defaults to the range of every task. |
 | px-per-ms | `number` | `0.05` | Horizontal pixels per millisecond; the content width is the range span times this. |
+| mode | `SubagentsMode` | `'scroll'` | `scroll` fixes the scale at `px-per-ms` with a center-fixed cursor; `overview` fits the range to the viewport with a time-positioned cursor. |
 | max-ticks | `number` | `5` | The most ticks the axis shows. Ticks fall on round times, so it may show fewer. |
 | time-format | `(time: number) => string` | - | How times read, when they need a format of their own. |
 | lane-height | `number` | `40` | The height of one lane, in pixels. |
