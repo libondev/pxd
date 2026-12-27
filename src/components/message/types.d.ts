@@ -7,6 +7,7 @@ export interface MessageProps {
   group?: string
   expand?: boolean
   position?: ComponentPosition<'top' | 'bottom'>
+  offset?: string | number
 }
 
 export interface MessageEmits {

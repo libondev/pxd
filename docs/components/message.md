@@ -216,6 +216,7 @@ function clearAll() {
 | group | `string` | `default` | Group name, only messages created with the same group are handled |
 | expand | `boolean` | - | Expand the stack so every message is fully shown |
 | position | `ComponentPosition<'top' \| 'bottom'>` | `top` | Where the stack is anchored, `top` or `bottom` with `-start` or `-end` |
+| offset | `string \| number` | - | Distance from the viewport edges on the anchoring axis, and on the x axis for `-start` / `-end` positions, defaults to `1rem` |
 
 ## Events
 

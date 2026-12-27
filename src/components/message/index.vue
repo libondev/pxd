@@ -37,6 +37,7 @@ const messageGroupStyle = computed(() => {
     '--message-width': getCssUnitValue(props.width),
     '--message-front-height': getCssUnitValue(frontHeight),
     '--message-deck-offset': `${MESSAGE_GAP}px`,
+    '--message-offset': getCssUnitValue(props.offset),
   }
 })
 const itemOffsets = computed(() => {
@@ -267,13 +268,13 @@ defineExpose({
   &[data-position^='top'] {
     --message-lift: 1;
     --message-enter-offset: -100%;
-    top: 1rem;
+    top: var(--message-offset, 1rem);
   }
 
   &[data-position^='bottom'] {
     --message-lift: -1;
     --message-enter-offset: 100%;
-    bottom: 1rem;
+    bottom: var(--message-offset, 1rem);
   }
 
   &[data-position='top'],
@@ -284,12 +285,12 @@ defineExpose({
 
   &[data-position='top-start'],
   &[data-position='bottom-start'] {
-    left: 1rem;
+    left: var(--message-offset, 1rem);
   }
 
   &[data-position='top-end'],
   &[data-position='bottom-end'] {
-    right: 1rem;
+    right: var(--message-offset, 1rem);
   }
 
   &[data-position^='top'] .pxd-message-item {

@@ -339,6 +339,25 @@ describe('message', () => {
     wrapper.unmount()
   })
 
+  it('should expose offset as the anchor distance', async () => {
+    const wrapper = mount(Message, {
+      props: { group: 'g1', offset: 24 },
+      attachTo: document.body,
+    })
+    await flushTeleportAndTransitions(wrapper)
+
+    expect((messageSection() as HTMLElement).style.getPropertyValue('--message-offset')).toBe(
+      '24px',
+    )
+
+    await wrapper.setProps({ offset: '2rem' })
+    expect((messageSection() as HTMLElement).style.getPropertyValue('--message-offset')).toBe(
+      '2rem',
+    )
+
+    wrapper.unmount()
+  })
+
   it('should collapse after clear()', async () => {
     const wrapper = mount(Message, { props: { group: 'g1' }, attachTo: document.body })
 
