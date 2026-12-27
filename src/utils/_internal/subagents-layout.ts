@@ -26,6 +26,7 @@ const SUBAGENTS_LANE_COLORS: readonly SubagentsColor[] = [
 
 const CORNER_RADIUS = 8
 const MIN_BAR_WIDTH = 8
+const MIN_TASK_GAP = 2
 
 interface SubagentsPoint {
   x: number
@@ -338,7 +339,7 @@ export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayou
   }
   const minBarWidth = Math.min(MIN_BAR_WIDTH, width)
 
-  const taskLayouts: SubagentsTaskLayout[] = packed.map((item) => {
+  const boxes = packed.map((item) => {
     const lane = laneLayouts[item.laneIndex]
     const startX = toX(item.start)
     const endX = toX(item.end)
@@ -346,21 +347,42 @@ export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayou
     const x = Math.max(0, Math.min(startX, width - barWidth))
     const y = lane.top + (laneHeight - taskHeight) / 2
 
-    return {
-      task: item.task,
-      index: item.index,
-      laneIndex: item.laneIndex,
-      agent: lane.agent,
-      color: item.task.color ?? lane.color,
-      start: item.start,
-      end: item.end,
-      x,
-      y,
-      width: barWidth,
-      height: taskHeight,
-      centerY: y + taskHeight / 2,
-    }
+    return { item, lane, x, y, width: barWidth }
   })
+
+  const laneBoxes = laneLayouts.map(() => [] as typeof boxes)
+
+  for (const box of boxes) {
+    laneBoxes[box.item.laneIndex].push(box)
+  }
+
+  for (const list of laneBoxes) {
+    list.sort((a, b) => a.x - b.x || a.item.index - b.item.index)
+
+    let cursor = 0
+
+    for (const box of list) {
+      const maxX = Math.max(0, width - box.width)
+
+      box.x = Math.min(Math.max(box.x, cursor), maxX)
+      cursor = box.x + box.width + MIN_TASK_GAP
+    }
+  }
+
+  const taskLayouts: SubagentsTaskLayout[] = boxes.map(({ item, lane, x, y, width: barWidth }) => ({
+    task: item.task,
+    index: item.index,
+    laneIndex: item.laneIndex,
+    agent: lane.agent,
+    color: item.task.color ?? lane.color,
+    start: item.start,
+    end: item.end,
+    x,
+    y,
+    width: barWidth,
+    height: taskHeight,
+    centerY: y + taskHeight / 2,
+  }))
 
   const byId = new Map<ComponentValue, SubagentsTaskLayout>()
 

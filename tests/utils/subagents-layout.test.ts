@@ -231,8 +231,28 @@ describe('subagentsLayout', () => {
     expect(layout.tasks.map((task) => [task.x, task.width])).toEqual([
       [0, 100],
       [50, 150],
-      [100, 100],
+      [202, 100],
       [250, 150],
+    ])
+  })
+
+  it('keeps a minimum gap between neighbouring tasks in one lane', () => {
+    const layout = subagentsLayout({
+      agents: [{ id: 'worker' }],
+      data: [
+        { id: 'a', agent: 'worker', start: 0, duration: 100 },
+        { id: 'b', agent: 'worker', start: 100, duration: 100 },
+        { id: 'c', agent: 'worker', start: 200, duration: 100 },
+      ],
+      range: [0, 400],
+      width: 400,
+      laneHeight: 44,
+    })
+
+    expect(layout.tasks.map((task) => [task.task.id, task.x, task.width])).toEqual([
+      ['a', 0, 100],
+      ['b', 102, 100],
+      ['c', 204, 100],
     ])
   })
 
@@ -352,10 +372,10 @@ describe('subagentsLayout', () => {
 
     expect(handoff.kind).toBe('spawn')
     expect(handoff.from).toEqual({ x: 600, y: 22 })
-    expect(handoff.to).toEqual({ x: 200, y: 22 })
+    expect(handoff.to).toEqual({ x: 602, y: 22 })
     expect(handoff.points).toEqual([
       { x: 600, y: 22 },
-      { x: 200, y: 22 },
+      { x: 602, y: 22 },
     ])
   })
 
