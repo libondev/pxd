@@ -425,7 +425,7 @@
   },
   "/components/subagents": {
     "title": "Subagents",
-    "description": "Show the handoffs between multiple agents on shared time lanes — dispatched by an orchestrator, spawned mid-flight onto another lane, merged back from several …"
+    "description": "Swimlane timeline of agent tasks and their handoff lines."
   },
   "/components/suggestion": {
     "title": "Suggestion",
