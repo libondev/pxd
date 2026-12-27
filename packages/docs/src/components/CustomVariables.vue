@@ -212,12 +212,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PPopover
-    v-model="popoverVisible"
-    trigger="click"
-    class="h-inherit"
-    position="bottom-end"
-  >
+  <PPopover v-model="popoverVisible" trigger="click" class="h-inherit" position="bottom-end">
     <slot />
 
     <template #content>

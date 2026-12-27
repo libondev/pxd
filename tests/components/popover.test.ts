@@ -2009,9 +2009,9 @@ describe('popover', () => {
     await flush()
 
     expect(wrapper.emitted('hide')).toHaveLength(1)
-    expect(
-      document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible'),
-    ).toBe('false')
+    expect(document.body.querySelector('.pxd-popover--wrapper')?.getAttribute('data-visible')).toBe(
+      'false',
+    )
 
     wrapper.unmount()
 

@@ -498,9 +498,7 @@ watch(
               </template>
             </PList>
 
-            <div
-              class="pxd-questionnaire--footer flex items-center justify-between border-t p-1.5"
-            >
+            <div class="pxd-questionnaire--footer p-1.5 flex items-center justify-between border-t">
               <div v-if="data.length > 1" class="gap-1 flex items-center">
                 <PButton
                   icon-only
