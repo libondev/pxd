@@ -748,7 +748,7 @@ defineExpose({
                     :ref="(el: unknown) => setTaskElement(el, item.layout.task.id)"
                     type="button"
                     class="pxd-subagents--task gap-1.5 p-0 absolute flex cursor-pointer items-center overflow-hidden rounded-lg self-focus-ring outline-none select-none"
-                    :class="{ 'opacity-45': chainActive && !item.scope.highlighted }"
+                    :data-muted="(chainActive && !item.scope.highlighted) || undefined"
                     :data-color="item.layout.color"
                     :data-status="item.layout.task.status"
                     :data-selected="item.scope.selected || undefined"
@@ -923,8 +923,13 @@ defineExpose({
 
 .pxd-subagents--task {
   color: var(--subagents-fg);
-  background-color: hsla(var(--subagents-accent), 0.25);
-  border: 1px solid hsla(var(--subagents-accent), 0.36);
+  background-color: color-mix(
+    in srgb,
+    hsl(var(--subagents-accent)) 25%,
+    hsl(var(--background-100-value))
+  );
+  border: 1px solid
+    color-mix(in srgb, hsl(var(--subagents-accent)) 36%, hsl(var(--background-100-value)));
   transition:
     background-color var(--duration) var(--timing-function),
     border-color var(--duration) var(--timing-function),
@@ -933,7 +938,17 @@ defineExpose({
 }
 
 .pxd-subagents--task:hover {
-  background-color: hsla(var(--subagents-accent), 0.34);
+  background-color: color-mix(
+    in srgb,
+    hsl(var(--subagents-accent)) 34%,
+    hsl(var(--background-100-value))
+  );
+}
+
+.pxd-subagents--task[data-muted='true'] {
+  color: var(--color-foreground-secondary);
+  background-color: var(--color-gray-100);
+  border-color: var(--color-gray-200);
 }
 
 .pxd-subagents--task[data-selected='true'] {
