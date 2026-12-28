@@ -25,6 +25,11 @@ const SUBAGENTS_LANE_COLORS: readonly SubagentsColor[] = [
 ]
 
 const CORNER_RADIUS = 8
+const CRAMPED_CORNER_RADIUS = 2
+const GUTTER_OFFSET = 2
+const TIP_GAP = 1
+const ARROW_LENGTH = 5
+const ARROW_HALF_WIDTH = 2.5
 const MIN_BAR_WIDTH = 8
 const MIN_TASK_GAP = 2
 
@@ -32,6 +37,8 @@ interface SubagentsPoint {
   x: number
   y: number
 }
+
+const roundCoord = (value: number) => Math.round(value * 100) / 100
 
 export interface SubagentsLaneLayout {
   agent: SubagentsAgent
@@ -65,6 +72,10 @@ export interface SubagentsHandoffLayout {
   to: SubagentsPoint
   points: readonly SubagentsPoint[]
   path: string
+  /** Stroke path: ends at the arrow base so the round cap cannot poke past the tip. */
+  line: string
+  port: boolean
+  arrow: string | null
 }
 
 interface SubagentsLayout {
@@ -213,9 +224,7 @@ export function roundedOrthogonalPath(points: readonly SubagentsPoint[], radius:
     return ''
   }
 
-  const round = (value: number) => Math.round(value * 100) / 100
-
-  let path = `M ${round(clean[0].x)} ${round(clean[0].y)}`
+  let path = `M ${roundCoord(clean[0].x)} ${roundCoord(clean[0].y)}`
 
   for (let index = 1; index < clean.length - 1; index++) {
     const prev = clean[index - 1]
@@ -227,7 +236,7 @@ export function roundedOrthogonalPath(points: readonly SubagentsPoint[], radius:
     const r = Math.min(radius, inLength / 2, outLength / 2)
 
     if (!(r > 0)) {
-      path += ` L ${round(corner.x)} ${round(corner.y)}`
+      path += ` L ${roundCoord(corner.x)} ${roundCoord(corner.y)}`
 
       continue
     }
@@ -237,12 +246,54 @@ export function roundedOrthogonalPath(points: readonly SubagentsPoint[], radius:
     const outX = corner.x + ((next.x - corner.x) / outLength) * r
     const outY = corner.y + ((next.y - corner.y) / outLength) * r
 
-    path += ` L ${round(inX)} ${round(inY)} Q ${round(corner.x)} ${round(corner.y)} ${round(outX)} ${round(outY)}`
+    path += ` L ${roundCoord(inX)} ${roundCoord(inY)} Q ${roundCoord(corner.x)} ${roundCoord(corner.y)} ${roundCoord(outX)} ${roundCoord(outY)}`
   }
 
   const last = clean[clean.length - 1]
 
-  return `${path} L ${round(last.x)} ${round(last.y)}`
+  return `${path} L ${roundCoord(last.x)} ${roundCoord(last.y)}`
+}
+
+function arrowHead(
+  points: readonly SubagentsPoint[],
+): { path: string; base: SubagentsPoint } | null {
+  let tipIndex = points.length - 1
+
+  while (
+    tipIndex > 0 &&
+    points[tipIndex - 1].x === points[tipIndex].x &&
+    points[tipIndex - 1].y === points[tipIndex].y
+  ) {
+    tipIndex--
+  }
+
+  if (tipIndex === 0) {
+    return null
+  }
+
+  const tip = points[tipIndex]
+  const prev = points[tipIndex - 1]
+  const dx = tip.x - prev.x
+  const dy = tip.y - prev.y
+  const length = Math.hypot(dx, dy)
+
+  if (!(length > 0)) {
+    return null
+  }
+
+  const size = Math.min(ARROW_LENGTH, length)
+  const ux = dx / length
+  const uy = dy / length
+  const baseX = tip.x - ux * size
+  const baseY = tip.y - uy * size
+  const wing = (ARROW_HALF_WIDTH * size) / ARROW_LENGTH
+  const wingX = -uy * wing
+  const wingY = ux * wing
+
+  return {
+    path: `M ${roundCoord(tip.x)} ${roundCoord(tip.y)} L ${roundCoord(baseX + wingX)} ${roundCoord(baseY + wingY)} L ${roundCoord(baseX - wingX)} ${roundCoord(baseY - wingY)} Z`,
+    base: { x: baseX, y: baseY },
+  }
 }
 
 interface LaneBase {
@@ -423,10 +474,14 @@ export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayou
     let from: SubagentsPoint
     let to: SubagentsPoint
     let points: SubagentsPoint[]
+    let port = true
+    let arrow: string | null = null
+    let line: string | null = null
+    let radius = CORNER_RADIUS
 
     // A cross-lane spawn, or a cross-lane delivery with less than a corner's clearance,
-    // leaves from the source's near edge: a trunk squeezed against the target edge reads
-    // as a stray line.
+    // connects the facing edges: entering the target's left centre would hide the corner
+    // behind the target bar and leave a stray stub.
     const cramped =
       source.laneIndex !== target.laneIndex &&
       (handoff.kind === 'spawn' || target.x - (source.x + source.width) < CORNER_RADIUS * 2)
@@ -435,28 +490,50 @@ export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayou
       const down = target.centerY >= source.centerY
       const sourceEdgeY = down ? source.y + source.height : source.y
       const targetEdgeY = down ? target.y : target.y + target.height
-      const overlapStart = Math.max(source.x, target.x)
-      const overlapEnd = Math.min(source.x + source.width, target.x + target.width)
+      const edgeGap = Math.abs(targetEdgeY - sourceEdgeY)
+      const tipGap = Math.min(TIP_GAP, edgeGap / 2)
+      const tipY = targetEdgeY + (down ? -tipGap : tipGap)
+      const sourceInset = Math.min(CORNER_RADIUS, source.width / 2)
+      const targetInset = Math.min(CORNER_RADIUS, target.width / 2)
+      const overlapStart = Math.max(source.x + sourceInset, target.x + targetInset)
+      const overlapEnd = Math.min(
+        source.x + source.width - sourceInset,
+        target.x + target.width - targetInset,
+      )
 
-      // A cramped delivery whose bars already overlap sideways reads cleaner as a straight
-      // vertical link between their facing edges than as a trunk hugging the target's side.
-      if (handoff.kind === 'delivery' && overlapEnd > overlapStart) {
-        const x = (overlapStart + overlapEnd) / 2
+      if (sourceEdgeY !== targetEdgeY && overlapEnd > overlapStart) {
+        const x = clampValue(target.x, overlapStart, overlapEnd)
 
-        from = { x, y: sourceEdgeY }
-        to = { x, y: targetEdgeY }
-        points = [from, to]
+        points = [
+          { x, y: sourceEdgeY },
+          { x, y: tipY },
+        ]
       } else {
-        const inset = Math.min(CORNER_RADIUS, source.width / 2)
-        const portX = clampValue(
-          target.x - CORNER_RADIUS,
-          source.x + inset,
-          source.x + source.width - inset,
-        )
+        const offset = Math.min(GUTTER_OFFSET, edgeGap / 2)
+        // Offset the trunk toward the source so the arrow head sits on a straight stem.
+        const gutterY = sourceEdgeY + (down ? offset : -offset)
+        const facingRight = target.x >= source.x
+        const fromX = facingRight ? source.x + source.width - sourceInset : source.x + sourceInset
+        const toX = facingRight ? target.x + targetInset : target.x + target.width - targetInset
 
-        from = { x: portX, y: sourceEdgeY }
-        to = { x: target.x, y: target.centerY }
-        points = [from, { x: portX, y: target.centerY }, to]
+        points = [
+          { x: fromX, y: sourceEdgeY },
+          { x: fromX, y: gutterY },
+          { x: toX, y: gutterY },
+          { x: toX, y: tipY },
+        ]
+      }
+
+      from = points[0]
+      to = points[points.length - 1]
+      port = false
+      radius = CRAMPED_CORNER_RADIUS
+
+      const head = arrowHead(points)
+
+      if (head) {
+        arrow = head.path
+        line = roundedOrthogonalPath([...points.slice(0, -1), head.base], radius)
       }
     } else {
       from = { x: source.x + source.width, y: source.centerY }
@@ -473,6 +550,8 @@ export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayou
       }
     }
 
+    const path = roundedOrthogonalPath(points, radius)
+
     return {
       handoff,
       index,
@@ -481,7 +560,10 @@ export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayou
       from,
       to,
       points,
-      path: roundedOrthogonalPath(points, CORNER_RADIUS),
+      path,
+      line: line ?? path,
+      port,
+      arrow,
     }
   })
 

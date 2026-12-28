@@ -287,7 +287,7 @@ describe('subagentsLayout', () => {
     expect(layout.tasks.map((task) => task.color)).toEqual(['teal', 'red'])
   })
 
-  it('routes a spawn from the source edge to the target left port, curving into it', () => {
+  it('drops a cramped cross-lane spawn straight between the facing edges, headed at the target', () => {
     const layout = subagentsLayout({
       agents: [{ id: 'top' }, { id: 'bottom' }],
       data: [
@@ -302,14 +302,16 @@ describe('subagentsLayout', () => {
     const [handoff] = layout.handoffs
 
     expect(handoff.kind).toBe('spawn')
-    expect(handoff.from).toEqual({ x: 242, y: 36 })
-    expect(handoff.to).toEqual({ x: 250, y: 66 })
+    expect(handoff.from).toEqual({ x: 258, y: 36 })
+    expect(handoff.to).toEqual({ x: 258, y: 51 })
     expect(handoff.points).toEqual([
-      { x: 242, y: 36 },
-      { x: 242, y: 66 },
-      { x: 250, y: 66 },
+      { x: 258, y: 36 },
+      { x: 258, y: 51 },
     ])
-    expect(handoff.path).toBe('M 242 36 L 242 62 Q 242 66 246 66 L 250 66')
+    expect(handoff.path).toBe('M 258 36 L 258 51')
+    expect(handoff.line).toBe('M 258 36 L 258 46')
+    expect(handoff.arrow).toBe('M 258 51 L 255.5 46 L 260.5 46 Z')
+    expect(handoff.port).toBe(false)
   })
 
   it('leaves the source top edge when the target lane sits above', () => {
@@ -327,12 +329,17 @@ describe('subagentsLayout', () => {
     const [handoff] = layout.handoffs
 
     expect(handoff.kind).toBe('spawn')
-    expect(handoff.from).toEqual({ x: 242, y: 52 })
-    expect(handoff.to).toEqual({ x: 250, y: 22 })
-    expect(handoff.points[1]).toEqual({ x: 242, y: 22 })
+    expect(handoff.from).toEqual({ x: 258, y: 52 })
+    expect(handoff.to).toEqual({ x: 258, y: 37 })
+    expect(handoff.points).toEqual([
+      { x: 258, y: 52 },
+      { x: 258, y: 37 },
+    ])
+    expect(handoff.arrow).toBe('M 258 37 L 260.5 42 L 255.5 42 Z')
+    expect(handoff.port).toBe(false)
   })
 
-  it('clamps a spawn port inside the source bar when the target starts to its left', () => {
+  it('routes a cramped spawn from the source left edge to the target right edge when the target sits to its left', () => {
     const layout = subagentsLayout({
       agents: [{ id: 'top' }, { id: 'bottom' }],
       data: [
@@ -348,12 +355,16 @@ describe('subagentsLayout', () => {
 
     expect(handoff.kind).toBe('spawn')
     expect(handoff.from).toEqual({ x: 508, y: 52 })
-    expect(handoff.to).toEqual({ x: 100, y: 22 })
+    expect(handoff.to).toEqual({ x: 292, y: 37 })
     expect(handoff.points).toEqual([
       { x: 508, y: 52 },
-      { x: 508, y: 22 },
-      { x: 100, y: 22 },
+      { x: 508, y: 50 },
+      { x: 292, y: 50 },
+      { x: 292, y: 37 },
     ])
+    expect(handoff.path).toBe('M 508 52 L 508 51 Q 508 50 507 50 L 294 50 Q 292 50 292 48 L 292 37')
+    expect(handoff.arrow).toBe('M 292 37 L 294.5 42 L 289.5 42 Z')
+    expect(handoff.port).toBe(false)
   })
 
   it('keeps a same-lane overlapping spawn on the lane row', () => {
@@ -431,7 +442,7 @@ describe('subagentsLayout', () => {
     ])
   })
 
-  it('routes a cramped cross-lane delivery through the source edge instead of the target edge', () => {
+  it('routes a cramped cross-lane delivery through the gutter with a headed target edge', () => {
     const layout = subagentsLayout({
       agents: [{ id: 'control' }, { id: 'worker' }],
       data: [
@@ -447,15 +458,130 @@ describe('subagentsLayout', () => {
 
     expect(handoff.kind).toBe('delivery')
     expect(handoff.from).toEqual({ x: 492, y: 52 })
-    expect(handoff.to).toEqual({ x: 508, y: 22 })
+    expect(handoff.to).toEqual({ x: 516, y: 37 })
     expect(handoff.points).toEqual([
       { x: 492, y: 52 },
-      { x: 492, y: 22 },
+      { x: 492, y: 50 },
+      { x: 516, y: 50 },
+      { x: 516, y: 37 },
+    ])
+    expect(handoff.path).toBe('M 492 52 L 492 51 Q 492 50 493 50 L 514 50 Q 516 50 516 48 L 516 37')
+    expect(handoff.line).toBe('M 492 52 L 492 51 Q 492 50 493 50 L 514 50 Q 516 50 516 48 L 516 42')
+    expect(handoff.arrow).toBe('M 516 37 L 518.5 42 L 513.5 42 Z')
+    expect(handoff.port).toBe(false)
+  })
+
+  it('switches between the gutter route at 15px clearance and the merged trunk at 16px', () => {
+    const agents = [{ id: 'control' }, { id: 'worker' }]
+    const close = subagentsLayout({
+      agents,
+      data: [
+        { id: 'source', agent: 'worker', start: 0, duration: 500 },
+        { id: 'target', agent: 'control', start: 515, duration: 100, from: 'source' },
+      ],
+      range: [0, 1000],
+      width: 1000,
+      laneHeight: 44,
+    })
+    const clear = subagentsLayout({
+      agents,
+      data: [
+        { id: 'source', agent: 'worker', start: 0, duration: 500 },
+        { id: 'target', agent: 'control', start: 516, duration: 100, from: 'source' },
+      ],
+      range: [0, 1000],
+      width: 1000,
+      laneHeight: 44,
+    })
+
+    expect(close.handoffs[0].points).toEqual([
+      { x: 492, y: 52 },
+      { x: 492, y: 50 },
+      { x: 523, y: 50 },
+      { x: 523, y: 37 },
+    ])
+    expect(close.handoffs[0].port).toBe(false)
+    expect(close.handoffs[0].arrow).not.toBeNull()
+
+    expect(clear.handoffs[0].points).toEqual([
+      { x: 500, y: 66 },
+      { x: 508, y: 66 },
       { x: 508, y: 22 },
+      { x: 516, y: 22 },
+    ])
+    expect(clear.handoffs[0].port).toBe(true)
+    expect(clear.handoffs[0].arrow).toBeNull()
+  })
+
+  it('enters an 8px target bar at its centre', () => {
+    const layout = subagentsLayout({
+      agents: [{ id: 'control' }, { id: 'worker' }],
+      data: [
+        { id: 'source', agent: 'worker', start: 0, duration: 500 },
+        { id: 'target', agent: 'control', start: 508, duration: 1, from: 'source' },
+      ],
+      range: [0, 1000],
+      width: 1000,
+      laneHeight: 44,
+    })
+
+    const [handoff] = layout.handoffs
+
+    expect(handoff.points).toEqual([
+      { x: 492, y: 52 },
+      { x: 492, y: 50 },
+      { x: 512, y: 50 },
+      { x: 512, y: 37 },
+    ])
+    expect(handoff.path).toBe('M 492 52 L 492 51 Q 492 50 493 50 L 510 50 Q 512 50 512 48 L 512 37')
+    expect(handoff.to).toEqual({ x: 512, y: 37 })
+    expect(handoff.arrow).toBe('M 512 37 L 514.5 42 L 509.5 42 Z')
+    expect(handoff.port).toBe(false)
+  })
+
+  it('routes cramped edges from separate lanes to a shared target entry beside each source', () => {
+    const layout = subagentsLayout({
+      agents: [{ id: 'control' }, { id: 'alpha' }, { id: 'beta' }],
+      data: [
+        { id: 'one', agent: 'alpha', start: 0, duration: 500 },
+        { id: 'two', agent: 'beta', start: 0, duration: 495 },
+        { id: 'target', agent: 'control', start: 510, duration: 100, from: ['one', 'two'] },
+      ],
+      range: [0, 1000],
+      width: 1000,
+      laneHeight: 44,
+    })
+
+    expect(layout.handoffs.map((handoff) => handoff.from)).toEqual([
+      { x: 492, y: 52 },
+      { x: 487, y: 96 },
+    ])
+    expect(layout.handoffs.map((handoff) => handoff.to)).toEqual([
+      { x: 518, y: 37 },
+      { x: 518, y: 37 },
+    ])
+    expect(layout.handoffs.map((handoff) => handoff.points)).toEqual([
+      [
+        { x: 492, y: 52 },
+        { x: 492, y: 50 },
+        { x: 518, y: 50 },
+        { x: 518, y: 37 },
+      ],
+      [
+        { x: 487, y: 96 },
+        { x: 487, y: 94 },
+        { x: 518, y: 94 },
+        { x: 518, y: 37 },
+      ],
+    ])
+    expect(layout.handoffs.map((handoff) => handoff.port)).toEqual([false, false])
+    expect(layout.handoffs.map((handoff) => handoff.arrow)).toEqual([
+      'M 518 37 L 520.5 42 L 515.5 42 Z',
+      'M 518 37 L 520.5 42 L 515.5 42 Z',
     ])
   })
 
-  it('links side-by-side overlapping bars straight from edge to edge', () => {
+  it('links a delivery whose bars overlap sideways through the gutter', () => {
     const MINUTE = 60_000
     const layout = subagentsLayout({
       agents: [{ id: 'top' }, { id: 'bottom' }],
@@ -482,10 +608,14 @@ describe('subagentsLayout', () => {
     ])
     expect(handoff.kind).toBe('delivery')
     expect(handoff.points).toEqual([
-      { x: 6.5, y: 36 },
-      { x: 6.5, y: 52 },
+      { x: 4, y: 36 },
+      { x: 4, y: 38 },
+      { x: 13, y: 38 },
+      { x: 13, y: 51 },
     ])
-    expect(handoff.path).toBe('M 6.5 36 L 6.5 52')
+    expect(handoff.path).toBe('M 4 36 L 4 37 Q 4 38 5 38 L 11 38 Q 13 38 13 40 L 13 51')
+    expect(handoff.arrow).toBe('M 13 51 L 10.5 46 L 15.5 46 Z')
+    expect(handoff.port).toBe(false)
   })
 
   it('clamps a task outside the range to the edge, keeping the minimum width', () => {

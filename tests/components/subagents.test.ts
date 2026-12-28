@@ -116,15 +116,54 @@ describe('subagents', () => {
     expect(handoffs[1].find('.pxd-subagents--edge-hit').attributes('aria-label')).toBe(
       'Handoff from Build to Review',
     )
-    expect(handoffs[0].find('.pxd-subagents--edge-base').attributes('d')).toContain('Q')
+    expect(handoffs[0].find('.pxd-subagents--edge-base').attributes('d')).toBe('M 83 34 L 83 40')
+    expect(wrapper.findAll('.pxd-subagents--edge-head')).toHaveLength(1)
     expect(wrapper.findAll('.pxd-subagents--edges .pxd-subagents--port')).toHaveLength(0)
-    expect(wrapper.findAll('.pxd-subagents--ports .pxd-subagents--port')).toHaveLength(2)
+    expect(wrapper.findAll('.pxd-subagents--ports .pxd-subagents--port')).toHaveLength(1)
 
     const plot = wrapper.find('.pxd-subagents--plot').element
     const edges = plot.querySelector('.pxd-subagents--edges')!
     const firstTask = plot.querySelector('.pxd-subagents--task')!
 
     expect(edges.compareDocumentPosition(firstTask) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+
+    wrapper.unmount()
+  })
+
+  it('heads cramped handoffs once per target entry and keeps the head lit with the chain', async () => {
+    const wrapper = mount(Subagents, {
+      props: {
+        agents: [{ id: 'control' }, { id: 'alpha' }, { id: 'beta' }],
+        data: [
+          { id: 'one', agent: 'alpha', label: 'One', start: 0, duration: 500 },
+          { id: 'two', agent: 'beta', label: 'Two', start: 0, duration: 495 },
+          {
+            id: 'target',
+            agent: 'control',
+            label: 'Target',
+            start: 510,
+            duration: 100,
+            from: ['one', 'two'],
+          },
+        ],
+      },
+    })
+
+    expect(wrapper.findAll('.pxd-subagents--ports .pxd-subagents--port')).toHaveLength(0)
+    expect(wrapper.findAll('.pxd-subagents--edge-head')).toHaveLength(1)
+    expect(wrapper.find('.pxd-subagents--edge-head').attributes('data-color')).toBe('teal')
+
+    await taskButton(wrapper, 'one').trigger('pointerenter')
+
+    expect(wrapper.findAll('.pxd-subagents--handoff')[1].classes()).toContain('opacity-35')
+    expect(wrapper.find('.pxd-subagents--edge-head').classes()).not.toContain('opacity-35')
+    expect(wrapper.find('.pxd-subagents--edge-head').attributes('data-color')).toBe('purple')
+
+    await taskButton(wrapper, 'two').trigger('pointerenter')
+
+    expect(wrapper.findAll('.pxd-subagents--handoff')[0].classes()).toContain('opacity-35')
+    expect(wrapper.find('.pxd-subagents--edge-head').classes()).not.toContain('opacity-35')
+    expect(wrapper.find('.pxd-subagents--edge-head').attributes('data-color')).toBe('teal')
 
     wrapper.unmount()
   })

@@ -205,6 +205,41 @@ const renderHandoffs = computed(() =>
   })),
 )
 
+const renderPorts = computed(() => renderHandoffs.value.filter((item) => item.edge.port))
+
+const renderArrows = computed(() => {
+  const arrows = new Map<
+    string,
+    { key: string; d: string; color: SubagentsHandoffLayout['color']; active: boolean }
+  >()
+
+  for (const item of renderHandoffs.value) {
+    const d = item.edge.arrow
+
+    if (!d) {
+      continue
+    }
+
+    const key = `${item.edge.to.x},${item.edge.to.y}`
+    const existing = arrows.get(key)
+
+    if (existing) {
+      existing.active ||= item.active
+
+      if (item.active || !existing.active) {
+        existing.color = item.edge.color
+        existing.d = d
+      }
+
+      continue
+    }
+
+    arrows.set(key, { key, d, color: item.edge.color, active: item.active })
+  }
+
+  return [...arrows.values()]
+})
+
 useResizeObserver(scrollerRef, updateViewportWidth)
 useAgentNode({
   name: 'subagents',
@@ -721,11 +756,11 @@ defineExpose({
                       :data-highlighted="item.active || undefined"
                     >
                       <g aria-hidden="true">
-                        <path class="pxd-subagents--edge-base" :d="item.edge.path" fill="none" />
+                        <path class="pxd-subagents--edge-base" :d="item.edge.line" fill="none" />
                         <path
                           v-if="item.active"
                           class="pxd-subagents--edge-active"
-                          :d="item.edge.path"
+                          :d="item.edge.line"
                           fill="none"
                         />
                       </g>
@@ -740,6 +775,15 @@ defineExpose({
                         @keydown="onHandoffKeydown(item.edge, $event)"
                       />
                     </g>
+                    <path
+                      v-for="arrow in renderArrows"
+                      :key="arrow.key"
+                      class="pxd-subagents--edge-head"
+                      :class="{ 'opacity-35': chainActive && !arrow.active }"
+                      :data-color="arrow.color"
+                      :d="arrow.d"
+                      aria-hidden="true"
+                    />
                   </svg>
 
                   <button
@@ -786,7 +830,7 @@ defineExpose({
                   </button>
 
                   <svg
-                    v-if="renderHandoffs.length"
+                    v-if="renderPorts.length"
                     class="pxd-subagents--ports inset-0 pointer-events-none absolute z-3 overflow-visible"
                     :width="layout.width"
                     :height="layout.height"
@@ -794,7 +838,7 @@ defineExpose({
                     aria-hidden="true"
                   >
                     <circle
-                      v-for="item in renderHandoffs"
+                      v-for="item in renderPorts"
                       :key="item.edge.index"
                       class="pxd-subagents--port"
                       :class="{ 'opacity-35': chainActive && !item.active }"
@@ -984,6 +1028,11 @@ defineExpose({
   transition: opacity var(--duration) var(--timing-function);
 }
 
+.pxd-subagents--edge-head {
+  fill: hsl(var(--subagents-accent));
+  transition: opacity var(--duration) var(--timing-function);
+}
+
 .pxd-subagents--handoff {
   transition: opacity var(--duration) var(--timing-function);
 }
@@ -1003,6 +1052,7 @@ defineExpose({
 .pxd-subagents-root[data-animated='false'] .pxd-subagents--handoff,
 .pxd-subagents-root[data-animated='false'] .pxd-subagents--edge-base,
 .pxd-subagents-root[data-animated='false'] .pxd-subagents--edge-active,
+.pxd-subagents-root[data-animated='false'] .pxd-subagents--edge-head,
 .pxd-subagents-root[data-animated='false'] .pxd-subagents--port {
   transition: none;
 }
