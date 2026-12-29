@@ -216,11 +216,14 @@ function addMessage() {
 | Name | Description |
 | --- | --- |
 | default | Default slot (used when `data` is not provided) |
+| header | Content rendered above the list items in non-virtual `data` mode |
 | item | Scoped slot for `data` mode: `{ item, index }` |
+| footer | Content rendered below the list items in non-virtual `data` mode |
 
 ## BubbleGroup Methods
 
 | Name | Type | Description |
 | --- | --- | --- |
-| scrollSource | `VirtualListScrollSource` | Position and scroll source for `PAnchor`'s data-driven outline, tracking the virtualized messages. |
+| scrollSource | `VirtualListScrollSource` | Position and scroll source for `PAnchor`'s data-driven outline, tracking virtualized or lazily measured DOM rows. |
+| isAtBottom | `ComputedRef<boolean>` | Whether the inner scroll container is currently at the bottom. |
 | forceStickToBottom | `() => void` | Scroll to the bottom and re-enable auto-follow — call it when the data set is replaced (a new conversation), since the instance survives a same-component route switch. |

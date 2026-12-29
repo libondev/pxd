@@ -337,14 +337,117 @@ describe('bubble-group', () => {
     const source = (wrapper.vm as unknown as { scrollSource: VirtualListScrollSource }).scrollSource
 
     expect(source.getOffsetForIndex(1)).toBe(300)
-    expect(reads).toBe(3)
+    expect(reads).toBe(1)
     expect(source.getOffsetForIndex(2)).toBe(400)
-    expect(reads).toBe(3)
+    expect(reads).toBe(2)
 
     container.dispatchEvent(new Event('scroll'))
     await flushRaf()
-    expect(reads).toBe(3)
+    expect(reads).toBe(2)
 
+    wrapper.unmount()
+  })
+
+  it('renders header and footer slots outside items without invalidating item offsets on footer resize', async () => {
+    const observers: { callback: ResizeObserverCallback; targets: Set<Element> }[] = []
+
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        targets = new Set<Element>()
+        callback: ResizeObserverCallback
+
+        constructor(callback: ResizeObserverCallback) {
+          this.callback = callback
+          observers.push(this)
+        }
+
+        observe(el: Element) {
+          this.targets.add(el)
+        }
+
+        unobserve(el: Element) {
+          this.targets.delete(el)
+        }
+
+        disconnect() {
+          this.targets.clear()
+        }
+      },
+    )
+
+    const wrapper = mount(BubbleGroup, {
+      props: {
+        data: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+        dataKey: 'id',
+      },
+      slots: {
+        header: '<div class="test-header">Earlier</div>',
+        footer: '<div class="test-footer">Live</div>',
+      },
+    })
+
+    expect(wrapper.find('.test-header').exists()).toBe(true)
+    expect(wrapper.find('.test-footer').exists()).toBe(true)
+    expect(
+      wrapper.find('.pxd-bubble-group--items').findAll('.pxd-bubble-group--item'),
+    ).toHaveLength(3)
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    patchScrollMetrics(container, {
+      scrollHeight: 300,
+      clientHeight: 100,
+      scrollTop: 200,
+    })
+
+    Object.defineProperty(container, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => ({
+        top: 0,
+        bottom: 0,
+        height: 0,
+        left: 0,
+        right: 0,
+        width: 0,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      }),
+    })
+
+    await flushRaf()
+
+    const rows = wrapper.findAll('.pxd-bubble-group--items > .pxd-bubble-group--item')
+    let reads = 0
+
+    rows.forEach((row, index) => {
+      Object.defineProperty(row.element, 'offsetTop', {
+        configurable: true,
+        get: () => {
+          reads += 1
+          return index * 100
+        },
+      })
+    })
+
+    const source = (wrapper.vm as unknown as { scrollSource: VirtualListScrollSource }).scrollSource
+
+    expect(source.getOffsetForIndex(1)).toBe(300)
+    expect(reads).toBe(1)
+
+    // Resizing the footer / stick content outside `.pxd-bubble-group--items` keeps cached offsets.
+    const stickContent = wrapper.find('.pxd-stick-to-bottom--content').element
+    for (const observer of observers) {
+      if (observer.targets.has(stickContent)) {
+        observer.callback([{ target: stickContent } as ResizeObserverEntry], {} as ResizeObserver)
+      }
+    }
+    await flushRaf()
+
+    expect(source.getOffsetForIndex(1)).toBe(300)
+    expect(reads).toBe(1)
+
+    vi.unstubAllGlobals()
     wrapper.unmount()
   })
 
@@ -461,6 +564,24 @@ describe('bubble-group', () => {
         toJSON: () => ({}),
       }),
     })
+    Object.defineProperty(
+      wrapper.find('.pxd-stick-to-bottom--content').element,
+      'getBoundingClientRect',
+      {
+        configurable: true,
+        value: () => ({
+          top: -container.scrollTop,
+          bottom: -container.scrollTop + metrics.scrollHeight,
+          height: metrics.scrollHeight,
+          left: 0,
+          right: 0,
+          width: 0,
+          x: 0,
+          y: -container.scrollTop,
+          toJSON: () => ({}),
+        }),
+      },
+    )
 
     const source = (wrapper.vm as unknown as { scrollSource: VirtualListScrollSource }).scrollSource
     source.scrollToIndex(0)

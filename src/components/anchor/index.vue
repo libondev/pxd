@@ -269,7 +269,7 @@ function keepActiveVisible(): void {
 }
 
 if (!isServer()) {
-  useMutationObserver(outlineRoot, readOutline, {
+  useMutationObserver(() => (isDataMode.value ? null : outlineRoot()), readOutline, {
     childList: true,
     subtree: true,
     characterData: true,

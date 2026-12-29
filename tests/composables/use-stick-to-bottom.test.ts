@@ -604,4 +604,45 @@ describe('useStickToBottom', () => {
 
     stop()
   })
+
+  it('pauses the content MutationObserver while scrolled away from bottom and resumes at bottom', async () => {
+    const events: string[] = []
+
+    vi.stubGlobal(
+      'MutationObserver',
+      class {
+        observe(el: Element) {
+          events.push(`observe:${el.tagName}`)
+        }
+
+        disconnect() {
+          events.push('disconnect')
+        }
+      },
+    )
+
+    const { el, metrics } = createScrollContainer({
+      scrollHeight: 1000,
+      clientHeight: 400,
+      scrollTop: 600,
+    })
+    const { stop } = runWithScope(() => useStickToBottom(el))
+    await nextTick()
+    expect(events.filter((entry) => entry.startsWith('observe:')).length).toBeGreaterThan(0)
+
+    events.length = 0
+    el.dispatchEvent(new WheelEvent('wheel', { deltaY: -120 }))
+    metrics.scrollTop = 100
+    el.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(events).toContain('disconnect')
+
+    events.length = 0
+    metrics.scrollTop = 600
+    el.dispatchEvent(new Event('scroll'))
+    await nextTick()
+    expect(events.filter((entry) => entry.startsWith('observe:')).length).toBeGreaterThan(0)
+
+    stop()
+  })
 })

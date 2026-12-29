@@ -44,13 +44,12 @@ const { classes: contentClasses } = useTailwindVariant(
       },
       variant: {
         default: 'bg-background-100',
-        primary:
-          'border-primary bg-primary text-primary-foreground',
+        primary: 'border-primary bg-primary text-primary-foreground',
         secondary: 'bg-gray-100',
         ghost: 'bg-background border-transparent text-foreground',
       },
       interactive: {
-        true: 'motion-safe:transition-colors'
+        true: 'motion-safe:transition-colors',
       },
     },
     compoundVariants: [

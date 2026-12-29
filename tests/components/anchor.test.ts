@@ -648,4 +648,21 @@ describe('anchor', () => {
 
     wrapper.unmount()
   })
+
+  it('does not attach a MutationObserver in data mode', async () => {
+    const observers = installMutationObserverMock()
+    const wrapper = mount(Anchor, {
+      props: {
+        data: [
+          { id: 'a', label: 'A', level: 1 },
+          { id: 'b', label: 'B', level: 1 },
+        ],
+      },
+    })
+    await settle()
+
+    expect(observers.observed()).not.toContain(document.body)
+
+    wrapper.unmount()
+  })
 })

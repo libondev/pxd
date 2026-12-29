@@ -20,12 +20,15 @@ const props = withDefaults(defineProps<BubbleGroupProps>(), {
 
 const ITEM_STYLE_CACHE_LIMIT = 512
 const itemStyles = new Map<number, CSSProperties>()
-let domOffsets: number[] = []
-let domOffsetsStale = true
+let domBase: number | null = null
+let domOffsets: (number | undefined)[] = []
+let domRowCount = 0
 let stopScroll: (() => void) | null = null
 const bumpScroll = throttleByRaf(bumpScrollVersion)
+const scheduleInvalidateDomOffsets = throttleByRaf(invalidateDomOffsets)
 
 const stickRef = shallowRef<InstanceType<typeof PStickToBottom>>()
+const itemsRef = shallowRef<HTMLElement>()
 const scrollVersion = shallowRef(0)
 const isVirtual = computed(() => props.virtual === true && !!props.data)
 
@@ -111,7 +114,10 @@ const contentStyle = computed(() => {
   }
 })
 
-useResizeObserver(() => stickRef.value?.contentRef ?? null, invalidateDomOffsets)
+useResizeObserver(
+  () => (isVirtual.value ? null : (itemsRef.value ?? null)),
+  scheduleInvalidateDomOffsets,
+)
 
 function bumpScrollVersion() {
   if (isVirtual.value) {
@@ -126,7 +132,9 @@ function invalidateDomOffsets() {
     return
   }
 
-  domOffsetsStale = true
+  domBase = null
+  domOffsets = []
+  domRowCount = 0
   scrollVersion.value++
 }
 
@@ -155,45 +163,41 @@ function getContainer(): HTMLElement | null {
   return stickRef.value?.containerRef ?? null
 }
 
-function measureDomOffsets() {
-  const container = getContainer()
-  const content = stickRef.value?.contentRef
-
-  if (!container || !content) {
-    domOffsets = []
-    return
-  }
-
-  const base =
-    content.getBoundingClientRect().top -
-    container.getBoundingClientRect().top +
-    container.scrollTop +
-    content.clientTop
-  const rows = content.children
-  const next: number[] = []
-
-  for (let index = 0; index < rows.length; index++) {
-    next.push(base + (rows[index] as HTMLElement).offsetTop)
-  }
-
-  domOffsets = next
-  domOffsetsStale = false
-}
-
 function getDomOffset(index: number): number | undefined {
   void scrollVersion.value
 
+  const container = getContainer()
   const content = stickRef.value?.contentRef
+  const list = itemsRef.value
 
-  if (!content) {
+  if (!container || !content || !list) {
     return undefined
   }
 
-  if (domOffsetsStale || domOffsets.length !== content.children.length) {
-    measureDomOffsets()
+  const rows = list.children
+
+  if (index < 0 || index >= rows.length) {
+    return undefined
   }
 
-  return domOffsets[index]
+  if (domBase === null || domRowCount !== rows.length) {
+    domBase =
+      content.getBoundingClientRect().top -
+      container.getBoundingClientRect().top +
+      container.scrollTop +
+      content.clientTop
+    domOffsets = []
+    domRowCount = rows.length
+  }
+
+  let offset = domOffsets[index]
+
+  if (offset === undefined) {
+    offset = domBase + (rows[index] as HTMLElement).offsetTop
+    domOffsets[index] = offset
+  }
+
+  return offset
 }
 
 onMounted(() => {
@@ -204,17 +208,18 @@ onMounted(() => {
   }
 
   stickRef.value?.forceStickToBottom()
-  measureDomOffsets()
 })
 
 onScopeDispose(() => {
   stopScroll?.()
   stopScroll = null
   bumpScroll.cancel()
+  scheduleInvalidateDomOffsets.cancel()
 })
 
 defineExpose({
   scrollSource,
+  isAtBottom: computed(() => stickRef.value?.isAtBottom ?? true),
   forceStickToBottom: () => stickRef.value?.forceStickToBottom(),
 })
 </script>
@@ -246,14 +251,18 @@ defineExpose({
     </template>
 
     <template v-else-if="data">
-      <div
-        v-for="(item, index) in data"
-        :key="getDataItemKey(item, index)"
-        :data-index="index"
-        class="pxd-bubble-group--item w-full"
-      >
-        <slot name="item" :item="item" :index="index" />
+      <slot name="header" />
+      <div ref="itemsRef" class="pxd-bubble-group--items w-full">
+        <div
+          v-for="(item, index) in data"
+          :key="getDataItemKey(item, index)"
+          :data-index="index"
+          class="pxd-bubble-group--item w-full"
+        >
+          <slot name="item" :item="item" :index="index" />
+        </div>
       </div>
+      <slot name="footer" />
     </template>
 
     <slot v-else />

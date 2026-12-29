@@ -81,10 +81,16 @@ export function useStickToBottom(
   const { threshold = 16, enabled = true, action = null } = options
 
   const isAtBottom = shallowRef(true)
+  const isFollowing = shallowRef(true)
 
   let cleanups: Array<() => void> = []
   let following = true
   let writingBottom = false
+
+  function setFollowing(next: boolean) {
+    following = next
+    isFollowing.value = next
+  }
 
   let lastTop = 0
   let lastHeight = 0
@@ -142,7 +148,7 @@ export function useStickToBottom(
   }
 
   function syncFollowing(el: HTMLElement, atBottom: boolean, top?: number) {
-    following = atBottom
+    setFollowing(atBottom)
     isAtBottom.value = atBottom
     syncSnapshot(el, top)
   }
@@ -200,7 +206,7 @@ export function useStickToBottom(
     cancelJudge()
     cancelSettle()
     clearUpwardGesture()
-    following = false
+    setFollowing(false)
     isAtBottom.value = false
   }
 
@@ -468,7 +474,7 @@ export function useStickToBottom(
   }
 
   function forceStickToBottom() {
-    following = true
+    setFollowing(true)
     scrollToBottom()
   }
 
@@ -609,7 +615,7 @@ export function useStickToBottom(
     if (writingBottom) {
       syncSnapshot(el, top, height, clientHeight)
       if (!following && measureAtBottom(el, top)) {
-        following = true
+        setFollowing(true)
         isAtBottom.value = true
       }
       return
@@ -657,7 +663,7 @@ export function useStickToBottom(
       clearUpwardGesture()
       upwardTravel = 0
       upwardStartBottom = 0
-      following = true
+      setFollowing(true)
       isAtBottom.value = true
     }
   }
@@ -665,13 +671,17 @@ export function useStickToBottom(
   if (!isServer()) {
     useResizeObserver(() => [getContentEl(), getContainerEl()], stickIfNeeded)
 
-    useMutationObserver(() => getContentEl(), stickIfNeeded, {
-      childList: true,
-      subtree: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: ['style', 'class', 'hidden'],
-    })
+    useMutationObserver(
+      () => (isFollowing.value && toValue(enabled) ? getContentEl() : null),
+      stickIfNeeded,
+      {
+        childList: true,
+        subtree: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: ['style', 'class', 'hidden'],
+      },
+    )
 
     useMutationObserver(
       () => getActionEl(),
@@ -727,7 +737,7 @@ export function useStickToBottom(
           stickIfNeeded()
         } else {
           const atBottom = measureAtBottom(el)
-          following = atBottom
+          setFollowing(atBottom)
           isAtBottom.value = atBottom
         }
       },
@@ -752,7 +762,7 @@ export function useStickToBottom(
         }
 
         const atBottom = measureAtBottom(el)
-        following = atBottom
+        setFollowing(atBottom)
         isAtBottom.value = atBottom
         syncSnapshot(el)
       },
