@@ -973,7 +973,7 @@ defineExpose({
     hsl(var(--background-100-value))
   );
   border: 1px solid
-    color-mix(in srgb, hsl(var(--subagents-accent)) 36%, hsl(var(--background-100-value)));
+    color-mix(in srgb, hsl(var(--subagents-accent)) 80%, hsl(var(--background-100-value)));
   transition:
     background-color var(--duration) var(--timing-function),
     border-color var(--duration) var(--timing-function),
