@@ -68,8 +68,8 @@
     "name": "use-message"
   },
   {
-    "camelized": "Use Motion Reduce",
-    "name": "use-motion-reduce"
+    "camelized": "Use Motion Reduced",
+    "name": "use-motion-reduced"
   },
   {
     "camelized": "Use Mutation Observer",

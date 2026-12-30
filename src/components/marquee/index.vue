@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { MarqueeEmits, MarqueeProps } from './types'
 import { computed, onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
+import { useMotionReduced } from '../../composables/use-motion-reduced.js'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { BASIC_MIN_HEIGHTS } from '../../constants/size.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
@@ -31,6 +32,7 @@ let contentWidth = 0
 let appliedSpeed = 0
 let appliedDelay = 0
 let restartRafId = 0
+
 const wrapRef = shallowRef<HTMLElement>()
 const contentRef = shallowRef<HTMLElement>()
 
@@ -47,8 +49,14 @@ const rootStyle = computed(() => ({
   '--marquee-background': props.background,
 }))
 
+const configProvider = useConfigProvider()
+
+const minHeightClass = computed(() => BASIC_MIN_HEIGHTS[configProvider.size])
+
+const motionReduced = useMotionReduced()
+
 const contentClass = computed(() => {
-  if (isWrapMode.value) {
+  if (isWrapMode.value || motionReduced.value) {
     return 'block w-full whitespace-normal break-words'
   }
 
@@ -58,9 +66,6 @@ const contentClass = computed(() => {
 
   return 'block max-w-full truncate'
 })
-
-const configProvider = useConfigProvider()
-const minHeightClass = computed(() => BASIC_MIN_HEIGHTS[configProvider.size])
 
 useResizeObserver(wrapRef, () => syncScroll())
 
@@ -114,7 +119,7 @@ function syncScroll(force = false) {
     return
   }
 
-  if (props.scrollable === false || isWrapMode.value) {
+  if (props.scrollable === false || isWrapMode.value || motionReduced.value) {
     stopScroll()
     return
   }
@@ -194,7 +199,10 @@ function onAnimationIteration(event: AnimationEvent) {
   emits('replay')
 }
 
-watch(() => [props.scrollable, props.wrap, props.text, delayMs.value, speed.value], reset)
+watch(
+  () => [props.scrollable, props.wrap, props.text, delayMs.value, speed.value, motionReduced.value],
+  reset,
+)
 
 onMounted(reset)
 onBeforeUnmount(() => {
@@ -242,18 +250,20 @@ defineExpose({
 </template>
 
 <style>
-.pxd-marquee--content[data-phase='first'] {
-  animation: pxd-marquee-scroll-first var(--marquee-first-duration) linear var(--marquee-delay)
-    forwards;
-}
-
-.pxd-marquee--content[data-phase='loop'] {
-  animation: pxd-marquee-scroll-loop var(--marquee-duration) linear infinite;
-}
-
 .pxd-marquee[data-pause-on-hover='true']:hover .pxd-marquee--content[data-phase='first'],
 .pxd-marquee[data-pause-on-hover='true']:hover .pxd-marquee--content[data-phase='loop'] {
   animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pxd-marquee--content[data-phase='first'] {
+    animation: pxd-marquee-scroll-first var(--marquee-first-duration) linear var(--marquee-delay)
+      forwards;
+  }
+
+  .pxd-marquee--content[data-phase='loop'] {
+    animation: pxd-marquee-scroll-loop var(--marquee-duration) linear infinite;
+  }
 }
 
 @keyframes pxd-marquee-scroll-first {

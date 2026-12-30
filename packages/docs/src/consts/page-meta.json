@@ -579,9 +579,9 @@
     "title": "useMessage",
     "description": "Creates and dispatches toast/message notifications via custom events."
   },
-  "/composables/use-motion-reduce": {
+  "/composables/use-motion-reduced": {
     "title": "useMotionReduced",
-    "description": "Tracks whether reduced motion is active, either through the prefers-reduced-motion system preference or a --duration: 0 opt-out on :root."
+    "description": "Tracks whether reduced motion is active, either through the prefers-reduced-motion system preference or a --duration: 0 opt-out on :root. PConfigProvider mirro…"
   },
   "/composables/use-mutation-observer": {
     "title": "useMutationObserver",

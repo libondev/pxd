@@ -193,7 +193,7 @@ These pages ship with the `pxd` package and match the installed version. Read th
 - [use-loading-bar](composables/use-loading-bar.md)
 - [use-media-query](composables/use-media-query.md)
 - [use-message](composables/use-message.md)
-- [use-motion-reduce](composables/use-motion-reduce.md)
+- [use-motion-reduced](composables/use-motion-reduced.md)
 - [use-mutation-observer](composables/use-mutation-observer.md)
 - [use-outside-click](composables/use-outside-click.md)
 - [use-repeat-action](composables/use-repeat-action.md)

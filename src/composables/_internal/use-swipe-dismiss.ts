@@ -5,7 +5,7 @@ import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue'
 import { getElement } from '../../utils/dom.js'
 import { caf, raf } from '../../utils/event.js'
 import { clampValue } from '../../utils/format.js'
-import { useMotionReduced } from '../use-motion-reduce.js'
+import { useMotionReduced } from '../use-motion-reduced.js'
 import { useSwipeGesture } from './use-swipe-gesture.js'
 
 interface SwipeDismissOptions {

@@ -3,7 +3,7 @@ import type { BackTopProps, BackTopEmits } from './types'
 import IconArrowUp from '@tabler/icons-vue/icons/IconArrowUp'
 import { onBeforeUnmount, onMounted, shallowRef, watch } from 'vue'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
-import { useMotionReduced } from '../../composables/use-motion-reduce.js'
+import { useMotionReduced } from '../../composables/use-motion-reduced.js'
 import { useMutationObserver } from '../../composables/use-mutation-observer.js'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import {

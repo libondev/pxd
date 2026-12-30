@@ -5,7 +5,7 @@ import { cn } from 'cn'
 import { computed, onScopeDispose, shallowRef, watch } from 'vue'
 import { useDetailsReveal } from '../../composables/_internal/use-details-reveal.js'
 import { useTailwindVariant } from '../../composables/_internal/use-tailwind-variant.js'
-import { useMotionReduced } from '../../composables/use-motion-reduce.js'
+import { useMotionReduced } from '../../composables/use-motion-reduced.js'
 import { getTransitionDuration } from '../../utils/dom.js'
 
 defineOptions({
