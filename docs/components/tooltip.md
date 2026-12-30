@@ -60,9 +60,9 @@ The component inherits from popover and supports all the properties of popover. 
 </template>
 ```
 
-## Non interactive
+## Interactive
 
-Set `interactive=false` to control the popup content to be non-interactive
+Tooltip content is non-interactive by default. Set `interactive=true` to keep the popup open while the pointer moves over it.
 
 ```vue demo
 <script setup>
@@ -70,7 +70,7 @@ const content = 'Do not go gentle into that good night, rage, rage against the d
 </script>
 
 <template>
-  <PTooltip variant="success" :interactive="false">
+  <PTooltip variant="success" interactive>
     <PButton> Hover me </PButton>
 
     <template #content>

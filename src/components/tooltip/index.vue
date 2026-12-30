@@ -55,6 +55,7 @@ const contentClassComputed = computed(() => {
     :wrapper-class="TOOLTIP_WRAPPER_CLASS"
     :arrow-color="computedVariant.bg"
     :content-class="contentClassComputed"
+    :interactive="false"
     v-bind="$attrs"
     :agent="false"
   >

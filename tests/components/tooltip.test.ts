@@ -78,6 +78,21 @@ describe('tooltip', () => {
     wrapper.unmount()
   })
 
+  it('should make the tooltip content non-interactive by default', () => {
+    const wrapper = mount(Tooltip, {
+      props: {
+        content: 'Text',
+      },
+      slots: {
+        default: '<button>Hover</button>',
+      },
+    })
+
+    expect(wrapper.findComponent(Popover).props('interactive')).toBe(false)
+
+    wrapper.unmount()
+  })
+
   it('should default variant to default', () => {
     const wrapper = mount(Tooltip, {
       props: {
