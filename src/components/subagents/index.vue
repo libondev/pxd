@@ -18,6 +18,7 @@ import type {
   SubagentsTaskScope,
   SubagentsTimeChangeReason,
 } from './types'
+import type { Component } from 'vue'
 import { computed, onMounted, shallowRef, watch } from 'vue'
 import { useAgentNode } from '../../composables/_internal/use-agent-node.js'
 import { changeDetailsFor } from '../../composables/_internal/use-change-details.js'
@@ -30,9 +31,32 @@ import {
   subagentsLayout,
   subagentsRange,
   subagentsStats,
-  taskProgress,
 } from '../../utils/_internal/subagents-layout.js'
 import { clampValue } from '../../utils/format.js'
+
+interface BaseTaskEntry {
+  layout: SubagentsTaskLayout
+  key: string
+  label: string
+  icons: readonly (string | Component)[]
+  selected: boolean
+  highlighted: boolean
+  style: Record<string, string>
+}
+
+interface RenderTaskEntry {
+  base: BaseTaskEntry
+  hasCursor: boolean
+  progress: number
+  layout: SubagentsTaskLayout
+  scope: SubagentsTaskScope
+  key: string
+  label: string
+  icons: readonly (string | Component)[]
+  style: Record<string, string>
+  scrim: boolean
+  scrimStyle: { clipPath: string } | undefined
+}
 
 defineOptions({
   name: 'PSubagents',
@@ -42,27 +66,31 @@ defineOptions({
 const props = withDefaults(defineProps<SubagentsProps>(), {
   agents: () => [],
   data: () => [],
+  heading: undefined,
   defaultValue: null,
   currentTime: undefined,
   defaultCurrentTime: null,
   scrubbable: true,
   range: undefined,
-  pxPerMs: 0.05,
+  foldGaps: true,
   mode: 'scroll',
   maxTicks: 5,
   timeFormat: undefined,
-  laneHeight: 40,
+  laneHeight: 56,
   animated: true,
   emptyText: '',
 })
 const emits = defineEmits<SubagentsEmits>()
 
 const DEFAULT_VIEWPORT_WIDTH = 600
-const AXIS_HEIGHT = 28
+const SCROLL_TASK_WIDTH = 160
+const AXIS_HEIGHT = 32
 const PLOT_PADDING = 8
 const DRAG_GAIN = 1.68
 const taskEls = new Map<string, HTMLElement>()
 const dragOrigin = { pointerId: -1, clientX: 0, scrollLeft: 0, time: 0 }
+let scrollDrivenTime: number | null | undefined
+let taskRenderCache = new Map<string, RenderTaskEntry>()
 
 const rootRef = shallowRef<HTMLElement>()
 const cursorRef = shallowRef<HTMLElement>()
@@ -87,6 +115,9 @@ const edgePad = computed(() =>
 const timelineOffset = computed(() => edgePad.value + PLOT_PADDING)
 
 const configProvider = useConfigProvider()
+
+const headerHeading = computed(() => props.heading ?? configProvider.locale.subagents.heading)
+
 const { modelValue: value, change } = useModelValue(props, emits, {
   defaultValue: () => props.defaultValue ?? null,
 })
@@ -94,23 +125,45 @@ const { modelValue: value, change } = useModelValue(props, emits, {
 const layout = computed(() => {
   const value = rawRange.value
   const [start, end] = value[0] <= value[1] ? value : [value[1], value[0]]
-  const span = Math.max(0, end - start)
+  const viewportInner = Math.max(
+    0,
+    (viewportWidth.value || DEFAULT_VIEWPORT_WIDTH) - PLOT_PADDING * 2,
+  )
   const width =
     props.mode === 'overview'
-      ? Math.max(0, (viewportWidth.value || DEFAULT_VIEWPORT_WIDTH) - PLOT_PADDING * 2)
-      : span * props.pxPerMs
+      ? viewportInner
+      : Math.max(viewportInner, props.data.length * SCROLL_TASK_WIDTH)
 
   return subagentsLayout({
     agents: props.agents,
     data: props.data,
     range: [start, end],
     width,
+    foldGaps: props.foldGaps,
     laneHeight: props.laneHeight,
     maxTicks: props.maxTicks,
     timeFormat: props.timeFormat,
   })
 })
 const contentWidth = computed(() => layout.value.width + timelineOffset.value * 2)
+
+const showHeader = computed(() => Boolean(layout.value.tasks.length && props.heading !== ''))
+const foldedSegments = computed(() =>
+  layout.value.segments
+    .filter((segment) => segment.folded)
+    .map((segment) => {
+      const gap = segment.to - segment.from
+      const duration = formatSubagentsTime(gap, gap < 1000 ? 1 : 1000)
+
+      return {
+        key: `${segment.from}:${segment.to}`,
+        x: segment.x,
+        width: segment.width,
+        text: duration,
+        label: configProvider.locale.subagents.foldGap.replace('{duration}', duration),
+      }
+    }),
+)
 
 const overviewCursorLeft = computed(() => {
   const time = currentTime.value
@@ -119,11 +172,7 @@ const overviewCursorLeft = computed(() => {
     return PLOT_PADDING
   }
 
-  const [start, end] = layout.value.range
-  const span = end - start
-  const ratio = span > 0 ? clampValue((time - start) / span, 0, 1) : 0
-
-  return PLOT_PADDING + ratio * layout.value.width
+  return PLOT_PADDING + layout.value.xForTime(time)
 })
 
 const cursorValueText = computed(() => {
@@ -136,9 +185,24 @@ const cursorValueText = computed(() => {
   return props.timeFormat ? props.timeFormat(time) : formatSubagentsTime(time, layout.value.step)
 })
 
-const stats = computed(() => subagentsStats(layout.value, currentTime.value))
+const baseStats = computed(() => subagentsStats(layout.value, null))
+
+const stats = computed(() => ({
+  ...baseStats.value,
+  elapsed:
+    currentTime.value == null
+      ? baseStats.value.duration
+      : clampValue(currentTime.value - layout.value.range[0], 0, baseStats.value.duration),
+}))
+
+const runningText = computed(() =>
+  configProvider.locale.subagents.running.replace('{count}', String(baseStats.value.running)),
+)
+
+const rangeBadgeText = computed(() => formatRangeDuration(baseStats.value.duration))
 
 const headerScope = computed<SubagentsHeaderScope>(() => ({
+  stats: stats.value,
   ticks: layout.value.ticks,
   range: layout.value.range,
   currentTime: currentTime.value,
@@ -167,78 +231,81 @@ const footerScope = computed<SubagentsFooterScope>(() => ({
   selectedTask: selectedTask.value,
 }))
 
-const renderTasks = computed(() =>
-  layout.value.tasks.map((item) => {
-    const progress = taskProgress(item.start, item.end, currentTime.value)
-    const hasCursor = currentTime.value != null
+const baseTasks = computed(() =>
+  layout.value.tasks.map((item) => ({
+    layout: item,
+    key: String(item.task.id),
+    label: taskLabel(item.task),
+    icons: taskIcons(item.task),
+    selected: value.value === item.task.id,
+    highlighted: chain.value.tasks.has(item.task.id),
+    style: {
+      left: `${item.x}px`,
+      top: `${item.y}px`,
+      width: `${item.width}px`,
+      height: `${item.height}px`,
+    },
+  })),
+)
+
+const renderTasks = computed(() => {
+  const time = currentTime.value
+  const hasCursor = time != null
+  const cursorX = hasCursor ? layout.value.xForTime(time) : 0
+  const nextCache = new Map<string, RenderTaskEntry>()
+
+  const entries = baseTasks.value.map((base) => {
+    const item = base.layout
+    const progress =
+      hasCursor && item.width > 0 ? clampValue((cursorX - item.x) / item.width, 0, 1) : 0
+    const prev = taskRenderCache.get(base.key)
+
+    if (prev && prev.base === base && prev.hasCursor === hasCursor && prev.progress === progress) {
+      nextCache.set(base.key, prev)
+
+      return prev
+    }
+
     const scope: SubagentsTaskScope = {
       task: item.task,
       agent: item.agent,
-      selected: value.value === item.task.id,
-      highlighted: chain.value.tasks.has(item.task.id),
+      selected: base.selected,
+      highlighted: base.highlighted,
       progress,
     }
-
-    return {
+    const entry: RenderTaskEntry = {
+      base,
+      hasCursor,
+      progress,
       layout: item,
       scope,
-      key: String(item.task.id),
-      label: taskLabel(item.task),
-      style: {
-        left: `${item.x}px`,
-        top: `${item.y}px`,
-        width: `${item.width}px`,
-        height: `${item.height}px`,
-      },
+      key: base.key,
+      label: base.label,
+      icons: base.icons,
+      style: base.style,
       scrim: hasCursor && progress < 1,
       scrimStyle:
         hasCursor && progress > 0 ? { clipPath: `inset(0 0 0 ${progress * 100}%)` } : undefined,
     }
-  }),
-)
+
+    nextCache.set(base.key, entry)
+
+    return entry
+  })
+
+  taskRenderCache = nextCache
+
+  return entries
+})
 
 const renderHandoffs = computed(() =>
   layout.value.handoffs.map((edge) => ({
     edge,
     active: chain.value.handoffs.has(edge.index),
+    inProgress: edge.handoff.to.status === 'pending' || edge.handoff.to.status === 'running',
     label: handoffLabel(edge),
   })),
 )
-
-const renderPorts = computed(() => renderHandoffs.value.filter((item) => item.edge.port))
-
-const renderArrows = computed(() => {
-  const arrows = new Map<
-    string,
-    { key: string; d: string; color: SubagentsHandoffLayout['color']; active: boolean }
-  >()
-
-  for (const item of renderHandoffs.value) {
-    const d = item.edge.arrow
-
-    if (!d) {
-      continue
-    }
-
-    const key = `${item.edge.to.x},${item.edge.to.y}`
-    const existing = arrows.get(key)
-
-    if (existing) {
-      existing.active ||= item.active
-
-      if (item.active || !existing.active) {
-        existing.color = item.edge.color
-        existing.d = d
-      }
-
-      continue
-    }
-
-    arrows.set(key, { key, d, color: item.edge.color, active: item.active })
-  }
-
-  return [...arrows.values()]
-})
 
 useResizeObserver(scrollerRef, updateViewportWidth)
 useAgentNode({
@@ -262,10 +329,40 @@ useAgentNode({
   },
 })
 
+function formatRangeDuration(duration: number): string {
+  if (!(duration > 0)) {
+    return ''
+  }
+
+  if (duration < 1000) {
+    return `${Math.round(duration)}ms`
+  }
+
+  if (duration < 60_000) {
+    return `${Number((duration / 1000).toFixed(1))}s`
+  }
+
+  if (duration < 3_600_000) {
+    return duration % 60_000 === 0 ? `${duration / 60_000}m` : formatSubagentsTime(duration, 1000)
+  }
+
+  return duration % 3_600_000 === 0
+    ? `${duration / 3_600_000}h`
+    : formatSubagentsTime(duration, 1000)
+}
+
 function taskLabel(task: SubagentsTask): string {
   const label = task.label
 
   return label == null || label === '' ? String(task.id) : String(label)
+}
+
+function taskIcons(task: SubagentsTask): readonly (string | Component)[] {
+  if (!task.icon) {
+    return []
+  }
+
+  return Array.isArray(task.icon) ? task.icon : [task.icon]
 }
 
 function laneName(agent: SubagentsLaneLayout['agent']) {
@@ -305,6 +402,15 @@ function writeTime(next: number | null, at: ChangeAt<SubagentsTimeChangeReason>)
   emits('time-change', next, changeDetailsFor(at))
 }
 
+function writeScrollTime(next: number) {
+  scrollDrivenTime = next
+  writeTime(next, { reason: 'drag' })
+
+  if (currentTime.value !== next) {
+    scrollDrivenTime = undefined
+  }
+}
+
 function setCurrentTime(time: number | null) {
   if (time != null) {
     const [start, end] = layout.value.range
@@ -316,10 +422,8 @@ function setCurrentTime(time: number | null) {
 }
 
 function scrollLeftForTime(time: number) {
-  const [start] = layout.value.range
-
   return clampValue(
-    (time - start) * props.pxPerMs + PLOT_PADDING,
+    layout.value.xForTime(time) + PLOT_PADDING,
     0,
     layout.value.width + PLOT_PADDING,
   )
@@ -328,7 +432,7 @@ function scrollLeftForTime(time: number) {
 function timeForScroll(scrollLeft: number) {
   const [start, end] = layout.value.range
 
-  return Math.round(clampValue(start + (scrollLeft - PLOT_PADDING) / props.pxPerMs, start, end))
+  return Math.round(clampValue(layout.value.xToTime(scrollLeft - PLOT_PADDING), start, end))
 }
 
 function syncScrollFromTime() {
@@ -366,53 +470,42 @@ function onScroll() {
     return
   }
 
-  if (Math.abs(el.scrollLeft - scrollLeftForTime(currentTime.value)) <= 1) {
+  const left = el.scrollLeft
+
+  if (Math.abs(left - scrollLeftForTime(currentTime.value)) <= 1) {
     return
   }
 
-  const next = timeForScroll(el.scrollLeft)
+  const next = timeForScroll(left)
 
   if (next !== currentTime.value) {
-    writeTime(next, { reason: 'drag' })
+    writeScrollTime(next)
   }
 }
 
-function onWheel(event: WheelEvent) {
-  const el = scrollerRef.value
-
-  if (!el || props.mode === 'overview') {
+function onAxisClick(event: MouseEvent) {
+  if (!props.scrubbable || currentTime.value == null) {
     return
   }
 
-  const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX
-  const max = el.scrollWidth - el.clientWidth
+  const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+  const x = clampValue(event.clientX - rect.left, 0, layout.value.width)
+  const [start, end] = layout.value.range
+  const next = Math.round(clampValue(layout.value.xToTime(x), start, end))
 
-  if (delta === 0 || !(max > 0)) {
-    return
-  }
-
-  const next = clampValue(el.scrollLeft + delta, 0, max)
-
-  if (next === el.scrollLeft) {
-    return
-  }
-
-  event.preventDefault()
-  el.scrollLeft = next
-  onScroll()
+  writeTime(next, { reason: 'item-press', event })
 }
 
 function dragCursor(clientX: number) {
   if (props.mode === 'overview') {
     const [start, end] = layout.value.range
-    const span = end - start
 
-    if (!(span > 0) || !(layout.value.width > 0)) {
+    if (!(layout.value.width > 0)) {
       return
     }
 
     const nextTime = Math.round(
-      dragOrigin.time + ((clientX - dragOrigin.clientX) / layout.value.width) * span,
+      layout.value.xToTime(layout.value.xForTime(dragOrigin.time) + (clientX - dragOrigin.clientX)),
     )
     const clamped = clampValue(nextTime, start, end)
 
@@ -442,7 +535,7 @@ function dragCursor(clientX: number) {
   const nextTime = timeForScroll(nextLeft)
 
   if (nextTime !== currentTime.value) {
-    writeTime(nextTime, { reason: 'drag' })
+    writeScrollTime(nextTime)
   }
 }
 
@@ -531,6 +624,14 @@ function onCursorKeydown(event: KeyboardEvent) {
   writeTime(clampValue(next, start, end), { reason: 'step-key', event })
 }
 
+function clearSelection(at: ChangeAt<SubagentsChangeReason>): boolean {
+  if (value.value == null) {
+    return false
+  }
+
+  return change(null, at)
+}
+
 function selectTask(id: ComponentValue, at: ChangeAt<SubagentsChangeReason>): boolean {
   const item = layout.value.tasks.find((entry) => entry.task.id === id)
 
@@ -543,6 +644,27 @@ function selectTask(id: ComponentValue, at: ChangeAt<SubagentsChangeReason>): bo
   }
 
   return change(id, at)
+}
+
+function onPlotClick(event: MouseEvent) {
+  if (
+    event.target instanceof Element &&
+    event.target.closest('.pxd-subagents--task, .pxd-subagents--edge-hit, .pxd-subagents--fold')
+  ) {
+    return
+  }
+
+  clearSelection({ reason: 'outside-press', event })
+}
+
+function onRootKeydown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented) {
+    return
+  }
+
+  if (clearSelection({ reason: 'escape-key', event })) {
+    event.preventDefault()
+  }
 }
 
 function onTaskClick(item: SubagentsTaskLayout, event: MouseEvent) {
@@ -605,6 +727,10 @@ function onTaskKeydown(item: SubagentsTaskLayout, event: KeyboardEvent) {
 }
 
 function onTaskEnter(key: ComponentValue) {
+  if (scrubbing.value) {
+    return
+  }
+
   hoveredKey.value = key
 }
 
@@ -627,7 +753,25 @@ function onHandoffKeydown(edge: SubagentsHandoffLayout, event: KeyboardEvent) {
   emits('handoff-click', edge.handoff, event)
 }
 
-watch([currentTime, layout, halfViewport, () => props.mode], syncScrollFromTime, { flush: 'post' })
+watch(
+  [currentTime, layout, halfViewport, () => props.mode],
+  (next, prev) => {
+    if (
+      next[0] === scrollDrivenTime &&
+      next[1] === prev[1] &&
+      next[2] === prev[2] &&
+      next[3] === prev[3]
+    ) {
+      scrollDrivenTime = undefined
+
+      return
+    }
+
+    scrollDrivenTime = undefined
+    syncScrollFromTime()
+  },
+  { flush: 'post' },
+)
 
 onMounted(() => {
   updateViewportWidth()
@@ -636,7 +780,13 @@ onMounted(() => {
 
 defineExpose({
   focus: () => cursorRef.value?.focus(),
-  selectTask: (id: ComponentValue) => {
+  selectTask: (id: ComponentValue | null) => {
+    if (id == null) {
+      clearSelection({ reason: 'api' })
+
+      return
+    }
+
     selectTask(id, { reason: 'api' })
   },
   setCurrentTime: (time: number | null) => {
@@ -650,18 +800,45 @@ defineExpose({
   <div
     ref="rootRef"
     data-subagents
-    class="pxd-subagents-root w-full max-w-full"
+    class="pxd-subagents-root w-full max-w-full overflow-clip rounded-xl border border-gray-alpha-200 bg-background-100"
     :data-animated="animated ? undefined : 'false'"
     :data-scrubbing="scrubbing || undefined"
     v-bind="$attrs"
+    @keydown="onRootKeydown"
   >
-    <div v-if="$slots.header" class="pxd-subagents--header">
-      <slot name="header" v-bind="headerScope" />
+    <div
+      v-if="$slots.header || showHeader"
+      class="pxd-subagents--header px-4 py-3 border-b border-gray-alpha-100"
+    >
+      <slot name="header" v-bind="headerScope">
+        <div class="gap-3 flex items-center justify-between">
+          <div class="gap-2.5 min-w-0 flex items-center">
+            <span
+              class="pxd-subagents--header-title text-sm font-semibold truncate text-foreground"
+            >
+              {{ headerHeading }}
+            </span>
+            <span
+              v-if="baseStats.running > 0"
+              class="pxd-subagents--header-status gap-1.5 text-xs flex shrink-0 items-center text-foreground-secondary tabular-nums"
+            >
+              <span class="size-1.5 rounded-full bg-blue-700" aria-hidden="true" />
+              {{ runningText }}
+            </span>
+          </div>
+          <span
+            v-if="rangeBadgeText"
+            class="pxd-subagents--header-range px-2 py-1 text-xs font-medium shrink-0 rounded-md bg-gray-alpha-100 leading-none text-foreground-secondary tabular-nums"
+          >
+            {{ rangeBadgeText }}
+          </span>
+        </div>
+      </slot>
     </div>
 
-    <div v-if="layout.tasks.length" class="pxd-subagents--frame w-full">
+    <div v-if="layout.tasks.length" class="pxd-subagents--frame pb-2 w-full">
       <div class="pxd-subagents--body flex w-full">
-        <div class="pxd-subagents--gutter w-32 shrink-0">
+        <div class="pxd-subagents--gutter w-36 shrink-0">
           <div :style="{ height: `${AXIS_HEIGHT}px` }" />
           <div
             v-for="lane in layout.lanes"
@@ -671,15 +848,39 @@ defineExpose({
             :style="{ height: `${lane.height}px` }"
           >
             <slot name="lane" v-bind="laneScope(lane)">
-              <span class="pxd-subagents--lane-label gap-2 pl-3 pr-2 min-w-0 flex items-center">
+              <div
+                class="pxd-subagents--lane-label gap-2.5 pl-4 pr-3 min-w-0 flex flex-1 items-center"
+              >
+                <img
+                  v-if="typeof lane.agent.icon === 'string'"
+                  :src="lane.agent.icon"
+                  alt=""
+                  class="pxd-subagents--lane-icon size-4 rounded-xs shrink-0 object-cover"
+                />
+                <component
+                  :is="lane.agent.icon"
+                  v-else-if="lane.agent.icon"
+                  class="pxd-subagents--lane-icon size-4 shrink-0"
+                />
                 <span
+                  v-else
                   class="pxd-subagents--lane-dot size-2 shrink-0 rounded-full"
                   aria-hidden="true"
                 />
-                <span class="pxd-subagents--lane-name text-sm font-medium truncate text-foreground">
-                  {{ laneName(lane.agent) }}
-                </span>
-              </span>
+                <div class="pxd-subagents--lane-meta gap-0.5 min-w-0 flex flex-1 flex-col">
+                  <span
+                    class="pxd-subagents--lane-name text-sm font-medium leading-tight truncate text-foreground"
+                  >
+                    {{ laneName(lane.agent) }}
+                  </span>
+                  <span
+                    v-if="lane.agent.description != null && lane.agent.description !== ''"
+                    class="pxd-subagents--lane-description text-xs leading-tight truncate text-foreground-secondary"
+                  >
+                    {{ lane.agent.description }}
+                  </span>
+                </div>
+              </div>
             </slot>
           </div>
         </div>
@@ -687,9 +888,8 @@ defineExpose({
         <div class="pxd-subagents--viewport min-w-0 relative flex-1">
           <div
             ref="scrollerRef"
-            class="pxd-subagents--scroller scrollbar-none w-full overflow-x-auto overflow-y-hidden"
+            class="pxd-subagents--scroller scrollbar-none w-full overflow-x-auto overflow-y-hidden overscroll-x-contain"
             @scroll.passive="onScroll"
-            @wheel="onWheel"
           >
             <div
               class="pxd-subagents--content relative"
@@ -703,13 +903,19 @@ defineExpose({
                 :style="{ left: `${timelineOffset}px`, width: `${layout.width}px` }"
               >
                 <div
-                  class="pxd-subagents--axis h-7 text-xs relative text-foreground-secondary select-none"
+                  class="pxd-subagents--axis h-8 text-xs relative text-foreground-secondary tabular-nums select-none"
+                  :class="{ 'cursor-pointer': scrubbable && currentTime != null }"
+                  @click="onAxisClick"
                 >
                   <slot name="axis" v-bind="axisScope">
                     <span
                       v-for="tick in layout.ticks"
                       :key="tick.time"
-                      class="pxd-subagents--tick bottom-1.5 absolute leading-none whitespace-nowrap"
+                      class="pxd-subagents--tick bottom-2 absolute leading-none whitespace-nowrap"
+                      :class="{
+                        '-translate-x-1/2': tick.position > 0 && tick.position < 100,
+                        '-translate-x-full': tick.position >= 100,
+                      }"
                       :style="{ left: `${tick.position}%` }"
                     >
                       {{ tick.label }}
@@ -721,6 +927,7 @@ defineExpose({
                   class="pxd-subagents--plot min-w-0 relative"
                   :style="{ height: `${layout.height}px` }"
                   :data-chained="chainActive || undefined"
+                  @click="onPlotClick"
                 >
                   <div
                     class="pxd-subagents--grid inset-0 pointer-events-none absolute"
@@ -729,11 +936,11 @@ defineExpose({
                     <span
                       v-for="tick in layout.ticks"
                       :key="tick.time"
-                      class="pxd-subagents--grid-line top-0 bottom-0 absolute w-px bg-gray-alpha-200"
+                      class="pxd-subagents--grid-line top-0 bottom-0 w-0 absolute border-l border-dashed border-gray-alpha-200"
                       :style="{ left: `${tick.position}%` }"
                     />
                     <span
-                      v-for="lane in layout.lanes"
+                      v-for="lane in layout.lanes.slice(1)"
                       :key="lane.agent.id"
                       class="pxd-subagents--lane-line inset-x-0 absolute h-px bg-gray-alpha-100"
                       :style="{ top: `${lane.top}px` }"
@@ -753,17 +960,15 @@ defineExpose({
                       :class="{ 'opacity-35': chainActive && !item.active }"
                       :data-color="item.edge.color"
                       :data-kind="item.edge.kind"
+                      :data-progress="item.inProgress || undefined"
                       :data-highlighted="item.active || undefined"
                     >
-                      <g aria-hidden="true">
-                        <path class="pxd-subagents--edge-base" :d="item.edge.line" fill="none" />
-                        <path
-                          v-if="item.active"
-                          class="pxd-subagents--edge-active"
-                          :d="item.edge.line"
-                          fill="none"
-                        />
-                      </g>
+                      <path
+                        class="pxd-subagents--edge"
+                        :d="item.edge.path"
+                        fill="none"
+                        aria-hidden="true"
+                      />
                       <path
                         class="pxd-subagents--edge-hit cursor-pointer outline-none"
                         :d="item.edge.path"
@@ -775,15 +980,6 @@ defineExpose({
                         @keydown="onHandoffKeydown(item.edge, $event)"
                       />
                     </g>
-                    <path
-                      v-for="arrow in renderArrows"
-                      :key="arrow.key"
-                      class="pxd-subagents--edge-head"
-                      :class="{ 'opacity-35': chainActive && !arrow.active }"
-                      :data-color="arrow.color"
-                      :d="arrow.d"
-                      aria-hidden="true"
-                    />
                   </svg>
 
                   <button
@@ -791,7 +987,7 @@ defineExpose({
                     :key="item.key"
                     :ref="(el: unknown) => setTaskElement(el, item.layout.task.id)"
                     type="button"
-                    class="pxd-subagents--task gap-1.5 p-0 absolute flex cursor-pointer items-center overflow-hidden rounded-lg self-focus-ring outline-none select-none"
+                    class="pxd-subagents--task p-0 absolute flex cursor-pointer items-center overflow-hidden rounded-lg self-focus-ring outline-none select-none"
                     :data-muted="(chainActive && !item.scope.highlighted) || undefined"
                     :data-color="item.layout.color"
                     :data-status="item.layout.task.status"
@@ -799,6 +995,7 @@ defineExpose({
                     :data-highlighted="item.scope.highlighted || undefined"
                     :data-task="item.key"
                     :aria-pressed="item.scope.selected"
+                    :title="item.label"
                     :style="item.style"
                     @click="onTaskClick(item.layout, $event)"
                     @keydown="onTaskKeydown(item.layout, $event)"
@@ -808,15 +1005,25 @@ defineExpose({
                     @blur="onTaskLeave(item.layout.task.id)"
                   >
                     <span
-                      class="pxd-subagents--task-face gap-1.5 px-2 relative flex h-full w-full items-center"
+                      class="pxd-subagents--task-face gap-1.5 px-2.5 relative flex h-full w-full items-center"
                     >
                       <slot name="task" v-bind="item.scope">
-                        <component
-                          :is="item.layout.task.icon"
-                          v-if="item.layout.task.icon"
-                          class="size-3.5 shrink-0"
-                        />
-                        <span class="pxd-subagents--task-label text-sm truncate">
+                        <span
+                          v-if="item.icons.length"
+                          class="pxd-subagents--task-icons gap-1 flex shrink-0 items-center"
+                          aria-hidden="true"
+                        >
+                          <template v-for="(icon, iconIndex) in item.icons" :key="iconIndex">
+                            <img
+                              v-if="typeof icon === 'string'"
+                              :src="icon"
+                              alt=""
+                              class="size-3.5 shrink-0 object-contain"
+                            />
+                            <component :is="icon" v-else class="size-3.5 shrink-0" />
+                          </template>
+                        </span>
+                        <span class="pxd-subagents--task-label text-xs font-medium truncate">
                           {{ item.label }}
                         </span>
                       </slot>
@@ -829,31 +1036,31 @@ defineExpose({
                     />
                   </button>
 
-                  <svg
-                    v-if="renderPorts.length"
-                    class="pxd-subagents--ports inset-0 pointer-events-none absolute z-3 overflow-visible"
-                    :width="layout.width"
-                    :height="layout.height"
-                    :viewBox="`0 0 ${layout.width} ${layout.height}`"
-                    aria-hidden="true"
+                  <div
+                    v-for="fold in foldedSegments"
+                    :key="fold.key"
+                    class="pxd-subagents--fold pxd-subagents--fold-band top-0 bottom-0 absolute z-3 flex items-center justify-center overflow-hidden select-none"
+                    :style="{ left: `${fold.x}px`, width: `${fold.width}px` }"
+                    role="img"
+                    :aria-label="fold.label"
+                    :title="fold.label"
                   >
-                    <circle
-                      v-for="item in renderPorts"
-                      :key="item.edge.index"
-                      class="pxd-subagents--port"
-                      :class="{ 'opacity-35': chainActive && !item.active }"
-                      :data-color="item.edge.color"
-                      :data-kind="item.edge.kind"
-                      :data-highlighted="item.active || undefined"
-                      :cx="item.edge.from.x"
-                      :cy="item.edge.from.y"
-                      r="3.5"
-                    />
-                  </svg>
+                    <span
+                      class="pxd-subagents--fold-label py-0.5 my-auto text-[10px] leading-none text-foreground-secondary"
+                    >
+                      {{ fold.text }}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
+
+          <div
+            v-if="mode === 'scroll'"
+            class="pxd-subagents--edge-fade top-0 bottom-0 left-0 w-6 pointer-events-none absolute z-2"
+            aria-hidden="true"
+          />
 
           <div
             v-if="currentTime != null"
@@ -862,7 +1069,7 @@ defineExpose({
           >
             <div
               ref="cursorRef"
-              class="pxd-subagents--cursor bottom-0 pointer-events-auto absolute z-2 cursor-ew-resize touch-none"
+              class="pxd-subagents--cursor bottom-0 pointer-events-auto absolute z-4 cursor-ew-resize touch-none"
               :class="{ 'left-1/2': mode === 'scroll' }"
               :style="{
                 top: `${AXIS_HEIGHT}px`,
@@ -885,11 +1092,17 @@ defineExpose({
               @keydown="onCursorKeydown"
             >
               <span
-                class="pxd-subagents--cursor-hit top-0 bottom-0 w-2 absolute left-1/2 -translate-x-1/2"
+                class="pxd-subagents--cursor-pill px-2 py-0.5 top-0 font-medium absolute left-1/2 -translate-x-1/2 -translate-y-full rounded-sm border border-blue-400 bg-blue-200 text-[10px] leading-none whitespace-nowrap text-blue-900 tabular-nums select-none"
+                aria-hidden="true"
+              >
+                {{ cursorValueText }}
+              </span>
+              <span
+                class="pxd-subagents--cursor-hit top-0 bottom-0 w-4 absolute left-1/2 -translate-x-1/2"
                 aria-hidden="true"
               />
               <span
-                class="pxd-subagents--cursor-line top-0 bottom-0 absolute left-1/2 w-px -translate-x-1/2 bg-blue-700"
+                class="pxd-subagents--cursor-line top-0 bottom-0 absolute left-1/2 w-px -translate-x-1/2 bg-blue-700/80"
                 aria-hidden="true"
               />
             </div>
@@ -897,7 +1110,10 @@ defineExpose({
         </div>
       </div>
 
-      <div v-if="$slots.footer" class="pxd-subagents--footer">
+      <div
+        v-if="$slots.footer"
+        class="pxd-subagents--footer px-4 py-3 border-t border-gray-alpha-100"
+      >
         <slot name="footer" v-bind="footerScope" />
       </div>
     </div>
@@ -923,57 +1139,121 @@ defineExpose({
 
 .pxd-subagents-root [data-color='blue'] {
   --subagents-accent: var(--color-blue-700-value);
-  --subagents-fg: hsl(var(--color-blue-1000-value));
+  --subagents-surface: var(--color-blue-200-value);
+  --subagents-surface-end: var(--color-blue-300-value);
+  --subagents-border: var(--color-blue-500-value);
+  --subagents-text: var(--color-blue-900-value);
 }
 
 .pxd-subagents-root [data-color='purple'] {
   --subagents-accent: var(--color-purple-700-value);
-  --subagents-fg: hsl(var(--color-purple-1000-value));
+  --subagents-surface: var(--color-purple-200-value);
+  --subagents-surface-end: var(--color-purple-300-value);
+  --subagents-border: var(--color-purple-500-value);
+  --subagents-text: var(--color-purple-900-value);
 }
 
 .pxd-subagents-root [data-color='teal'] {
   --subagents-accent: var(--color-teal-700-value);
-  --subagents-fg: hsl(var(--color-teal-1000-value));
+  --subagents-surface: var(--color-teal-200-value);
+  --subagents-surface-end: var(--color-teal-300-value);
+  --subagents-border: var(--color-teal-500-value);
+  --subagents-text: var(--color-teal-900-value);
 }
 
 .pxd-subagents-root [data-color='green'] {
   --subagents-accent: var(--color-green-700-value);
-  --subagents-fg: hsl(var(--color-green-1000-value));
+  --subagents-surface: var(--color-green-200-value);
+  --subagents-surface-end: var(--color-green-300-value);
+  --subagents-border: var(--color-green-500-value);
+  --subagents-text: var(--color-green-900-value);
 }
 
 .pxd-subagents-root [data-color='amber'] {
   --subagents-accent: var(--color-amber-700-value);
-  --subagents-fg: hsl(var(--color-amber-1000-value));
+  --subagents-surface: var(--color-amber-200-value);
+  --subagents-surface-end: var(--color-amber-300-value);
+  --subagents-border: var(--color-amber-500-value);
+  --subagents-text: var(--color-amber-900-value);
 }
 
 .pxd-subagents-root [data-color='red'] {
   --subagents-accent: var(--color-red-700-value);
-  --subagents-fg: hsl(var(--color-red-1000-value));
+  --subagents-surface: var(--color-red-200-value);
+  --subagents-surface-end: var(--color-red-300-value);
+  --subagents-border: var(--color-red-500-value);
+  --subagents-text: var(--color-red-900-value);
 }
 
 .pxd-subagents-root [data-color='pink'] {
   --subagents-accent: var(--color-pink-700-value);
-  --subagents-fg: hsl(var(--color-pink-1000-value));
+  --subagents-surface: var(--color-pink-200-value);
+  --subagents-surface-end: var(--color-pink-300-value);
+  --subagents-border: var(--color-pink-500-value);
+  --subagents-text: var(--color-pink-900-value);
 }
 
 .pxd-subagents-root [data-color='gray'] {
   --subagents-accent: var(--color-gray-700-value);
-  --subagents-fg: hsl(var(--color-gray-1000-value));
+  --subagents-surface: var(--color-gray-100-value);
+  --subagents-surface-end: var(--color-gray-200-value);
+  --subagents-border: var(--color-gray-400-value);
+  --subagents-text: var(--color-gray-900-value);
+}
+
+.pxd-subagents--frame {
+  container-type: inline-size;
+}
+
+@container (inline-size < 480px) {
+  .pxd-subagents--gutter {
+    width: 7rem;
+  }
+
+  .pxd-subagents--lane-label {
+    gap: 0.5rem;
+    padding-left: 0.75rem;
+    padding-right: 0.5rem;
+  }
+}
+
+.pxd-subagents--plot {
+  contain: layout style;
 }
 
 .pxd-subagents--lane-dot {
   background-color: hsl(var(--subagents-accent));
 }
 
+.pxd-subagents--lane-icon {
+  color: hsl(var(--subagents-text));
+}
+
+.pxd-subagents--edge-fade {
+  background: linear-gradient(to right, var(--color-background-100), transparent);
+}
+
+.pxd-subagents--fold-band {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 4px, var(--color-gray-alpha-300) 4px 5px),
+    var(--color-background-100);
+  border-left: 1px dashed var(--color-gray-alpha-500);
+  border-right: 1px dashed var(--color-gray-alpha-500);
+}
+
+.pxd-subagents--fold-label {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+}
+
 .pxd-subagents--task {
-  color: var(--subagents-fg);
-  background-color: color-mix(
-    in srgb,
-    hsl(var(--subagents-accent)) 25%,
-    hsl(var(--background-100-value))
+  color: hsl(var(--subagents-text));
+  border: 1px solid color-mix(in srgb, hsl(var(--subagents-border)) 70%, transparent);
+  background: linear-gradient(
+    90deg,
+    hsl(var(--subagents-surface)),
+    hsl(var(--subagents-surface-end))
   );
-  border: 1px solid
-    color-mix(in srgb, hsl(var(--subagents-accent)) 80%, hsl(var(--background-100-value)));
   transition:
     background-color var(--duration) var(--timing-function),
     border-color var(--duration) var(--timing-function),
@@ -982,55 +1262,81 @@ defineExpose({
 }
 
 .pxd-subagents--task:hover {
-  background-color: color-mix(
-    in srgb,
-    hsl(var(--subagents-accent)) 34%,
-    hsl(var(--background-100-value))
-  );
+  border-color: hsl(var(--subagents-border));
+}
+
+.pxd-subagents--task[data-status='running'],
+.pxd-subagents--task[data-status='running']:hover {
+  border-color: transparent;
+}
+
+.pxd-subagents--task[data-status='completed'] {
+  color: var(--color-gray-900);
+  border-color: var(--color-gray-100);
+  background: var(--color-gray-100);
+}
+
+.pxd-subagents--task[data-status='completed']:hover {
+  border-color: var(--color-gray-200);
+  background: var(--color-gray-200);
+}
+
+.pxd-subagents--task[data-status='pending'] {
+  color: var(--color-foreground-secondary);
+  border-style: dashed;
+  border-color: color-mix(in srgb, hsl(var(--subagents-border)) 60%, transparent);
+  background: color-mix(in srgb, hsl(var(--subagents-surface)) 55%, var(--color-background-100));
+}
+
+.pxd-subagents--task[data-status='error'] {
+  --subagents-accent: var(--color-red-700-value);
+  --subagents-surface: var(--color-red-200-value);
+  --subagents-surface-end: var(--color-red-300-value);
+  --subagents-border: var(--color-red-500-value);
+  --subagents-text: var(--color-red-900-value);
 }
 
 .pxd-subagents--task[data-muted='true'] {
-  color: var(--color-foreground-secondary);
-  background-color: var(--color-gray-100);
-  border-color: var(--color-gray-200);
+  opacity: 0.42;
 }
 
 .pxd-subagents--task[data-selected='true'] {
-  border-color: hsl(var(--subagents-accent));
-  box-shadow: 0 0 0 1px hsl(var(--subagents-accent));
+  box-shadow: 0 0 0 1.5px hsl(var(--subagents-accent));
+}
+
+.pxd-subagents--task[data-status='completed'][data-selected='true'] {
+  color: var(--color-foreground);
+  border-color: transparent;
+  background: color-mix(in srgb, hsl(var(--subagents-surface)) 45%, var(--color-gray-100));
+}
+
+.pxd-subagents--task[data-status='completed'][data-selected='true']:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, hsl(var(--subagents-surface)) 55%, var(--color-gray-200));
 }
 
 .pxd-subagents--task-scrim {
-  background-color: hsla(var(--background-100-value), 0.66);
+  background-color: hsla(var(--background-100-value), 0.55);
 }
 
-.pxd-subagents--edge-base,
-.pxd-subagents--edge-active {
-  stroke: hsl(var(--subagents-accent));
-  stroke-width: 1.5;
+.pxd-subagents--edge {
+  stroke: var(--color-gray-alpha-400);
+  stroke-width: 1.25;
   stroke-linecap: round;
-  stroke-linejoin: round;
   transition:
+    stroke var(--duration) var(--timing-function),
     stroke-width var(--duration) var(--timing-function),
     opacity var(--duration) var(--timing-function);
 }
 
-.pxd-subagents--handoff[data-highlighted='true'] .pxd-subagents--edge-base,
-.pxd-subagents--handoff:hover .pxd-subagents--edge-base,
-.pxd-subagents--edge-active {
-  stroke-width: 2;
+.pxd-subagents--handoff[data-progress='true'] .pxd-subagents--edge {
+  stroke: color-mix(in srgb, hsl(var(--subagents-accent)) 65%, transparent);
+  stroke-dasharray: 4 7;
 }
 
-.pxd-subagents--port {
-  fill: hsl(var(--background-100-value));
+.pxd-subagents--handoff[data-highlighted='true'] .pxd-subagents--edge {
   stroke: hsl(var(--subagents-accent));
-  stroke-width: 2;
-  transition: opacity var(--duration) var(--timing-function);
-}
-
-.pxd-subagents--edge-head {
-  fill: hsl(var(--subagents-accent));
-  transition: opacity var(--duration) var(--timing-function);
+  stroke-width: 1.75;
 }
 
 .pxd-subagents--handoff {
@@ -1050,10 +1356,7 @@ defineExpose({
 
 .pxd-subagents-root[data-animated='false'] .pxd-subagents--task,
 .pxd-subagents-root[data-animated='false'] .pxd-subagents--handoff,
-.pxd-subagents-root[data-animated='false'] .pxd-subagents--edge-base,
-.pxd-subagents-root[data-animated='false'] .pxd-subagents--edge-active,
-.pxd-subagents-root[data-animated='false'] .pxd-subagents--edge-head,
-.pxd-subagents-root[data-animated='false'] .pxd-subagents--port {
+.pxd-subagents-root[data-animated='false'] .pxd-subagents--edge {
   transition: none;
 }
 </style>

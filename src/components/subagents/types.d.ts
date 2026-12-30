@@ -17,6 +17,8 @@ export type SubagentsColor =
 export interface SubagentsAgent {
   id: string
   label?: ComponentText
+  description?: ComponentText
+  icon?: string | Component
   role?: SubagentsAgentRole
   color?: SubagentsColor
   [key: string]: any
@@ -40,7 +42,7 @@ export interface SubagentsTask {
   from?: ComponentValue | readonly ComponentValue[]
   status?: SubagentsTaskStatus
   color?: SubagentsColor
-  icon?: string | Component
+  icon?: string | Component | readonly (string | Component)[]
   [key: string]: any
 }
 
@@ -57,9 +59,15 @@ export interface SubagentsHandoff {
   kind: SubagentsHandoffKind
 }
 
-export type SubagentsChangeReason = Extract<ChangeReason, 'item-press' | 'api'>
+export type SubagentsChangeReason = Extract<
+  ChangeReason,
+  'item-press' | 'escape-key' | 'outside-press' | 'api'
+>
 
-export type SubagentsTimeChangeReason = Extract<ChangeReason, 'drag' | 'step-key' | 'api'>
+export type SubagentsTimeChangeReason = Extract<
+  ChangeReason,
+  'item-press' | 'drag' | 'step-key' | 'api'
+>
 
 export interface SubagentsStats {
   total: number
@@ -79,6 +87,14 @@ export interface SubagentsTick {
   position: number
 }
 
+export interface SubagentsSegment {
+  from: number
+  to: number
+  x: number
+  width: number
+  folded: boolean
+}
+
 export interface SubagentsAxisScope {
   ticks: readonly SubagentsTick[]
   range: readonly [number, number]
@@ -86,6 +102,7 @@ export interface SubagentsAxisScope {
 }
 
 export interface SubagentsHeaderScope {
+  stats: SubagentsStats
   ticks: readonly SubagentsTick[]
   range: readonly [number, number]
   currentTime: number | null
@@ -102,7 +119,7 @@ export interface SubagentsTaskScope {
   selected: boolean
   /** On the chain of the selected or hovered task. */
   highlighted: boolean
-  /** Share of the task the cursor has passed, 0 to 1. */
+  /** Share of the task bar's rendered width the cursor has passed, 0 to 1. */
   progress: number
 }
 
@@ -117,6 +134,7 @@ export interface SubagentsProps {
   /** Lanes in stacking order; a lane a task names but this omits is appended. */
   agents?: SubagentsAgents
   data?: SubagentsData
+  heading?: ComponentText
   modelValue?: SubagentsModelValue
   defaultValue?: SubagentsModelValue
   /** `undefined` leaves the cursor uncontrolled, `null` hides it. */
@@ -125,7 +143,7 @@ export interface SubagentsProps {
   scrubbable?: boolean
   /** Defaults to the range of every task. */
   range?: readonly [number, number]
-  pxPerMs?: number
+  foldGaps?: boolean | number
   mode?: SubagentsMode
   maxTicks?: number
   timeFormat?: (time: number) => string

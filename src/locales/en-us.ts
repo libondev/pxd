@@ -108,7 +108,10 @@ const enUS = {
     barLabel: 'Starts at {start}, lasts {duration}',
   },
   subagents: {
+    heading: 'Agents',
+    running: '{count} running',
     cursor: 'Time cursor',
+    foldGap: '{duration} idle',
     handoff: 'Handoff from {from} to {to}',
   },
   message: {

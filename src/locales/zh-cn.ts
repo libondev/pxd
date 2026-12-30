@@ -123,7 +123,10 @@ const zhCN = {
     barLabel: '{start} 开始，持续 {duration}',
   },
   subagents: {
+    heading: '智能体',
+    running: '{count} 运行中',
     cursor: '时间游标',
+    foldGap: '空闲 {duration}',
     handoff: '从 {from} 交付至 {to}',
   },
   message: {

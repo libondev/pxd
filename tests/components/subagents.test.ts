@@ -11,11 +11,17 @@ import type {
 import type { ChangeDetails } from '../../src/types/shared/change'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { h, nextTick } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { createAgent } from '../../src/agent'
+import ConfigProvider from '../../src/components/config-provider/index.vue'
 import Subagents from '../../src/components/subagents/index.vue'
+import zhCN from '../../src/locales/zh-cn.js'
+import { subagentsLayout } from '../../src/utils/_internal/subagents-layout'
 
-const SCALE = 0.75
+const FakeIcon = defineComponent({
+  name: 'FakeIcon',
+  render: () => h('svg', { class: 'fake-icon' }),
+})
 
 const agents: SubagentsAgent[] = [
   { id: 'control', label: 'Orchestrator', role: 'orchestrator' },
@@ -51,8 +57,8 @@ function taskButton(wrapper: ReturnType<typeof mount>, id: string) {
 }
 
 describe('subagents', () => {
-  it('renders lanes and task bars from the data', () => {
-    const wrapper = mount(Subagents, { props: { agents, data: tasks, pxPerMs: SCALE } })
+  it('renders lanes and task bars from the data without built-in icons', () => {
+    const wrapper = mount(Subagents, { props: { agents, data: tasks } })
 
     expect(wrapper.find('[data-subagents]').exists()).toBe(true)
     expect(wrapper.findAll('.pxd-subagents--lane-mark')).toHaveLength(2)
@@ -61,12 +67,97 @@ describe('subagents', () => {
       'Worker',
     ])
     expect(wrapper.findAll('.pxd-subagents--task')).toHaveLength(3)
+    expect(wrapper.find('.pxd-subagents--header svg').exists()).toBe(false)
+    expect(wrapper.find('.pxd-subagents--lane-icon').exists()).toBe(false)
+    expect(wrapper.findAll('.pxd-subagents--lane-dot')).toHaveLength(2)
 
     const plan = taskButton(wrapper, 'a')
 
     expect(plan.attributes('aria-pressed')).toBe('false')
+    expect(plan.attributes('title')).toBe('Plan')
     expect(plan.text()).toBe('Plan')
+    expect(taskButton(wrapper, 'b').attributes('title')).toBe('Build')
     expect(taskButton(wrapper, 'b').text()).toBe('Build')
+
+    wrapper.unmount()
+  })
+
+  it('renders default header with heading, running count and range badge, localized in zh-cn', () => {
+    const wrapper = mount(Subagents, { props: { agents, data: tasks } })
+
+    expect(wrapper.find('.pxd-subagents--header-title').text()).toBe('Agents')
+    expect(wrapper.find('.pxd-subagents--header-status').text()).toBe('1 running')
+    expect(wrapper.find('.pxd-subagents--header-range').text()).toBe('800ms')
+
+    const localized = mount({
+      components: { ConfigProvider, Subagents },
+      setup: () => ({ locale: zhCN, agents, data: tasks }),
+      template:
+        '<ConfigProvider :locale="locale"><Subagents :agents="agents" :data="data" /></ConfigProvider>',
+    })
+
+    expect(localized.find('.pxd-subagents--header-title').text()).toBe('智能体')
+    expect(localized.find('.pxd-subagents--header-status').text()).toBe('1 运行中')
+
+    const hidden = mount(Subagents, { props: { agents, data: tasks, heading: '' } })
+
+    expect(hidden.find('.pxd-subagents--header').exists()).toBe(false)
+
+    wrapper.unmount()
+    localized.unmount()
+    hidden.unmount()
+  })
+
+  it('renders lane description, custom icons and dot fallback', () => {
+    const richAgents: SubagentsAgent[] = [
+      { id: 'user', label: 'You', role: 'user' },
+      { id: 'lead', label: 'Lead Agent', description: 'Opus 5.5', icon: FakeIcon },
+      { id: 'writer', label: 'Writer', description: 'Sonnet 5.5', icon: '/writer.png' },
+    ]
+    const richTasks: SubagentsTask[] = [
+      { id: 't1', agent: 'lead', label: 'Draft', start: 0, duration: 1000, status: 'running' },
+      {
+        id: 't2',
+        agent: 'writer',
+        label: 'Edit',
+        start: 1000,
+        duration: 1000,
+        status: 'completed',
+      },
+    ]
+    const wrapper = mount(Subagents, { props: { agents: richAgents, data: richTasks } })
+
+    expect(wrapper.findAll('.pxd-subagents--lane-description').map((el) => el.text())).toEqual([
+      'Opus 5.5',
+      'Sonnet 5.5',
+    ])
+    expect(wrapper.find('.fake-icon').exists()).toBe(true)
+    expect(wrapper.find('img.pxd-subagents--lane-icon').attributes('src')).toBe('/writer.png')
+    expect(wrapper.findAll('.pxd-subagents--lane-dot')).toHaveLength(1)
+
+    wrapper.unmount()
+  })
+
+  it('renders multiple task icons when icon is an array', () => {
+    const wrapper = mount(Subagents, {
+      props: {
+        agents: [{ id: 'worker', label: 'Worker' }],
+        data: [
+          {
+            id: 'multi',
+            agent: 'worker',
+            label: 'Sync',
+            start: 0,
+            duration: 1000,
+            icon: ['/a.svg', FakeIcon],
+          },
+        ],
+      },
+    })
+    const icons = wrapper.find('.pxd-subagents--task-icons')
+
+    expect(icons.find('img').attributes('src')).toBe('/a.svg')
+    expect(icons.find('.fake-icon').exists()).toBe(true)
 
     wrapper.unmount()
   })
@@ -91,6 +182,7 @@ describe('subagents', () => {
   it('shows the empty slot or text when data holds no task', () => {
     const wrapper = mount(Subagents, { props: { data: [], emptyText: 'No handoffs yet' } })
 
+    expect(wrapper.find('.pxd-subagents--header').exists()).toBe(false)
     expect(wrapper.find('.pxd-subagents--frame').exists()).toBe(false)
     expect(wrapper.find('.pxd-subagents--empty').text()).toBe('No handoffs yet')
 
@@ -105,8 +197,8 @@ describe('subagents', () => {
     slotted.unmount()
   })
 
-  it('draws derived handoffs and names each for a screen reader', () => {
-    const wrapper = mount(Subagents, { props: { agents, data: tasks, pxPerMs: SCALE } })
+  it('draws derived handoff curves behind task bars and names each for a screen reader', () => {
+    const wrapper = mount(Subagents, { props: { agents, data: tasks } })
     const handoffs = wrapper.findAll('.pxd-subagents--handoff')
 
     expect(handoffs.map((edge) => edge.attributes('data-kind'))).toEqual(['spawn', 'delivery'])
@@ -116,10 +208,8 @@ describe('subagents', () => {
     expect(handoffs[1].find('.pxd-subagents--edge-hit').attributes('aria-label')).toBe(
       'Handoff from Build to Review',
     )
-    expect(handoffs[0].find('.pxd-subagents--edge-base').attributes('d')).toBe('M 83 34 L 83 40')
-    expect(wrapper.findAll('.pxd-subagents--edge-head')).toHaveLength(1)
-    expect(wrapper.findAll('.pxd-subagents--edges .pxd-subagents--port')).toHaveLength(0)
-    expect(wrapper.findAll('.pxd-subagents--ports .pxd-subagents--port')).toHaveLength(1)
+    expect(handoffs[0].find('.pxd-subagents--edge').attributes('d')).toContain('C')
+    expect(handoffs[1].find('.pxd-subagents--edge').attributes('d')).toMatch(/^M .+ L .+$/)
 
     const plot = wrapper.find('.pxd-subagents--plot').element
     const edges = plot.querySelector('.pxd-subagents--edges')!
@@ -130,40 +220,43 @@ describe('subagents', () => {
     wrapper.unmount()
   })
 
-  it('heads cramped handoffs once per target entry and keeps the head lit with the chain', async () => {
+  it('marks handoffs targeting pending or running tasks with data-progress', () => {
     const wrapper = mount(Subagents, {
       props: {
-        agents: [{ id: 'control' }, { id: 'alpha' }, { id: 'beta' }],
+        agents,
         data: [
-          { id: 'one', agent: 'alpha', label: 'One', start: 0, duration: 500 },
-          { id: 'two', agent: 'beta', label: 'Two', start: 0, duration: 495 },
+          ...tasks,
           {
-            id: 'target',
+            id: 'd',
             agent: 'control',
-            label: 'Target',
-            start: 510,
+            label: 'Done',
+            start: 850,
             duration: 100,
-            from: ['one', 'two'],
+            from: 'c',
+            status: 'completed',
           },
+          {
+            id: 'e',
+            agent: 'control',
+            label: 'Fail',
+            start: 850,
+            duration: 100,
+            from: 'c',
+            status: 'error',
+          },
+          { id: 'f', agent: 'control', label: 'Plain', start: 850, duration: 100, from: 'c' },
         ],
       },
     })
+    const handoffs = wrapper.findAll('.pxd-subagents--handoff')
 
-    expect(wrapper.findAll('.pxd-subagents--ports .pxd-subagents--port')).toHaveLength(0)
-    expect(wrapper.findAll('.pxd-subagents--edge-head')).toHaveLength(1)
-    expect(wrapper.find('.pxd-subagents--edge-head').attributes('data-color')).toBe('teal')
-
-    await taskButton(wrapper, 'one').trigger('pointerenter')
-
-    expect(wrapper.findAll('.pxd-subagents--handoff')[1].classes()).toContain('opacity-35')
-    expect(wrapper.find('.pxd-subagents--edge-head').classes()).not.toContain('opacity-35')
-    expect(wrapper.find('.pxd-subagents--edge-head').attributes('data-color')).toBe('purple')
-
-    await taskButton(wrapper, 'two').trigger('pointerenter')
-
-    expect(wrapper.findAll('.pxd-subagents--handoff')[0].classes()).toContain('opacity-35')
-    expect(wrapper.find('.pxd-subagents--edge-head').classes()).not.toContain('opacity-35')
-    expect(wrapper.find('.pxd-subagents--edge-head').attributes('data-color')).toBe('teal')
+    expect(handoffs.map((edge) => edge.attributes('data-progress'))).toEqual([
+      'true',
+      'true',
+      undefined,
+      undefined,
+      undefined,
+    ])
 
     wrapper.unmount()
   })
@@ -219,7 +312,7 @@ describe('subagents', () => {
 
   it('centers the selected time and exposes the cursor value', () => {
     const wrapper = mount(Subagents, {
-      props: { agents, data: tasks, pxPerMs: SCALE, defaultCurrentTime: 200 },
+      props: { agents, data: tasks, defaultCurrentTime: 200 },
     })
     const cursor = wrapper.find('[role="slider"]')
     const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
@@ -230,13 +323,13 @@ describe('subagents', () => {
     expect(cursor.attributes('aria-valuenow')).toBe('200')
     expect(cursor.attributes('aria-valuetext')).toBe('200ms')
     expect(cursor.attributes('aria-label')).toBe('Time cursor')
-    expect(scroller.scrollLeft).toBe(158)
+    expect(scroller.scrollLeft).toBe(154)
 
     wrapper.unmount()
   })
 
   it('hides the cursor without a time and when current-time is null', () => {
-    const plain = mount(Subagents, { props: { agents, data: tasks, pxPerMs: SCALE } })
+    const plain = mount(Subagents, { props: { agents, data: tasks } })
 
     expect(plain.find('[role="slider"]').exists()).toBe(false)
 
@@ -244,7 +337,6 @@ describe('subagents', () => {
       props: {
         agents,
         data: tasks,
-        pxPerMs: SCALE,
         defaultCurrentTime: 200,
         currentTime: null,
       },
@@ -256,9 +348,217 @@ describe('subagents', () => {
     hidden.unmount()
   })
 
+  it('folds idle gaps by default, maps the scroll position and marks each fold', () => {
+    const folded: SubagentsTask[] = [
+      { id: 'first', agent: 'control', label: 'First', start: 0, duration: 100 },
+      { id: 'second', agent: 'control', label: 'Second', start: 500, duration: 100 },
+    ]
+    const wrapper = mount(Subagents, {
+      props: {
+        agents: [{ id: 'control' }],
+        data: folded,
+        defaultCurrentTime: 300,
+      },
+    })
+    const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
+    const fold = wrapper.find('.pxd-subagents--fold')
+    const timeline = wrapper.find('.pxd-subagents--timeline').element as HTMLElement
+
+    expect(fold.exists()).toBe(true)
+    expect(fold.text()).toBe('400ms')
+    expect(fold.attributes('aria-label')).toBe('400ms idle')
+    expect(fold.attributes('title')).toBe('400ms idle')
+    expect(fold.classes()).not.toContain('pointer-events-none')
+    expect(timeline.style.width).toBe('584px')
+    expect(scroller.scrollLeft).toBe(300)
+
+    wrapper.unmount()
+  })
+
+  it('aligns the task scrim with the cursor position in folded layouts', () => {
+    const folded: SubagentsTask[] = [
+      { id: 'first', agent: 'control', label: 'First', start: 0, duration: 100 },
+      { id: 'second', agent: 'control', label: 'Second', start: 500, duration: 100 },
+    ]
+    const currentTime = 25
+    const expectedLayout = subagentsLayout({
+      agents: [{ id: 'control' }],
+      data: folded,
+      range: [0, 600],
+      width: 584,
+      foldGaps: true,
+      laneHeight: 56,
+      maxTicks: 5,
+    })
+    const firstBox = expectedLayout.tasks.find((item) => item.task.id === 'first')!
+    const cursorX = expectedLayout.xForTime(currentTime)
+    const expectedProgress = (cursorX - firstBox.x) / firstBox.width
+
+    const wrapper = mount(Subagents, {
+      props: {
+        agents: [{ id: 'control' }],
+        data: folded,
+        defaultCurrentTime: currentTime,
+      },
+    })
+    const scrim = taskButton(wrapper, 'first').find('.pxd-subagents--task-scrim')
+
+    expect(scrim.exists()).toBe(true)
+    expect((scrim.element as HTMLElement).style.clipPath).toBe(
+      `inset(0 0 0 ${expectedProgress * 100}%)`,
+    )
+
+    wrapper.unmount()
+  })
+
+  it('layers the fold band above edges and tasks, below the cursor, and keeps adjacent handoffs clickable', async () => {
+    const wrapper = mount(Subagents, {
+      props: {
+        agents: [{ id: 'control' }],
+        data: [
+          { id: 'a', agent: 'control', label: 'A', start: 0, duration: 100 },
+          { id: 'b', agent: 'control', label: 'B', start: 500, duration: 100, from: 'a' },
+        ],
+        defaultCurrentTime: 500,
+      },
+    })
+    const hit = wrapper.find('.pxd-subagents--edge-hit')
+    const fold = wrapper.find('.pxd-subagents--fold')
+    const plot = wrapper.find('.pxd-subagents--plot').element
+    const children = Array.from(plot.children)
+
+    expect(fold.attributes('role')).toBe('img')
+    expect((fold.element as HTMLElement).style.width).toBe('28px')
+    expect(children.indexOf(fold.element)).toBeGreaterThan(
+      children.indexOf(plot.querySelector('.pxd-subagents--edges')!),
+    )
+    expect(children.indexOf(fold.element)).toBeGreaterThan(
+      children.indexOf(plot.querySelector('.pxd-subagents--task')!),
+    )
+
+    const zOf = (el: ReturnType<typeof wrapper.find>) => {
+      const token = el.classes().find((name) => /^z-\d+$/.test(name))
+
+      return token ? Number(token.slice(2)) : 0
+    }
+    const cursor = wrapper.find('.pxd-subagents--cursor')
+
+    expect(zOf(cursor)).toBeGreaterThan(zOf(fold))
+
+    await fold.trigger('click')
+
+    expect(wrapper.emitted('handoff-click')).toBeUndefined()
+
+    await hit.trigger('click')
+
+    expect(wrapper.emitted('handoff-click')).toHaveLength(1)
+
+    wrapper.unmount()
+  })
+
+  it('formats a sub-second folded gap in milliseconds, also under the zh-cn locale', () => {
+    const tasks: SubagentsTask[] = [
+      { id: 'a', agent: 'control', label: 'A', start: 0, duration: 1000 },
+      { id: 'b', agent: 'control', label: 'B', start: 1400, duration: 2100 },
+    ]
+    const wrapper = mount(Subagents, {
+      props: { agents: [{ id: 'control' }], data: tasks },
+    })
+    const fold = wrapper.find('.pxd-subagents--fold')
+
+    expect(fold.text()).toBe('400ms')
+    expect(fold.attributes('aria-label')).toBe('400ms idle')
+    expect(fold.attributes('title')).toBe('400ms idle')
+
+    const localized = mount({
+      components: { ConfigProvider, Subagents },
+      setup: () => ({ locale: zhCN, agents: [{ id: 'control' }], data: tasks }),
+      template:
+        '<ConfigProvider :locale="locale"><Subagents :agents="agents" :data="data" /></ConfigProvider>',
+    })
+    const zhFold = localized.find('.pxd-subagents--fold')
+
+    expect(zhFold.text()).toBe('400ms')
+    expect(zhFold.attributes('aria-label')).toBe('空闲 400ms')
+    expect(zhFold.attributes('title')).toBe('空闲 400ms')
+
+    wrapper.unmount()
+    localized.unmount()
+  })
+
+  it('keeps the linear scale when fold-gaps is false', () => {
+    const folded: SubagentsTask[] = [
+      { id: 'first', agent: 'control', label: 'First', start: 0, duration: 100 },
+      { id: 'second', agent: 'control', label: 'Second', start: 500, duration: 100 },
+    ]
+    const wrapper = mount(Subagents, {
+      props: {
+        agents: [{ id: 'control' }],
+        data: folded,
+        foldGaps: false,
+        defaultCurrentTime: 300,
+      },
+    })
+    const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
+    const timeline = wrapper.find('.pxd-subagents--timeline').element as HTMLElement
+
+    expect(wrapper.findAll('.pxd-subagents--fold')).toHaveLength(0)
+    expect(timeline.style.width).toBe('584px')
+    expect(scroller.scrollLeft).toBe(300)
+
+    wrapper.unmount()
+  })
+
+  it('keeps overview width and minimum bar width for a zero-span point task', () => {
+    for (const foldGaps of [true, false]) {
+      const wrapper = mount(Subagents, {
+        props: {
+          agents: [{ id: 'A' }],
+          data: [{ id: 'point', agent: 'A', label: 'Point', start: 500, duration: 0 }],
+          mode: 'overview',
+          foldGaps,
+        },
+      })
+      const timeline = wrapper.find('.pxd-subagents--timeline').element as HTMLElement
+      const task = wrapper.find('.pxd-subagents--task').element as HTMLElement
+
+      expect(timeline.style.width).toBe('584px')
+      expect(task.style.width).toBe('8px')
+
+      wrapper.unmount()
+    }
+  })
+
+  it('places and drags the overview cursor through folded segments', async () => {
+    const folded: SubagentsTask[] = [
+      { id: 'first', agent: 'control', label: 'First', start: 0, duration: 100 },
+      { id: 'second', agent: 'control', label: 'Second', start: 500, duration: 100 },
+    ]
+    const wrapper = mount(Subagents, {
+      props: {
+        agents: [{ id: 'control' }],
+        data: folded,
+        mode: 'overview',
+        defaultCurrentTime: 300,
+      },
+    })
+    const cursor = wrapper.find('.pxd-subagents--cursor')
+
+    expect((cursor.element as HTMLElement).style.left).toBe('300px')
+
+    await cursor.trigger('pointerdown', { clientX: 500, pointerId: 1 })
+    await cursor.trigger('pointermove', { clientX: 510, pointerId: 1 })
+
+    const emitted = wrapper.emitted('update:current-time')?.[0]?.[0] as number
+
+    expect(emitted).toBeGreaterThan(300)
+
+    wrapper.unmount()
+  })
+
   it('moves the cursor with the keyboard and scrolls the timeline to match', async () => {
     const wrapper = mount(Subagents, {
-      props: { agents, data: tasks, pxPerMs: SCALE, defaultCurrentTime: 200 },
+      props: { agents, data: tasks, defaultCurrentTime: 200 },
     })
     const cursor = wrapper.find('[role="slider"]')
     const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
@@ -270,7 +570,7 @@ describe('subagents', () => {
       400,
       { source: 'user', reason: 'step-key' },
     ])
-    expect(scroller.scrollLeft).toBe(308)
+    expect(scroller.scrollLeft).toBe(300)
 
     await cursor.trigger('keydown', { key: 'End' })
     await cursor.trigger('keydown', { key: 'Home' })
@@ -283,7 +583,7 @@ describe('subagents', () => {
 
   it('scrolls the content while dragging the fixed cursor', async () => {
     const wrapper = mount(Subagents, {
-      props: { agents, data: tasks, pxPerMs: SCALE, defaultCurrentTime: 200 },
+      props: { agents, data: tasks, defaultCurrentTime: 200 },
     })
     const cursor = wrapper.find('.pxd-subagents--cursor')
     const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
@@ -296,15 +596,15 @@ describe('subagents', () => {
     expect(capture).toHaveBeenCalledWith(1)
     expect(wrapper.find('[data-subagents]').attributes('data-scrubbing')).toBe('true')
     expect(wrapper.emitted('update:current-time')).toBeUndefined()
-    expect(scroller.scrollLeft).toBe(158)
+    expect(scroller.scrollLeft).toBe(154)
 
     await cursor.trigger('pointermove', { clientX: 620, pointerId: 1 })
 
     const moved = scroller.scrollLeft
-    const movedTime = Math.round((moved - 8) / SCALE)
+    const movedTime = Math.round(((moved - 8) / 584) * 800)
 
-    expect(moved).toBeGreaterThanOrEqual(158 + 120)
-    expect(moved).toBeLessThanOrEqual(608)
+    expect(moved).toBeGreaterThanOrEqual(154 + 120)
+    expect(moved).toBeLessThanOrEqual(592)
     expect(wrapper.emitted('update:current-time')).toEqual([[movedTime]])
     expect(wrapper.emitted('time-change')?.[0]).toMatchObject([
       movedTime,
@@ -322,64 +622,81 @@ describe('subagents', () => {
     wrapper.unmount()
   })
 
-  it('scrolls horizontally with the wheel and keeps the page scroll at the edges', async () => {
-    const wrapper = mount(Subagents, { props: { agents, data: tasks, pxPerMs: 2 } })
-    const scroller = wrapper.find('.pxd-subagents--scroller')
-    const el = scroller.element as HTMLElement
+  it('clears the selection on empty plot click, Escape and selectTask(null)', async () => {
+    const wrapper = mount(Subagents, {
+      props: { agents, data: tasks, defaultValue: 'b' },
+    })
 
-    Object.defineProperty(el, 'scrollWidth', { configurable: true, value: 1600 })
-    Object.defineProperty(el, 'clientWidth', { configurable: true, value: 600 })
+    await wrapper.find('.pxd-subagents--plot').trigger('click')
 
-    const event = new WheelEvent('wheel', { deltaY: 120, cancelable: true, bubbles: true })
+    expect(wrapper.emitted('update:model-value')).toEqual([[null]])
+    expect(wrapper.emitted('change')?.[0]?.[1]).toMatchObject({
+      source: 'user',
+      reason: 'outside-press',
+    })
 
-    el.dispatchEvent(event)
+    await taskButton(wrapper, 'a').trigger('click')
+    await wrapper.find('[data-subagents]').trigger('keydown', { key: 'Escape' })
 
-    expect(event.defaultPrevented).toBe(true)
-    expect(el.scrollLeft).toBe(120)
+    expect(wrapper.emitted('update:model-value')).toEqual([[null], ['a'], [null]])
+    expect(wrapper.emitted('change')?.[2]?.[1]).toMatchObject({
+      source: 'user',
+      reason: 'escape-key',
+    })
 
-    el.scrollLeft = 1000
+    wrapper.vm.selectTask('c')
+    wrapper.vm.selectTask(null)
 
-    const edge = new WheelEvent('wheel', { deltaY: 120, cancelable: true, bubbles: true })
-
-    el.dispatchEvent(edge)
-
-    expect(edge.defaultPrevented).toBe(false)
-    expect(el.scrollLeft).toBe(1000)
+    expect(wrapper.emitted('update:model-value')).toEqual([[null], ['a'], [null], ['c'], [null]])
+    expect(wrapper.emitted('change')?.[4]?.[1]).toMatchObject({
+      source: 'programmatic',
+      reason: 'api',
+    })
 
     wrapper.unmount()
   })
 
-  it('scrolls the timeline by the wheel while a cursor follows the center', () => {
+  it('jumps currentTime when clicking the axis', async () => {
     const wrapper = mount(Subagents, {
-      props: { agents, data: tasks, pxPerMs: SCALE, defaultCurrentTime: 200 },
+      props: { agents, data: tasks, mode: 'overview', defaultCurrentTime: 0 },
     })
-    const el = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
+    const axis = wrapper.find('.pxd-subagents--axis')
 
-    Object.defineProperty(el, 'scrollWidth', { configurable: true, value: 1200 })
-    Object.defineProperty(el, 'clientWidth', { configurable: true, value: 600 })
+    vi.spyOn(axis.element, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      top: 0,
+      right: 684,
+      bottom: 32,
+      width: 584,
+      height: 32,
+      x: 100,
+      y: 0,
+      toJSON: () => ({}),
+    })
 
-    const event = new WheelEvent('wheel', { deltaY: 150, cancelable: true, bubbles: true })
+    await axis.trigger('click', { clientX: 392 })
 
-    el.dispatchEvent(event)
-
-    expect(event.defaultPrevented).toBe(true)
-    expect(el.scrollLeft).toBe(308)
     expect(wrapper.emitted('update:current-time')).toEqual([[400]])
     expect(wrapper.emitted('time-change')?.[0]).toMatchObject([
       400,
-      { source: 'user', reason: 'drag' },
+      { source: 'user', reason: 'item-press' },
     ])
+
+    await wrapper.setProps({ scrubbable: false })
+    await axis.trigger('click', { clientX: 200 })
+
+    expect(wrapper.emitted('update:current-time')).toHaveLength(1)
 
     wrapper.unmount()
   })
 
   it('updates the time when the scroller is moved by hand', async () => {
     const wrapper = mount(Subagents, {
-      props: { agents, data: tasks, pxPerMs: SCALE, defaultCurrentTime: 200 },
+      props: { agents, data: tasks, defaultCurrentTime: 200 },
     })
     const scroller = wrapper.find('.pxd-subagents--scroller')
 
-    ;(scroller.element as HTMLElement).scrollLeft = 308
+    ;(scroller.element as HTMLElement).scrollLeft = 300
 
     await scroller.trigger('scroll')
 
@@ -396,17 +713,36 @@ describe('subagents', () => {
     wrapper.unmount()
   })
 
+  it('does not overwrite scrollLeft on post-flush after a user scroll', async () => {
+    const wrapper = mount(Subagents, {
+      props: { agents, data: tasks, defaultCurrentTime: 200 },
+    })
+    const scroller = wrapper.find('.pxd-subagents--scroller')
+    const el = scroller.element as HTMLElement
+
+    el.scrollLeft = 300
+    await scroller.trigger('scroll')
+
+    // Simulate momentum scrolling advancing further before the post-flush watcher runs
+    el.scrollLeft = 340
+    await nextTick()
+
+    expect(el.scrollLeft).toBe(340)
+
+    wrapper.unmount()
+  })
+
   it('follows a controlled current-time into the scroll position', async () => {
     const wrapper = mount(Subagents, {
-      props: { agents, data: tasks, pxPerMs: SCALE, currentTime: 200 },
+      props: { agents, data: tasks, currentTime: 200 },
     })
     const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
 
-    expect(scroller.scrollLeft).toBe(158)
+    expect(scroller.scrollLeft).toBe(154)
 
     await wrapper.setProps({ currentTime: 400 })
 
-    expect(scroller.scrollLeft).toBe(308)
+    expect(scroller.scrollLeft).toBe(300)
 
     wrapper.unmount()
   })
@@ -416,7 +752,6 @@ describe('subagents', () => {
       props: {
         agents,
         data: tasks,
-        pxPerMs: SCALE,
         defaultCurrentTime: 200,
         scrubbable: false,
       },
@@ -535,12 +870,16 @@ describe('subagents', () => {
     wrapper.unmount()
   })
 
-  it('passes slot scopes for the header, axis, lane, task and footer', async () => {
+  it('passes slot scopes for the header, axis, lane, task and footer', () => {
     const wrapper = mount(Subagents, {
-      props: { agents, data: tasks, pxPerMs: SCALE, defaultCurrentTime: 200 },
+      props: { agents, data: tasks, defaultCurrentTime: 200 },
       slots: {
         header: (scope: SubagentsHeaderScope) =>
-          h('div', { 'data-test-header': '' }, `${scope.ticks.length}:${scope.range[1]}`),
+          h(
+            'div',
+            { 'data-test-header': '' },
+            `${scope.stats.running}:${scope.ticks.length}:${scope.range[1]}`,
+          ),
         axis: (scope: SubagentsAxisScope) =>
           h('span', { 'data-test-axis': '' }, scope.ticks.map((tick) => tick.label).join(',')),
         lane: (scope: SubagentsLaneScope) =>
@@ -560,7 +899,7 @@ describe('subagents', () => {
       },
     })
 
-    expect(wrapper.find('[data-test-header]').text()).toBe('4:800')
+    expect(wrapper.find('[data-test-header]').text()).toBe('1:4:800')
     expect(wrapper.find('[data-test-axis]').text()).toBe('0ms,200ms,400ms,600ms')
     expect(wrapper.findAll('[data-test-lane]').map((lane) => lane.text())).toEqual([
       '0:control',
@@ -578,7 +917,7 @@ describe('subagents', () => {
 
   it('exposes focus, selectTask, setCurrentTime and getHandoffs', () => {
     const wrapper = mount(Subagents, {
-      props: { agents, data: tasks, pxPerMs: SCALE, defaultCurrentTime: 200 },
+      props: { agents, data: tasks, defaultCurrentTime: 200 },
     })
     const cursorFocus = vi.spyOn(wrapper.find('[role="slider"]').element as HTMLElement, 'focus')
 
@@ -613,28 +952,7 @@ describe('subagents', () => {
     wrapper.unmount()
   })
 
-  it('keeps the overview timeline unscrolled and exposes the cursor value', () => {
-    const wrapper = mount(Subagents, {
-      props: {
-        agents,
-        data: tasks,
-        pxPerMs: SCALE,
-        mode: 'overview',
-        defaultCurrentTime: 200,
-      },
-    })
-    const cursor = wrapper.find('[role="slider"]')
-    const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
-
-    expect(scroller.scrollLeft).toBe(0)
-    expect(cursor.exists()).toBe(true)
-    expect(cursor.attributes('aria-valuenow')).toBe('200')
-    expect(wrapper.findAll('.pxd-subagents--task')).toHaveLength(3)
-
-    wrapper.unmount()
-  })
-
-  it('drags the overview cursor directly by time', async () => {
+  it('keeps the overview timeline unscrolled and drags the cursor directly by time', async () => {
     const wrapper = mount(Subagents, {
       props: {
         agents,
@@ -645,6 +963,9 @@ describe('subagents', () => {
     })
     const cursor = wrapper.find('.pxd-subagents--cursor')
     const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
+
+    expect(scroller.scrollLeft).toBe(0)
+    expect(cursor.attributes('aria-valuenow')).toBe('200')
 
     await cursor.trigger('pointerdown', { clientX: 500, pointerId: 1 })
     await cursor.trigger('pointermove', { clientX: 573, pointerId: 1 })
@@ -660,27 +981,37 @@ describe('subagents', () => {
   })
 
   it('switches between overview and scroll modes', async () => {
+    const manyTasks: SubagentsTask[] = Array.from({ length: 6 }, (_, index) => ({
+      id: `t${index}`,
+      agent: index % 2 === 0 ? 'control' : 'worker',
+      label: `Task ${index}`,
+      start: index * 200,
+      duration: 200,
+    }))
     const wrapper = mount(Subagents, {
       props: {
         agents,
-        data: tasks,
-        pxPerMs: SCALE,
-        defaultCurrentTime: 200,
+        data: manyTasks,
+        defaultCurrentTime: 300,
       },
     })
     const scroller = wrapper.find('.pxd-subagents--scroller').element as HTMLElement
+    const timeline = wrapper.find('.pxd-subagents--timeline').element as HTMLElement
 
-    expect(scroller.scrollLeft).toBe(158)
+    expect(timeline.style.width).toBe('960px')
+    expect(scroller.scrollLeft).toBe(248)
 
     await wrapper.setProps({ mode: 'overview' })
     await nextTick()
 
+    expect(timeline.style.width).toBe('584px')
     expect(scroller.scrollLeft).toBe(0)
 
     await wrapper.setProps({ mode: 'scroll' })
     await nextTick()
 
-    expect(scroller.scrollLeft).toBe(158)
+    expect(timeline.style.width).toBe('960px')
+    expect(scroller.scrollLeft).toBe(248)
 
     wrapper.unmount()
   })

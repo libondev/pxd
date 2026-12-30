@@ -5,6 +5,7 @@ import type {
   SubagentsData,
   SubagentsHandoff,
   SubagentsHandoffKind,
+  SubagentsSegment,
   SubagentsStats,
   SubagentsTask,
   SubagentsTick,
@@ -24,21 +25,32 @@ const SUBAGENTS_LANE_COLORS: readonly SubagentsColor[] = [
   'gray',
 ]
 
-const CORNER_RADIUS = 8
-const CRAMPED_CORNER_RADIUS = 2
-const GUTTER_OFFSET = 2
-const TIP_GAP = 1
-const ARROW_LENGTH = 5
-const ARROW_HALF_WIDTH = 2.5
 const MIN_BAR_WIDTH = 8
 const MIN_TASK_GAP = 2
+const FOLD_WIDTH = 28
+const FOLD_PAD = 8
+const FOLD_RATE = 0.1
 
 interface SubagentsPoint {
   x: number
   y: number
 }
 
-const roundCoord = (value: number) => Math.round(value * 100) / 100
+interface LayoutPiece {
+  from: number
+  to: number
+  gap: boolean
+}
+
+interface InternalSegment {
+  from: number
+  to: number
+  folded: boolean
+  padLeft: number
+  padRight: number
+  segX: number
+  segWidth: number
+}
 
 export interface SubagentsLaneLayout {
   agent: SubagentsAgent
@@ -70,12 +82,7 @@ export interface SubagentsHandoffLayout {
   color: SubagentsColor
   from: SubagentsPoint
   to: SubagentsPoint
-  points: readonly SubagentsPoint[]
   path: string
-  /** Stroke path: ends at the arrow base so the round cap cannot poke past the tip. */
-  line: string
-  port: boolean
-  arrow: string | null
 }
 
 interface SubagentsLayout {
@@ -83,6 +90,9 @@ interface SubagentsLayout {
   width: number
   height: number
   step: number
+  segments: readonly SubagentsSegment[]
+  xForTime: (time: number) => number
+  xToTime: (x: number) => number
   lanes: readonly SubagentsLaneLayout[]
   tasks: readonly SubagentsTaskLayout[]
   handoffs: readonly SubagentsHandoffLayout[]
@@ -94,10 +104,18 @@ interface SubagentsLayoutOptions {
   data: SubagentsData
   range: readonly [number, number]
   width: number
+  foldGaps?: boolean | number
   laneHeight: number
   maxTicks?: number
   timeFormat?: (time: number) => string
 }
+
+interface SubagentsChainLayout {
+  tasks: Set<ComponentValue>
+  handoffs: Set<number>
+}
+
+const roundCoord = (value: number) => Math.round(value * 100) / 100
 
 export function taskEnd(task: Pick<SubagentsTask, 'start' | 'end' | 'duration'>): number {
   if (task.end !== undefined) {
@@ -109,7 +127,6 @@ export function taskEnd(task: Pick<SubagentsTask, 'start' | 'end' | 'duration'>)
 
 export function subagentsRange(tasks: SubagentsData): [number, number] {
   let start = Infinity
-
   let end = -Infinity
 
   for (const task of tasks) {
@@ -197,120 +214,11 @@ export function subagentsTicks(
   }))
 }
 
-export function taskProgress(
-  start: number,
-  end: number,
-  currentTime: number | null | undefined,
-): number {
-  if (currentTime == null || !(end > start)) {
-    return 0
-  }
-
-  return clampValue((currentTime - start) / (end - start), 0, 1)
-}
-
-export function roundedOrthogonalPath(points: readonly SubagentsPoint[], radius: number): string {
-  const clean: SubagentsPoint[] = []
-
-  for (const point of points) {
-    const last = clean[clean.length - 1]
-
-    if (!last || last.x !== point.x || last.y !== point.y) {
-      clean.push(point)
-    }
-  }
-
-  if (clean.length === 0) {
-    return ''
-  }
-
-  let path = `M ${roundCoord(clean[0].x)} ${roundCoord(clean[0].y)}`
-
-  for (let index = 1; index < clean.length - 1; index++) {
-    const prev = clean[index - 1]
-    const corner = clean[index]
-    const next = clean[index + 1]
-    const inLength = Math.hypot(corner.x - prev.x, corner.y - prev.y)
-    const outLength = Math.hypot(next.x - corner.x, next.y - corner.y)
-    // Half the shorter segment keeps the corner from eating a neighbouring one.
-    const r = Math.min(radius, inLength / 2, outLength / 2)
-
-    if (!(r > 0)) {
-      path += ` L ${roundCoord(corner.x)} ${roundCoord(corner.y)}`
-
-      continue
-    }
-
-    const inX = corner.x - ((corner.x - prev.x) / inLength) * r
-    const inY = corner.y - ((corner.y - prev.y) / inLength) * r
-    const outX = corner.x + ((next.x - corner.x) / outLength) * r
-    const outY = corner.y + ((next.y - corner.y) / outLength) * r
-
-    path += ` L ${roundCoord(inX)} ${roundCoord(inY)} Q ${roundCoord(corner.x)} ${roundCoord(corner.y)} ${roundCoord(outX)} ${roundCoord(outY)}`
-  }
-
-  const last = clean[clean.length - 1]
-
-  return `${path} L ${roundCoord(last.x)} ${roundCoord(last.y)}`
-}
-
-function arrowHead(
-  points: readonly SubagentsPoint[],
-): { path: string; base: SubagentsPoint } | null {
-  let tipIndex = points.length - 1
-
-  while (
-    tipIndex > 0 &&
-    points[tipIndex - 1].x === points[tipIndex].x &&
-    points[tipIndex - 1].y === points[tipIndex].y
-  ) {
-    tipIndex--
-  }
-
-  if (tipIndex === 0) {
-    return null
-  }
-
-  const tip = points[tipIndex]
-  const prev = points[tipIndex - 1]
-  const dx = tip.x - prev.x
-  const dy = tip.y - prev.y
-  const length = Math.hypot(dx, dy)
-
-  if (!(length > 0)) {
-    return null
-  }
-
-  const size = Math.min(ARROW_LENGTH, length)
-  const ux = dx / length
-  const uy = dy / length
-  const baseX = tip.x - ux * size
-  const baseY = tip.y - uy * size
-  const wing = (ARROW_HALF_WIDTH * size) / ARROW_LENGTH
-  const wingX = -uy * wing
-  const wingY = ux * wing
-
-  return {
-    path: `M ${roundCoord(tip.x)} ${roundCoord(tip.y)} L ${roundCoord(baseX + wingX)} ${roundCoord(baseY + wingY)} L ${roundCoord(baseX - wingX)} ${roundCoord(baseY - wingY)} Z`,
-    base: { x: baseX, y: baseY },
-  }
-}
-
-interface LaneBase {
-  agent: SubagentsAgent
-  index: number
-  color: SubagentsColor
-}
-
-interface PackedTask {
-  task: SubagentsTask
-  index: number
-  laneIndex: number
-  start: number
-  end: number
-}
-
-function resolveLanes(agents: SubagentsAgents | undefined, data: SubagentsData): LaneBase[] {
+function resolveLanes(
+  agents: SubagentsAgents | undefined,
+  data: SubagentsData,
+  laneHeight: number,
+): SubagentsLaneLayout[] {
   const list: SubagentsAgent[] = []
   const seen = new Set<string>()
 
@@ -336,254 +244,444 @@ function resolveLanes(agents: SubagentsAgents | undefined, data: SubagentsData):
     agent,
     index,
     color: agent.color ?? SUBAGENTS_LANE_COLORS[index % SUBAGENTS_LANE_COLORS.length],
+    top: index * laneHeight,
+    height: laneHeight,
   }))
 }
 
-function normalizeRange(range: readonly [number, number]): readonly [number, number] {
-  return range[0] <= range[1] ? [range[0], range[1]] : [range[1], range[0]]
+function buildPieces(data: SubagentsData, range: readonly [number, number]): LayoutPiece[] {
+  const [rangeStart, rangeEnd] = range
+  const intervals: [number, number][] = []
+
+  for (const task of data) {
+    const start = Math.max(rangeStart, task.start)
+    const end = Math.min(rangeEnd, taskEnd(task))
+
+    if (start <= end) {
+      intervals.push([start, end])
+    }
+  }
+
+  intervals.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+
+  const merged: [number, number][] = []
+
+  for (const [start, end] of intervals) {
+    const last = merged[merged.length - 1]
+
+    if (last && start <= last[1]) {
+      last[1] = Math.max(last[1], end)
+    } else {
+      merged.push([start, end])
+    }
+  }
+
+  const pieces: LayoutPiece[] = []
+  let cursor = rangeStart
+
+  for (const [start, end] of merged) {
+    if (start > cursor) {
+      pieces.push({ from: cursor, to: start, gap: true })
+    }
+
+    pieces.push({ from: start, to: end, gap: false })
+    cursor = Math.max(cursor, end)
+  }
+
+  if (rangeEnd > cursor) {
+    pieces.push({ from: cursor, to: rangeEnd, gap: true })
+  }
+
+  return pieces
+}
+
+function buildSegments(
+  pieces: readonly LayoutPiece[],
+  foldedFlags: readonly boolean[],
+): InternalSegment[] {
+  const segments: InternalSegment[] = []
+
+  for (let index = 0; index < pieces.length; index++) {
+    const piece = pieces[index]
+
+    if (foldedFlags[index]) {
+      segments.push({
+        from: piece.from,
+        to: piece.to,
+        folded: true,
+        padLeft: 0,
+        padRight: 0,
+        segX: 0,
+        segWidth: 0,
+      })
+
+      continue
+    }
+
+    const last = segments[segments.length - 1]
+
+    if (last && !last.folded) {
+      last.to = piece.to
+    } else {
+      segments.push({
+        from: piece.from,
+        to: piece.to,
+        folded: false,
+        padLeft: 0,
+        padRight: 0,
+        segX: 0,
+        segWidth: 0,
+      })
+    }
+  }
+
+  segments.forEach((segment, index) => {
+    if (!segment.folded) {
+      return
+    }
+
+    segment.padLeft = index > 0 ? FOLD_PAD : 0
+    segment.padRight = index < segments.length - 1 ? FOLD_PAD : 0
+  })
+
+  return segments
+}
+
+function handoffCurve(
+  source: SubagentsTaskLayout,
+  target: SubagentsTaskLayout,
+): { from: SubagentsPoint; to: SubagentsPoint; path: string } {
+  if (source.laneIndex === target.laneIndex) {
+    const from = { x: source.x + source.width, y: source.centerY }
+    const to = { x: target.x, y: target.centerY }
+
+    return {
+      from,
+      to,
+      path: `M ${roundCoord(from.x)} ${roundCoord(from.y)} L ${roundCoord(to.x)} ${roundCoord(to.y)}`,
+    }
+  }
+
+  if (target.x < source.x + source.width - 12) {
+    const down = target.centerY >= source.centerY
+    const fromY = down ? source.y + source.height : source.y
+    const toY = down ? target.y : target.y + target.height
+    const anchor = target.x + Math.min(12, target.width / 2)
+    const sourceInset = Math.min(8, source.width / 2)
+    const fromX = clampValue(anchor, source.x + sourceInset, source.x + source.width - sourceInset)
+    const toX = clampValue(anchor, target.x, target.x + target.width)
+    const cy = (fromY + toY) / 2
+    const from = { x: fromX, y: fromY }
+    const to = { x: toX, y: toY }
+
+    return {
+      from,
+      to,
+      path: `M ${roundCoord(fromX)} ${roundCoord(fromY)} C ${roundCoord(fromX)} ${roundCoord(cy)}, ${roundCoord(toX)} ${roundCoord(cy)}, ${roundCoord(toX)} ${roundCoord(toY)}`,
+    }
+  }
+
+  const from = { x: source.x + source.width, y: source.centerY }
+  const to = { x: target.x, y: target.centerY }
+  const dx = Math.max(18, Math.abs(to.x - from.x) * 0.5)
+
+  return {
+    from,
+    to,
+    path: `M ${roundCoord(from.x)} ${roundCoord(from.y)} C ${roundCoord(from.x + dx)} ${roundCoord(from.y)}, ${roundCoord(to.x - dx)} ${roundCoord(to.y)}, ${roundCoord(to.x)} ${roundCoord(to.y)}`,
+  }
 }
 
 export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayout {
-  const width = Math.max(0, options.width)
   const laneHeight = Math.max(1, options.laneHeight)
-  const range = normalizeRange(options.range)
-  const lanes = resolveLanes(options.agents, options.data)
-  const laneIndexOf = new Map(lanes.map((lane) => [lane.agent.id, lane.index] as const))
-  const packed: PackedTask[] = []
-
-  options.data.forEach((task, index) => {
-    const laneIndex = laneIndexOf.get(task.agent) ?? 0
-
-    packed.push({
-      task,
-      index,
-      laneIndex,
-      start: task.start,
-      end: taskEnd(task),
-    })
-  })
-
-  const laneLayouts: SubagentsLaneLayout[] = []
-
-  let height = 0
-
-  lanes.forEach((lane) => {
-    laneLayouts.push({
-      agent: lane.agent,
-      index: lane.index,
-      color: lane.color,
-      top: height,
-      height: laneHeight,
-    })
-
-    height += laneHeight
-  })
-
-  const taskHeight = Math.min(28, Math.max(12, laneHeight - 12))
+  const range: readonly [number, number] =
+    options.range[0] <= options.range[1]
+      ? [options.range[0], options.range[1]]
+      : [options.range[1], options.range[0]]
   const [rangeStart, rangeEnd] = range
-  const toX = (time: number) => {
-    if (!(rangeEnd > rangeStart)) {
-      return 0
+  const span = Math.max(0, rangeEnd - rangeStart)
+  const lanes = resolveLanes(options.agents, options.data, laneHeight)
+  const height = lanes.length * laneHeight
+  const laneIndexOf = new Map(lanes.map((lane) => [lane.agent.id, lane.index] as const))
+  const taskHeight =
+    laneHeight >= 48 ? Math.min(32, laneHeight - 20) : Math.min(28, Math.max(12, laneHeight - 12))
+
+  const foldOption = options.foldGaps ?? true
+  const threshold =
+    foldOption === true ? span * FOLD_RATE : typeof foldOption === 'number' ? foldOption : Infinity
+  const pieces = buildPieces(options.data, range)
+  const foldedFlags = pieces.map((piece, index) => {
+    if (!piece.gap || foldOption === false || piece.to - piece.from <= threshold) {
+      return false
     }
 
-    return clampValue((time - rangeStart) / (rangeEnd - rangeStart), 0, 1) * width
-  }
-  const minBarWidth = Math.min(MIN_BAR_WIDTH, width)
+    const prev = pieces[index - 1]
+    const next = pieces[index + 1]
 
-  const boxes = packed.map((item) => {
-    const lane = laneLayouts[item.laneIndex]
-    const startX = toX(item.start)
-    const endX = toX(item.end)
-    const barWidth = Math.max(endX - startX, minBarWidth)
-    const x = Math.max(0, Math.min(startX, width - barWidth))
-    const y = lane.top + (laneHeight - taskHeight) / 2
+    if (
+      (prev && !prev.gap && prev.to <= prev.from) ||
+      (next && !next.gap && next.to <= next.from)
+    ) {
+      return false
+    }
 
-    return { item, lane, x, y, width: barWidth }
+    return true
   })
 
-  const laneBoxes = laneLayouts.map(() => [] as typeof boxes)
+  const availableWidth = Math.max(0, options.width)
+  let segments = buildSegments(pieces, foldedFlags)
+  let hasFolds = segments.some((segment) => segment.folded)
+
+  if (hasFolds) {
+    const activeSegments = segments.filter((segment) => !segment.folded)
+    const totalActiveDuration = activeSegments.reduce(
+      (sum, segment) => sum + Math.max(0, segment.to - segment.from),
+      0,
+    )
+    const foldTotalWidth = segments.reduce(
+      (sum, segment) =>
+        sum + (segment.folded ? FOLD_WIDTH + segment.padLeft + segment.padRight : 0),
+      0,
+    )
+    const cramped = availableWidth <= foldTotalWidth + activeSegments.length * MIN_BAR_WIDTH
+
+    if (!(totalActiveDuration > 0) || cramped) {
+      foldedFlags.fill(false)
+      segments = buildSegments(pieces, foldedFlags)
+      hasFolds = false
+    }
+  }
+
+  let layoutWidth = 0
+
+  if (!hasFolds) {
+    const scale = span > 0 ? availableWidth / span : 0
+
+    segments.forEach((segment, index) => {
+      const width = span === 0 && index === 0 ? availableWidth : (segment.to - segment.from) * scale
+
+      segment.segX = layoutWidth
+      segment.segWidth = width
+      layoutWidth += width
+    })
+
+    if (span === 0) {
+      layoutWidth = availableWidth
+    }
+  } else {
+    const activeSegments = segments.filter((segment) => !segment.folded)
+    const totalActiveDuration = activeSegments.reduce(
+      (sum, segment) => sum + Math.max(0, segment.to - segment.from),
+      0,
+    )
+    const foldTotalWidth = segments.reduce(
+      (sum, segment) =>
+        sum + (segment.folded ? FOLD_WIDTH + segment.padLeft + segment.padRight : 0),
+      0,
+    )
+    const budget = availableWidth - foldTotalWidth
+    const extra = Math.max(0, budget - activeSegments.length * MIN_BAR_WIDTH)
+
+    for (const segment of segments) {
+      const width = segment.folded
+        ? FOLD_WIDTH + segment.padLeft + segment.padRight
+        : MIN_BAR_WIDTH + ((segment.to - segment.from) / totalActiveDuration) * extra
+
+      segment.segX = layoutWidth
+      segment.segWidth = width
+      layoutWidth += width
+    }
+  }
+
+  const xForTime = hasFolds
+    ? (time: number): number => {
+        const target = clampValue(time, rangeStart, rangeEnd)
+        let lo = 0
+        let hi = segments.length - 1
+
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1
+
+          if (segments[mid].to >= target) {
+            hi = mid
+          } else {
+            lo = mid + 1
+          }
+        }
+
+        const segment = segments[lo]
+        const duration = segment.to - segment.from
+
+        return duration > 0
+          ? segment.segX + ((target - segment.from) / duration) * segment.segWidth
+          : segment.segX
+      }
+    : (time: number): number => {
+        if (!(span > 0) || !(layoutWidth > 0)) {
+          return 0
+        }
+
+        return ((clampValue(time, rangeStart, rangeEnd) - rangeStart) / span) * layoutWidth
+      }
+
+  const xToTime = hasFolds
+    ? (x: number): number => {
+        const target = clampValue(x, 0, layoutWidth)
+        let lo = 0
+        let hi = segments.length - 1
+
+        while (lo < hi) {
+          const mid = (lo + hi) >> 1
+
+          if (segments[mid].segX + segments[mid].segWidth >= target) {
+            hi = mid
+          } else {
+            lo = mid + 1
+          }
+        }
+
+        const segment = segments[lo]
+
+        return segment.segWidth > 0
+          ? segment.from +
+              ((target - segment.segX) / segment.segWidth) * (segment.to - segment.from)
+          : segment.to
+      }
+    : (x: number): number => {
+        if (!(span > 0) || !(layoutWidth > 0)) {
+          return rangeStart
+        }
+
+        return rangeStart + (clampValue(x, 0, layoutWidth) / layoutWidth) * span
+      }
+
+  const minBarWidth = Math.min(MIN_BAR_WIDTH, layoutWidth || MIN_BAR_WIDTH)
+  const boxes = options.data.map((task, index) => {
+    const laneIndex = laneIndexOf.get(task.agent) ?? 0
+    const lane = lanes[laneIndex]
+    const start = task.start
+    const end = taskEnd(task)
+    const startX = xForTime(start)
+    const endX = xForTime(end)
+    const width = Math.max(endX - startX, minBarWidth)
+    const y = lane.top + (laneHeight - taskHeight) / 2
+    let x = clampValue(startX, 0, Math.max(0, layoutWidth - width))
+
+    if (hasFolds) {
+      const seg = segments.find(
+        (segment) => !segment.folded && start >= segment.from && start <= segment.to,
+      )
+
+      if (seg && seg.segWidth >= width) {
+        x = clampValue(startX, seg.segX, seg.segX + seg.segWidth - width)
+      }
+    }
+
+    return { task, index, laneIndex, lane, start, end, x, y, width }
+  })
+
+  const laneBoxes = lanes.map(() => [] as typeof boxes)
 
   for (const box of boxes) {
-    laneBoxes[box.item.laneIndex].push(box)
+    laneBoxes[box.laneIndex].push(box)
   }
 
   for (const list of laneBoxes) {
-    list.sort((a, b) => a.x - b.x || a.item.index - b.item.index)
+    list.sort((a, b) => a.x - b.x || a.index - b.index)
 
     let cursor = 0
 
     for (const box of list) {
-      const maxX = Math.max(0, width - box.width)
+      const maxX = Math.max(0, layoutWidth - box.width)
 
       box.x = Math.min(Math.max(box.x, cursor), maxX)
       cursor = box.x + box.width + MIN_TASK_GAP
     }
   }
 
-  const taskLayouts: SubagentsTaskLayout[] = boxes.map(({ item, lane, x, y, width: barWidth }) => ({
-    task: item.task,
-    index: item.index,
-    laneIndex: item.laneIndex,
-    agent: lane.agent,
-    color: item.task.color ?? lane.color,
-    start: item.start,
-    end: item.end,
-    x,
-    y,
-    width: barWidth,
+  const taskLayouts: SubagentsTaskLayout[] = boxes.map((box) => ({
+    task: box.task,
+    index: box.index,
+    laneIndex: box.laneIndex,
+    agent: box.lane.agent,
+    color: box.task.color ?? box.lane.color,
+    start: box.start,
+    end: box.end,
+    x: box.x,
+    y: box.y,
+    width: box.width,
     height: taskHeight,
-    centerY: y + taskHeight / 2,
+    centerY: box.y + taskHeight / 2,
   }))
 
   const byId = new Map<ComponentValue, SubagentsTaskLayout>()
 
-  for (const layout of taskLayouts) {
-    if (!byId.has(layout.task.id)) {
-      byId.set(layout.task.id, layout)
+  for (const item of taskLayouts) {
+    if (!byId.has(item.task.id)) {
+      byId.set(item.task.id, item)
     }
   }
 
-  const handoffs = subagentsHandoffs(options.data)
-  const deliveryEndsByTarget = new Map<number, number[]>()
+  const handoffLayouts: SubagentsHandoffLayout[] = subagentsHandoffs(options.data).map(
+    (handoff, index) => {
+      const source = byId.get(handoff.from.id)!
+      const target = byId.get(handoff.to.id)!
+      const curve = handoffCurve(source, target)
 
-  for (const handoff of handoffs) {
-    if (handoff.kind !== 'delivery') {
-      continue
-    }
-
-    const source = byId.get(handoff.from.id)
-    const target = byId.get(handoff.to.id)
-
-    if (!source || !target || source.laneIndex === target.laneIndex) {
-      continue
-    }
-
-    if (target.x - (source.x + source.width) < CORNER_RADIUS * 2) {
-      continue
-    }
-
-    const ends = deliveryEndsByTarget.get(target.index) ?? []
-
-    ends.push(source.x + source.width)
-    deliveryEndsByTarget.set(target.index, ends)
-  }
-
-  const handoffLayouts: SubagentsHandoffLayout[] = handoffs.map((handoff, index) => {
-    const source = byId.get(handoff.from.id)!
-    const target = byId.get(handoff.to.id)!
-    let from: SubagentsPoint
-    let to: SubagentsPoint
-    let points: SubagentsPoint[]
-    let port = true
-    let arrow: string | null = null
-    let line: string | null = null
-    let radius = CORNER_RADIUS
-
-    // A cross-lane spawn, or a cross-lane delivery with less than a corner's clearance,
-    // connects the facing edges: entering the target's left centre would hide the corner
-    // behind the target bar and leave a stray stub.
-    const cramped =
-      source.laneIndex !== target.laneIndex &&
-      (handoff.kind === 'spawn' || target.x - (source.x + source.width) < CORNER_RADIUS * 2)
-
-    if (cramped) {
-      const down = target.centerY >= source.centerY
-      const sourceEdgeY = down ? source.y + source.height : source.y
-      const targetEdgeY = down ? target.y : target.y + target.height
-      const edgeGap = Math.abs(targetEdgeY - sourceEdgeY)
-      const tipGap = Math.min(TIP_GAP, edgeGap / 2)
-      const tipY = targetEdgeY + (down ? -tipGap : tipGap)
-      const sourceInset = Math.min(CORNER_RADIUS, source.width / 2)
-      const targetInset = Math.min(CORNER_RADIUS, target.width / 2)
-      const overlapStart = Math.max(source.x + sourceInset, target.x + targetInset)
-      const overlapEnd = Math.min(
-        source.x + source.width - sourceInset,
-        target.x + target.width - targetInset,
-      )
-
-      if (sourceEdgeY !== targetEdgeY && overlapEnd > overlapStart) {
-        const x = clampValue(target.x, overlapStart, overlapEnd)
-
-        points = [
-          { x, y: sourceEdgeY },
-          { x, y: tipY },
-        ]
-      } else {
-        const offset = Math.min(GUTTER_OFFSET, edgeGap / 2)
-        // Offset the trunk toward the source so the arrow head sits on a straight stem.
-        const gutterY = sourceEdgeY + (down ? offset : -offset)
-        const facingRight = target.x >= source.x
-        const fromX = facingRight ? source.x + source.width - sourceInset : source.x + sourceInset
-        const toX = facingRight ? target.x + targetInset : target.x + target.width - targetInset
-
-        points = [
-          { x: fromX, y: sourceEdgeY },
-          { x: fromX, y: gutterY },
-          { x: toX, y: gutterY },
-          { x: toX, y: tipY },
-        ]
+      return {
+        handoff,
+        index,
+        kind: handoff.kind,
+        color: source.color,
+        from: curve.from,
+        to: curve.to,
+        path: curve.path,
       }
-
-      from = points[0]
-      to = points[points.length - 1]
-      port = false
-      radius = CRAMPED_CORNER_RADIUS
-
-      const head = arrowHead(points)
-
-      if (head) {
-        arrow = head.path
-        line = roundedOrthogonalPath([...points.slice(0, -1), head.base], radius)
-      }
-    } else {
-      from = { x: source.x + source.width, y: source.centerY }
-      to = { x: target.x, y: target.centerY }
-
-      const ends = deliveryEndsByTarget.get(target.index)
-
-      if (source.laneIndex === target.laneIndex || !ends || source.centerY === target.centerY) {
-        points = [from, to]
-      } else {
-        const mergeX = Math.min((Math.max(...ends) + target.x) / 2, target.x)
-
-        points = [from, { x: mergeX, y: from.y }, { x: mergeX, y: to.y }, to]
-      }
-    }
-
-    const path = roundedOrthogonalPath(points, radius)
-
-    return {
-      handoff,
-      index,
-      kind: handoff.kind,
-      color: source.color,
-      from,
-      to,
-      points,
-      path,
-      line: line ?? path,
-      port,
-      arrow,
-    }
-  })
+    },
+  )
 
   const maxTicks = options.maxTicks ?? 5
+  const step = tickStep(rangeEnd - rangeStart, maxTicks)
+  const ticks: SubagentsTick[] = tickTimes(range, maxTicks)
+    .filter(
+      (time) =>
+        !segments.some((segment) => segment.folded && time > segment.from && time < segment.to),
+    )
+    .map((time) => ({
+      time,
+      label: options.timeFormat ? options.timeFormat(time) : formatSubagentsTime(time, step),
+      position: percentAt(xForTime(time), [0, layoutWidth]),
+    }))
 
   return {
     range,
-    width,
+    width: layoutWidth,
     height,
-    step: tickStep(range[1] - range[0], maxTicks),
-    lanes: laneLayouts,
+    step,
+    segments: segments.map((segment) =>
+      segment.folded
+        ? {
+            from: segment.from,
+            to: segment.to,
+            x: segment.segX + segment.padLeft,
+            width: FOLD_WIDTH,
+            folded: true,
+          }
+        : {
+            from: segment.from,
+            to: segment.to,
+            x: segment.segX,
+            width: segment.segWidth,
+            folded: false,
+          },
+    ),
+    xForTime,
+    xToTime,
+    lanes,
     tasks: taskLayouts,
     handoffs: handoffLayouts,
-    ticks: subagentsTicks(range, maxTicks, options.timeFormat),
+    ticks,
   }
-}
-
-interface SubagentsChainLayout {
-  tasks: Set<ComponentValue>
-  handoffs: Set<number>
 }
 
 export function subagentsChain(

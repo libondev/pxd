@@ -4,61 +4,64 @@ Swimlane timeline of agent tasks and their handoff lines.
 
 ## Default
 
-`data` tasks sit on `agents` lanes at `px-per-ms`; `from` draws handoffs (arriving before the source ends: spawn; after: delivery; same target shares one trunk). Bars, ports and lines take the source lane colour; selection and hover highlight the chain. `current-time` shows a center-fixed cursor; drag it, the wheel or the arrow keys scroll the timeline. `#footer` receives `stats`.
+`data` tasks sit on `agents` lanes with automatic time scaling; `from` draws curved handoffs between them. Tasks without `status` tint by lane colour; `running`, `completed`, `pending` and `error` apply status styling. Handoff curves are dashed while the target task is pending or running and solid otherwise, and selection or hover highlights the chain with lane-coloured strokes. Idle gaps longer than 10% of the range fold into a fixed-width break showing the gap's duration; `fold-gaps` tunes or turns that off. `current-time` shows a center-fixed cursor with a time pill; drag the cursor, click the axis, scroll horizontally or use the arrow keys to move through time. Click empty plot space or press `Escape` to clear selection. `#footer` receives `stats`.
 
 ```vue demo
 <script setup>
 import IconBrandFigma from '@tabler/icons-vue/icons/IconBrandFigma'
 import IconBrandGithub from '@tabler/icons-vue/icons/IconBrandGithub'
+import IconBrandNotion from '@tabler/icons-vue/icons/IconBrandNotion'
+import IconBrandSlack from '@tabler/icons-vue/icons/IconBrandSlack'
 import { ref } from 'vue'
 
 const agents = [
-  { id: 'user', label: 'You', role: 'user' },
-  { id: 'control', label: 'Orchestrator', role: 'orchestrator' },
-  { id: 'design', label: 'Design', role: 'agent' },
+  { id: 'research', label: 'Researcher', description: 'Opus 5.5', role: 'orchestrator' },
+  { id: 'writer', label: 'Writer', description: 'Sonnet 5.5', role: 'agent' },
+  { id: 'reviewer', label: 'Reviewer', description: 'GPT-6 Sol', role: 'agent' },
 ]
 
 const tasks = [
   {
-    id: 'plan',
-    agent: 'control',
-    label: 'Plan work',
-    start: 2000,
+    id: 'interviews',
+    agent: 'research',
+    label: 'Customer interviews',
+    start: 0,
     duration: 4000,
+    icon: [IconBrandNotion, IconBrandSlack],
     status: 'completed',
   },
   {
-    id: 'build',
-    agent: 'control',
-    label: 'Build pricing page',
-    start: 10000,
-    duration: 7200,
-    from: 'plan',
-    icon: IconBrandGithub,
-    status: 'running',
+    id: 'draft',
+    agent: 'writer',
+    label: 'Draft pricing page',
+    start: 4500,
+    duration: 5000,
+    from: 'interviews',
+    icon: [IconBrandFigma, IconBrandNotion],
+    status: 'completed',
   },
   {
-    id: 'compare',
-    agent: 'design',
-    label: 'Compare design',
-    start: 15000,
-    duration: 7200,
-    from: 'build',
+    id: 'review',
+    agent: 'reviewer',
+    label: 'Review pricing copy',
+    start: 16000,
+    duration: 6000,
+    from: 'draft',
     icon: IconBrandFigma,
     status: 'running',
   },
   {
-    id: 'merge',
-    agent: 'control',
-    label: 'Merge both',
-    start: 24000,
-    duration: 2000,
-    from: ['build', 'compare'],
-    status: 'pending',
+    id: 'sync',
+    agent: 'research',
+    label: 'Rotate API keys',
+    start: 15000,
+    duration: 7000,
+    icon: [IconBrandSlack, IconBrandGithub],
+    status: 'running',
   },
 ]
 
-const selected = ref('build')
+const selected = ref('review')
 const currentTime = ref(18000)
 </script>
 
@@ -68,10 +71,9 @@ const currentTime = ref(18000)
     v-model:current-time="currentTime"
     :agents="agents"
     :data="tasks"
-    :px-per-ms="0.06"
   >
     <template #footer="{ stats }">
-      <div class="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 px-1 text-sm">
+      <div class="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
         <div class="flex items-center justify-between gap-3">
           <span class="text-foreground-secondary">Runtime</span>
           <span class="font-medium tabular-nums">{{ (stats.elapsed / 1000).toFixed(1) }} s</span>
@@ -107,7 +109,14 @@ const agents = [
 ]
 
 const tasks = [
-  { id: 'ask', agent: 'user', label: 'Add a pricing page', start: 0, duration: 1200 },
+  {
+    id: 'ask',
+    agent: 'user',
+    label: 'Add a pricing page',
+    start: 0,
+    duration: 1200,
+    status: 'completed',
+  },
   {
     id: 'dispatch',
     agent: 'control',
@@ -117,18 +126,25 @@ const tasks = [
     from: 'ask',
     status: 'completed',
   },
-  { id: 'draft', agent: 'worker', label: 'Draft outline', start: 6000, duration: 3000 },
+  {
+    id: 'draft',
+    agent: 'worker',
+    label: 'Draft outline',
+    start: 6000,
+    duration: 3000,
+    status: 'running',
+  },
 ]
 </script>
 
 <template>
-  <PSubagents :agents="agents" :data="tasks" :px-per-ms="0.08" />
+  <PSubagents :agents="agents" :data="tasks" />
 </template>
 ```
 
 ## Cursor Playback
 
-`v-model:current-time`: cursor drag, wheel and arrow keys move the timeline under the fixed center cursor; `scrubbable: false` makes it read-only.
+`v-model:current-time`: cursor drag, axis click, horizontal scroll and arrow keys move the timeline under the fixed center cursor; `scrubbable: false` makes it read-only.
 
 ```vue demo
 <script setup>
@@ -223,7 +239,7 @@ const tasks = [
 </script>
 
 <template>
-  <PSubagents :agents="agents" :data="tasks" :px-per-ms="0.12">
+  <PSubagents :agents="agents" :data="tasks">
     <template #lane="{ agent }">
       <span class="text-[10px] font-medium text-foreground-secondary">{{ agent.label }}</span>
     </template>
@@ -247,7 +263,7 @@ const tasks = [
 
 ## Long Range
 
-`px-per-ms` fixes the scale; long ranges scroll and bars keep at least 8px width.
+Long ranges auto-scale to scroll horizontally, idle gaps fold into fixed-width breaks (showing their duration), and bars keep at least 8px width.
 
 ```vue demo
 <script setup>
@@ -267,7 +283,7 @@ const tasks = [
     agent: 'worker',
     label: 'Crawl site',
     start: 10 * MINUTE,
-    duration: 23 * HOUR + 40 * MINUTE,
+    duration: 3 * HOUR + 50 * MINUTE,
     from: 'brief',
   },
   {
@@ -299,7 +315,7 @@ const tasks = [
 </script>
 
 <template>
-  <PSubagents :agents="agents" :data="tasks" :px-per-ms="0.00002" />
+  <PSubagents :agents="agents" :data="tasks" />
 </template>
 ```
 
@@ -337,6 +353,7 @@ const tasks = [
 | `ArrowLeft` / `ArrowRight` | On a task: move to the previous or next task and select it. On the cursor: step the time by one tick while the content scrolls beneath it. |
 | `ArrowUp` / `ArrowDown` | Same as Left and Right. |
 | `Home` / `End` | Move to the first or last task, or to the near or far end of the timeline. |
+| `Escape` | Clear the selected task. |
 | `Enter` / `Space` | Activate the focused handoff. |
 
 ## Props
@@ -345,17 +362,18 @@ const tasks = [
 | --- | --- | --- | --- |
 | agents | `SubagentsAgent[]` | `[]` | The lanes, in stacking order. A lane a task names but this omits is added after them. |
 | data | `SubagentsTask[]` | `[]` | The tasks, each on one lane and connected by its `from` references. |
+| heading | `ComponentText` | - | Heading shown in the default header bar. Pass `''` to hide the header. |
 | model-value | `ComponentValue \| null` | - | The selected task's id. Pass it to control the selection. |
 | default-value | `ComponentValue \| null` | `null` | The task selected at first, when uncontrolled. |
 | current-time | `number \| null` | - | Where the cursor sits in milliseconds. `undefined` leaves it uncontrolled; `null` hides it. |
 | default-current-time | `number \| null` | `null` | Where the cursor sits at first, when uncontrolled. |
 | scrubbable | `boolean` | `true` | Whether the cursor can be dragged, focused and stepped with the keyboard. |
 | range | `[number, number]` | - | The stretch of time the axis shows. Defaults to the range of every task. |
-| px-per-ms | `number` | `0.05` | Horizontal pixels per millisecond; the content width is the range span times this. |
-| mode | `SubagentsMode` | `'scroll'` | `scroll` fixes the scale at `px-per-ms` with a center-fixed cursor; `overview` fits the range to the viewport with a time-positioned cursor. |
+| fold-gaps | `boolean \| number` | `true` | Folds idle gaps longer than 10% of the range (`true`) or this many milliseconds (`number`); `false` keeps the plain time scale. Gaps next to an isolated point task stay unfolded. |
+| mode | `SubagentsMode` | `'scroll'` | `scroll` auto-scales active segments for horizontal scrolling with a center-fixed cursor; `overview` fits the range to the viewport with a time-positioned cursor. |
 | max-ticks | `number` | `5` | The most ticks the axis shows. Ticks fall on round times, so it may show fewer. |
 | time-format | `(time: number) => string` | - | How times read, when they need a format of their own. |
-| lane-height | `number` | `40` | The height of one lane, in pixels. |
+| lane-height | `number` | `56` | The height of one lane, in pixels. |
 | animated | `boolean` | `true` | Whether the cursor and bars ease as their values change. |
 | empty-text | `ComponentText` | `''` | Shown when `data` holds no task. |
 
@@ -374,9 +392,9 @@ const tasks = [
 
 | Name | Description |
 | --- | --- |
-| header | Content above the axis. Slot props: `ticks`, `range`, `currentTime`. |
+| header | Content above the axis. Slot props: `stats`, `ticks`, `range`, `currentTime`. |
 | axis | Replaces the time axis. Slot props: `ticks`, `range`, `currentTime`. |
-| lane | One lane's dot and name in the gutter. Slot props: `agent`, `index`. |
+| lane | One lane's dot or icon, name and description in the gutter. Slot props: `agent`, `index`. |
 | task | One task bar's content. Slot props: `task`, `agent`, `selected`, `highlighted`, `progress`. |
 | footer | Content below the graph. Slot props: `stats`, `range`, `currentTime`, `selectedTask`. |
 | empty | Shown when `data` holds no task. |
@@ -386,6 +404,6 @@ const tasks = [
 | Name | Type | Description |
 | --- | --- | --- |
 | focus | `() => void` | Focus the cursor when it is shown. |
-| selectTask | `(id: ComponentValue) => void` | Select a task. |
+| selectTask | `(id: ComponentValue \| null) => void` | Select a task, or pass `null` to clear the selection. |
 | setCurrentTime | `(time: number \| null) => void` | Move the cursor, clamped to the range; `null` hides it. |
 | getHandoffs | `() => SubagentsHandoff[]` | The connections derived from `data`. |
