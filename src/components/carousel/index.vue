@@ -617,6 +617,13 @@ onBeforeUnmount(stop)
   animation-delay: var(--carousel-progress-elapsed, 0ms);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .pxd-carousel .pxd-carousel--indicator-progress {
+    clip-path: none;
+    animation: none;
+  }
+}
+
 @keyframes pxd-carousel-indicator-progress {
   from {
     clip-path: inset(0 100% 0 0);

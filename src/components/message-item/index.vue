@@ -139,7 +139,6 @@ onMounted(() => {
   }
 
   &.loading {
-    animation: spin 1s linear infinite;
     color: var(--color-blue-700);
   }
 
@@ -149,6 +148,12 @@ onMounted(() => {
 
   &.success {
     color: var(--color-green-700);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pxd-message--icon.loading {
+    animation: spin 1s linear infinite;
   }
 }
 </style>

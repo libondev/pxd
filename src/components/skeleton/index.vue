@@ -80,8 +80,10 @@ const { attrs, classes } = useTailwindVariant(
     0 0 / 50% 100%;
 }
 
-.pxd-skeleton.animated::after {
-  animation: pxd-animation-skeleton-loading 1.5s infinite reverse;
+@media (prefers-reduced-motion: no-preference) {
+  .pxd-skeleton.animated::after {
+    animation: pxd-animation-skeleton-loading 1.5s infinite reverse;
+  }
 }
 
 @keyframes pxd-animation-skeleton-loading {
