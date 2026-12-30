@@ -14,7 +14,7 @@ interface PreparedSearch {
 
 interface PreparedHaystack {
   lower: string
-  compact: string
+  compact: string | undefined
 }
 
 let cachedSearch: string | null = null
@@ -24,9 +24,20 @@ let cachedPreparedSearch: PreparedSearch | null = null
 // transforms, so entries can never go stale. The bound must exceed the typical
 // option-set size — a window smaller than the working set thrashes (clear-on-full
 // mid-pass) and turns the cache into a net loss; oversized strings skip the cache.
-const HAYSTACK_CACHE_MAX = 4096
+const HAYSTACK_CACHE_MAX = 32768
 const HAYSTACK_CACHE_MAX_LENGTH = 128
 const haystackCache = new Map<string, PreparedHaystack>()
+
+function getCompact(prepared: PreparedHaystack): string {
+  if (prepared.compact === undefined) {
+    const lower = prepared.lower
+    prepared.compact = whitespacePattern.test(lower)
+      ? lower.replace(whitespaceReplacePattern, '')
+      : lower
+  }
+
+  return prepared.compact
+}
 
 function getPreparedHaystack(text: string): PreparedHaystack {
   const cached = haystackCache.get(text)
@@ -35,11 +46,7 @@ function getPreparedHaystack(text: string): PreparedHaystack {
     return cached
   }
 
-  const lower = text.toLowerCase()
-  const prepared: PreparedHaystack = {
-    lower,
-    compact: whitespacePattern.test(lower) ? lower.replace(whitespaceReplacePattern, '') : lower,
-  }
+  const prepared: PreparedHaystack = { lower: text.toLowerCase(), compact: undefined }
 
   if (text.length <= HAYSTACK_CACHE_MAX_LENGTH) {
     if (haystackCache.size >= HAYSTACK_CACHE_MAX) {
@@ -132,22 +139,22 @@ function scoreBase(haystack: string, needle: string): number {
 function getMatchScore(prepared: PreparedHaystack, needle: string, compactNeedle: string): number {
   const score = scoreBase(prepared.lower, needle)
 
-  if (score > 0 || (prepared.compact === prepared.lower && compactNeedle === needle)) {
+  if (score > 0) {
     return score
   }
 
-  return scoreBase(prepared.compact, compactNeedle)
+  const compact = getCompact(prepared)
+
+  if (compact === prepared.lower && compactNeedle === needle) {
+    return score
+  }
+
+  return scoreBase(compact, compactNeedle)
 }
 
 function matchesBase(haystack: string, needle: string): boolean {
-  if (!haystack) {
+  if (!haystack || haystack.length < needle.length) {
     return false
-  }
-  if (haystack === needle) {
-    return true
-  }
-  if (haystack.startsWith(needle)) {
-    return true
   }
   if (haystack.includes(needle)) {
     return true
@@ -160,11 +167,13 @@ function matchesOne(prepared: PreparedHaystack, needle: string, compactNeedle: s
     return true
   }
 
-  if (prepared.compact !== prepared.lower || compactNeedle !== needle) {
-    return matchesBase(prepared.compact, compactNeedle)
+  const compact = getCompact(prepared)
+
+  if (compact === prepared.lower && compactNeedle === needle) {
+    return false
   }
 
-  return false
+  return matchesBase(compact, compactNeedle)
 }
 
 function prepareSearch(search: string): PreparedSearch {
@@ -198,19 +207,20 @@ function getLengthScore(haystack: string, needle: string): number {
 }
 
 function hasFuzzySubsequenceMatch(haystack: string, needle: string): boolean {
-  let ni = 0
-
   if (needle.length > haystack.length) {
     return false
   }
 
-  for (let hi = 0; hi < haystack.length && ni < needle.length; hi++) {
-    if (haystack[hi] === needle[ni]) {
-      ni++
+  let from = 0
+  for (let i = 0; i < needle.length; i++) {
+    const at = haystack.indexOf(needle[i], from)
+    if (at === -1) {
+      return false
     }
+    from = at + 1
   }
 
-  return ni >= needle.length
+  return true
 }
 
 function getSubsequenceMatchScore(
@@ -234,31 +244,29 @@ function getSubsequenceMatch(
     return null
   }
 
-  let needleIndex = 0
   let firstIndex = -1
   let lastIndex = -1
   let currentRun = 0
   let longestRun = 0
+  let from = 0
+  let previous = -2
 
-  for (let haystackIndex = 0; haystackIndex < haystack.length; haystackIndex++) {
-    if (haystack[haystackIndex] !== needle[needleIndex]) {
-      currentRun = 0
-      continue
+  for (let i = 0; i < needle.length; i++) {
+    const at = haystack.indexOf(needle[i], from)
+    if (at === -1) {
+      return null
     }
-
     if (firstIndex === -1) {
-      firstIndex = haystackIndex
+      firstIndex = at
     }
-
-    lastIndex = haystackIndex
-    needleIndex++
-    currentRun++
-    longestRun = Math.max(longestRun, currentRun)
-
-    if (needleIndex === needle.length) {
-      return { firstIndex, lastIndex, longestRun }
+    lastIndex = at
+    currentRun = at === previous + 1 ? currentRun + 1 : 1
+    if (currentRun > longestRun) {
+      longestRun = currentRun
     }
+    previous = at
+    from = at + 1
   }
 
-  return null
+  return { firstIndex, lastIndex, longestRun }
 }
