@@ -173,4 +173,47 @@ describe('useVirtualList', () => {
     expect(getVirtualizer().options.scrollPaddingEnd).toBe(40)
     unmount()
   })
+
+  it('should skip resyncing when a watched source normalizes to the same value', async () => {
+    const container = document.createElement('div')
+    const enabled = shallowRef<unknown>(true)
+    const itemSize = shallowRef<number | (() => number)>(() => 50)
+    const { getVirtualizer, unmount } = useSetupWrapper(() =>
+      useVirtualList(() => container, {
+        dataKey: 'id',
+        items: [],
+        get enabled() {
+          return enabled.value as boolean
+        },
+        get itemSize() {
+          return itemSize.value
+        },
+      }),
+    )
+
+    const virtualizer = getVirtualizer()
+    const setOptions = vi.spyOn(virtualizer, 'setOptions')
+    const willUpdate = vi.spyOn(virtualizer, '_willUpdate')
+
+    await nextTick()
+    setOptions.mockClear()
+    willUpdate.mockClear()
+
+    // Still enabled, still a per-index function: neither source needs a resync.
+    enabled.value = 1
+    await nextTick()
+    itemSize.value = () => 60
+    await nextTick()
+
+    expect(setOptions).not.toHaveBeenCalled()
+    expect(willUpdate).not.toHaveBeenCalled()
+
+    itemSize.value = 32
+    await nextTick()
+
+    expect(setOptions).toHaveBeenCalledTimes(1)
+    expect(willUpdate).toHaveBeenCalledTimes(1)
+
+    unmount()
+  })
 })

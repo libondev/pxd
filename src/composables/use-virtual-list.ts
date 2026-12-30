@@ -36,6 +36,7 @@ export interface VirtualListOptions {
   columnCount?: number
   scrollPaddingStart?: number
   scrollPaddingEnd?: number
+  scrollElement?: MaybeRefOrGetter<HTMLElement | null | undefined>
   onBottom?: () => void | Promise<void>
   bottomThreshold?: number
   growSizer?: (height: number) => void
@@ -157,7 +158,8 @@ export function useVirtualList<Options extends VirtualListOptions>(
 
   const virtualizer = new Virtualizer<HTMLElement, HTMLElement>({
     count: 0,
-    getScrollElement: () => (getEnabled() ? (toValue(containerRef) ?? null) : null),
+    getScrollElement: () =>
+      getEnabled() ? (toValue(options.scrollElement) ?? toValue(containerRef) ?? null) : null,
     estimateSize: getItemSize,
     getItemKey,
     overscan: options.overScan ?? DEFAULTS.overScan,
@@ -346,15 +348,16 @@ export function useVirtualList<Options extends VirtualListOptions>(
   }
 
   watch(
-    () => [
-      getEnabled(),
-      typeof options.itemSize === 'function' ? 'fn' : options.itemSize,
-      options.dataKey,
-      options.columnCount,
-      options.columnGap,
-      options.overScan,
-      options.items,
-      options.items?.length,
+    [
+      () => getEnabled(),
+      () => (typeof options.itemSize === 'function' ? 'fn' : options.itemSize),
+      () => options.dataKey,
+      () => options.columnCount,
+      () => options.columnGap,
+      () => options.overScan,
+      () => toValue(options.scrollElement),
+      () => options.items,
+      () => options.items?.length,
     ],
     sync,
   )
