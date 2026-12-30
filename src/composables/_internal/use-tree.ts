@@ -174,8 +174,8 @@ export function graftLoadedChildren(
 }
 
 /** Only a non-empty array marks a parent: `children: []` is a leaf unless `isLeaf` says otherwise. */
-function hasTreeChildren(node: TreeNode, fieldNames?: TreeFieldNames): boolean {
-  const children = node[resolveTreeFieldNames(fieldNames).children]
+function hasTreeChildren(node: TreeNode, fields: ResolvedTreeFieldNames): boolean {
+  const children = node[fields.children]
 
   return Array.isArray(children) && children.length > 0
 }
@@ -184,12 +184,7 @@ function hasTreeChildren(node: TreeNode, fieldNames?: TreeFieldNames): boolean {
  * `isLeaf` first, then the data, then a lazy node still waiting. `loadable` means a request would
  * start now, so a node whose request resolved with nothing becomes a leaf.
  */
-function isTreeLeaf(
-  node: TreeNode,
-  fieldNames: TreeFieldNames | undefined,
-  loadable: boolean,
-): boolean {
-  const fields = resolveTreeFieldNames(fieldNames)
+function isTreeLeaf(node: TreeNode, fields: ResolvedTreeFieldNames, loadable: boolean): boolean {
   const isLeaf = node[fields.isLeaf]
 
   if (isLeaf !== undefined) {
@@ -214,6 +209,8 @@ export interface TreeMatched {
   exact: ReadonlySet<ComponentValue>
 }
 
+const EMPTY_MATCHED: TreeMatched = { visible: new Set(), exact: new Set() }
+
 function useTreeMatched(
   index: MaybeRefOrGetter<TreeIndex>,
   query: MaybeRefOrGetter<string>,
@@ -221,14 +218,14 @@ function useTreeMatched(
   fieldNames?: MaybeRefOrGetter<TreeFieldNames | undefined>,
 ): ComputedRef<TreeMatched> {
   return computed(() => {
-    const visible = new Set<ComponentValue>()
-    const exact = new Set<ComponentValue>()
     const needle = (toValue(query) ?? '').trim()
 
     if (!needle) {
-      return { visible, exact }
+      return EMPTY_MATCHED
     }
 
+    const visible = new Set<ComponentValue>()
+    const exact = new Set<ComponentValue>()
     const fields = resolveTreeFieldNames(toValue(fieldNames))
     const match = toValue(filter) ?? ((node: TreeNode) => defaultFilter(node, needle, fields))
     const { list, byValue } = toValue(index)
@@ -1226,15 +1223,13 @@ export interface UseTreeModelOptions {
   onCollapse: (detail: { value: ComponentValue; node: TreeNode }) => void
 }
 
-const EMPTY_MATCHED: TreeMatched = { visible: new Set(), exact: new Set() }
-
 export function useTreeModel(options: UseTreeModelOptions) {
   const { props, searchValue, searching } = options
   const fields = computed(() => resolveTreeFieldNames(props.fieldNames))
   const loadedChildren = shallowRef(new Map<ComponentValue, TreeData>())
   const loadingKeys = shallowRef(new Set<ComponentValue>())
   const internalExpandedKeys = shallowRef<ComponentValue[]>([...(props.defaultExpandedKeys ?? [])])
-  const expandAllPending = shallowRef(false)
+  let expandAllPending = false
 
   const treeData = computed(() =>
     graftLoadedChildren(props.data ?? [], loadedChildren.value, fields.value),
@@ -1350,7 +1345,7 @@ export function useTreeModel(options: UseTreeModelOptions) {
       current = current.filter((key) => key === value || !siblings.has(key))
     }
     if (!next) {
-      expandAllPending.value = false
+      expandAllPending = false
     }
 
     commitExpanded(next ? [...current, value] : current.filter((key) => key !== value))
@@ -1371,12 +1366,12 @@ export function useTreeModel(options: UseTreeModelOptions) {
   }
 
   function expandAll(): void {
-    expandAllPending.value = true
+    expandAllPending = true
     commitExpanded(expandableKeys())
   }
 
   function collapseAll(): void {
-    expandAllPending.value = false
+    expandAllPending = false
     commitExpanded([])
   }
 
@@ -1403,21 +1398,32 @@ export function useTreeModel(options: UseTreeModelOptions) {
 
   watch(
     [expanded, treeData],
-    ([keys]) => {
+    ([keys, data], oldValues) => {
+      const [prevKeys, prevData] = oldValues ?? []
+
+      if (!prevKeys || !prevData || data !== prevData) {
+        for (const value of keys) {
+          ensureLoaded(value)
+        }
+        return
+      }
+
       for (const value of keys) {
-        ensureLoaded(value)
+        if (!prevKeys.has(value)) {
+          ensureLoaded(value)
+        }
       }
     },
     { immediate: true },
   )
 
   watch(treeData, () => {
-    if (!expandAllPending.value) {
+    if (!expandAllPending) {
       return
     }
     const missing = expandableKeys().filter((key) => !expanded.value.has(key))
     if (missing.length === 0) {
-      expandAllPending.value = false
+      expandAllPending = false
       return
     }
     commitExpanded([...expandedKeys.value, ...missing])
