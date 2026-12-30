@@ -7,7 +7,10 @@ import { createContext } from '../utils/_internal/context.js'
 export interface TreeContext {
   props: Readonly<
     Required<
-      Pick<TreeProps, 'multiple' | 'disabled' | 'showSwitcher' | 'showCheckbox' | 'indent'>
+      Pick<
+        TreeProps,
+        'multiple' | 'disabled' | 'showSwitcher' | 'showCheckbox' | 'indent' | 'virtual'
+      >
     > &
       Pick<TreeProps, 'itemClass'>
   >

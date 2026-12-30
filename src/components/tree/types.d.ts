@@ -119,6 +119,8 @@ export interface TreeProps {
   itemSize?: number
   overScan?: number
   height?: number | string
+  /** External scroll element the virtual rows follow; the tree takes no height of its own. */
+  scrollTarget?: HTMLElement | null
   indent?: number
   expandedKeys?: ComponentValue[]
   defaultExpandedKeys?: ComponentValue[]

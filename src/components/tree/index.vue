@@ -72,11 +72,13 @@ const rowsTransitionEnabled = computed(
   () => !(props.virtual || searchValue.value || transitionSuppressed.value),
 )
 const containerStyle = computed(() => {
-  if (props.height == null) {
+  if (props.scrollTarget || props.height == null) {
     return undefined
   }
   return { height: isNumber(props.height) ? `${props.height}px` : props.height }
 })
+// Without an outside scroll target, the virtualizer listens to this element's own scrolling.
+const selfScroll = computed(() => props.virtual && !props.scrollTarget && props.height != null)
 const contentStyle = computed(() =>
   props.virtual ? { height: `${totalSize.value}px` } : undefined,
 )
@@ -98,12 +100,7 @@ const dragNode = computed(() =>
 )
 
 const slots = useSlots()
-nodeSlots.value = {
-  switcher: slots['node-switcher'],
-  icon: slots['node-icon'],
-  content: slots['node-content'],
-  suffix: slots['node-suffix'],
-}
+nodeSlots.value = readNodeSlots()
 
 const {
   fields,
@@ -149,6 +146,9 @@ const { totalSize, virtualItems, scrollToIndex } = useVirtualList(containerRef, 
   },
   get overScan() {
     return props.overScan
+  },
+  get scrollElement() {
+    return props.scrollTarget ?? null
   },
 })
 
@@ -241,6 +241,18 @@ useAgentNode({
     focus: () => containerRef.value?.focus(),
   },
 })
+
+function readNodeSlots(): Record<
+  'switcher' | 'icon' | 'content' | 'suffix',
+  ReturnType<typeof useSlots>[string]
+> {
+  return {
+    switcher: slots['node-switcher'],
+    icon: slots['node-icon'],
+    content: slots['node-content'],
+    suffix: slots['node-suffix'],
+  }
+}
 
 function onFocus(): void {
   focused.value = true
@@ -376,12 +388,7 @@ watch([dragPreviewRef, dragX, dragY], ([el, x, y]) => {
 
 onBeforeUpdate(() => {
   const prev = nodeSlots.value
-  const next = {
-    switcher: slots['node-switcher'],
-    icon: slots['node-icon'],
-    content: slots['node-content'],
-    suffix: slots['node-suffix'],
-  }
+  const next = readNodeSlots()
   if (
     prev.switcher !== next.switcher ||
     prev.icon !== next.icon ||
@@ -428,7 +435,7 @@ defineExpose({
       role="tree"
       tabindex="0"
       class="pxd-tree m-0 relative w-full max-w-full rounded-inherit outline-none"
-      :class="{ 'min-h-22': loading && !rows.length }"
+      :class="{ 'min-h-22': loading && !rows.length, 'overflow-y-auto': selfScroll }"
       :style="containerStyle"
       :aria-busy="loading"
       :aria-multiselectable="multiple || undefined"
@@ -452,7 +459,10 @@ defineExpose({
           :data-checked="checked.has(row.key)"
           class="pxd-tree--row grid w-full grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)]"
           :class="{ 'left-0 top-0 absolute': virtual }"
-          :style="virtual ? { transform: `translateY(${start}px)` } : undefined"
+          :data-virtual="virtual || undefined"
+          :style="
+            virtual ? { transform: `translateY(${start}px)`, height: `${itemSize}px` } : undefined
+          "
         >
           <PTreeNode
             :id="id"
@@ -467,7 +477,7 @@ defineExpose({
             :checked="checked.has(row.key)"
             :indeterminate="indeterminate.has(row.key)"
             :active="focused && activeIndex === row.index"
-            :focus-visible="focusVisible"
+            :focus-visible="focused && activeIndex === row.index && focusVisible"
             :selectable="isSelectable(row.key)"
             :dragging="row.key === dragValue"
             :drop-position="dropTarget?.targetValue === row.key ? dropTarget.position : undefined"
@@ -506,6 +516,12 @@ defineExpose({
 </template>
 
 <style lang="postcss">
+.pxd-tree--row[data-virtual] > .pxd-tree--node {
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .pxd-tree--row[data-checked='true'] {
   & + & > .pxd-tree--node {
     border-top-left-radius: 0;

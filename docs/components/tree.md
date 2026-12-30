@@ -265,7 +265,9 @@ function keepMatched(nodes, query) {
 
 ## Virtual
 
-The container needs a `height`.
+The container needs a `height`, unless `scroll-target` names the element that scrolls the rows,
+such as a `PScrollArea` content element. Rows take a fixed height of `item-size`, so nothing inside
+one stretches it.
 
 ```vue demo
 <script setup>
@@ -278,6 +280,53 @@ const data = Array.from({ length: 2000 }, (_, index) => ({
 
 <template>
   <PTree class="w-72" virtual :data="data" :height="240" :item-size="32" />
+</template>
+```
+
+```vue demo
+<script setup>
+import { shallowRef } from 'vue'
+
+const area = shallowRef()
+
+const data = Array.from({ length: 2000 }, (_, index) => ({
+  label: 'Folder ' + index,
+  value: 'folder-' + index,
+}))
+</script>
+
+<template>
+  <PScrollArea ref="area" class="w-72 h-60">
+    <PTree virtual :data="data" :scroll-target="area?.contentEl" :item-size="32" />
+  </PScrollArea>
+</template>
+```
+
+With `scroll-target`, the built-in `filterable` field sits inside the scrolled content: it scrolls
+away with the rows, and the virtual offset still starts at the top of the scroll element, not below
+the field. To pin the field above the rows, drop `filterable`, drive the query through
+`search-value`, and render the field outside the scroll element:
+
+```vue demo
+<script setup>
+import { shallowRef } from 'vue'
+
+const area = shallowRef()
+const query = shallowRef('')
+
+const data = Array.from({ length: 2000 }, (_, index) => ({
+  label: 'Folder ' + index,
+  value: 'folder-' + index,
+}))
+</script>
+
+<template>
+  <div class="w-72 h-60 flex flex-col gap-1">
+    <PInputSearch v-model="query" clearable placeholder="Search..." />
+    <PScrollArea ref="area" class="flex-1 min-h-0">
+      <PTree virtual :data="data" :scroll-target="area?.contentEl" :search-value="query" :item-size="32" />
+    </PScrollArea>
+  </div>
 </template>
 ```
 
@@ -630,9 +679,10 @@ function load({ node }, resolve) {
 | drop-inside-leaf | `boolean` | `false` | Let a childless row take the dragged node as its first child |
 | search-matches-only | `boolean` | `false` | While searching, render the hits alone instead of the hits plus their ancestors |
 | virtual | `boolean` | `false` | Enable virtualized rendering for large trees |
-| item-size | `number` | `32` | Row height in px when `virtual` is enabled |
+| item-size | `number` | `32` | Fixed row height in px when `virtual` is enabled |
 | over-scan | `number` | `4` | Extra rows rendered outside the viewport when `virtual` is enabled |
-| height | `number \| string` | - | Height of the tree, required by `virtual` |
+| height | `number \| string` | - | Height of the tree, required by `virtual` when it scrolls on its own; ignored with `scroll-target` |
+| scroll-target | `HTMLElement \| null` | - | Element that scrolls the virtual rows instead of the tree, such as a `PScrollArea` content element |
 | indent | `number` | `16` | Indentation added per depth level in px |
 | expanded-keys | `ComponentValue[]` | - | Controlled expanded nodes |
 | default-expanded-keys | `ComponentValue[]` | `[]` | Expanded nodes before the user changes them |

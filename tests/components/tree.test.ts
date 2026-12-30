@@ -952,6 +952,40 @@ describe('tree', () => {
     wrapper.unmount()
   })
 
+  it('should repaint only the active row when the focus ring changes', async () => {
+    const wrapper = mount(Tree, { attachTo: document.body, props: { data } })
+
+    const tree = () => wrapper.find('.pxd-tree')
+
+    await tree().trigger('focus')
+    await tree().trigger('keydown', { key: 'ArrowDown' })
+
+    expect(wrapper.find('[data-key=src]').classes()).toEqual(
+      expect.arrayContaining(['ring-1', 'ring-primary']),
+    )
+
+    const readmeNode = wrapper
+      .findAllComponents({ name: 'PTreeNode' })
+      .find((item) => item.props('value') === 'readme')!
+    const updated = vi.fn()
+    const internal = (readmeNode.vm as { $: { u: (() => void)[] | null } }).$
+    internal.u = [...(internal.u ?? []), updated]
+
+    await tree().trigger('blur')
+
+    expect(wrapper.find('[data-key=src]').attributes('data-active')).toBe('false')
+    expect(wrapper.find('[data-key=src]').classes()).not.toContain('ring-1')
+    expect(updated).not.toHaveBeenCalled()
+
+    await tree().trigger('focus')
+
+    expect(wrapper.find('[data-key=src]').attributes('data-active')).toBe('true')
+    expect(wrapper.find('[data-key=src]').classes()).not.toContain('ring-1')
+    expect(updated).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
   it('should size the content for the virtual layout', async () => {
     const many = Array.from({ length: 1000 }, (_, index) => ({
       value: 'node-' + index,
@@ -964,10 +998,123 @@ describe('tree', () => {
 
     await wrapper.vm.$nextTick()
 
+    expect(wrapper.find('.pxd-tree').classes()).toContain('overflow-y-auto')
     expect(wrapper.find('.pxd-tree--content').attributes('style')).toContain('height: 32000px')
     expect(wrapper.findAll('[data-tree-item]').length).toBeLessThan(50)
 
     wrapper.unmount()
+  })
+
+  function makeScroller(height = 200) {
+    const el = document.createElement('div')
+    let scrollTop = 0
+
+    Object.defineProperties(el, {
+      clientWidth: { configurable: true, value: 200 },
+      clientHeight: { configurable: true, value: height },
+      scrollTop: {
+        configurable: true,
+        get: () => scrollTop,
+        set: (value: number) => {
+          scrollTop = value
+        },
+      },
+    })
+
+    return {
+      el,
+      scroll: (top: number) => {
+        scrollTop = top
+        el.dispatchEvent(new Event('scroll'))
+      },
+    }
+  }
+
+  it('should render fixed-height virtual rows that follow the scroll target', async () => {
+    const many = Array.from({ length: 100 }, (_, index) => ({
+      value: 'node-' + index,
+      label: 'Node ' + index,
+    }))
+    const scroller = makeScroller()
+    const wrapper = mount(Tree, {
+      props: { data: many, virtual: true, itemSize: 32, height: 300, scrollTarget: scroller.el },
+    })
+
+    await wrapper.vm.$nextTick()
+    await wrapper.vm.$nextTick()
+
+    // The external element owns scrolling: the tree takes no height of its own.
+    expect(wrapper.find('.pxd-tree').attributes('style') ?? '').not.toContain('height')
+    expect(wrapper.find('.pxd-tree').classes()).not.toContain('overflow-y-auto')
+    expect(wrapper.find('.pxd-tree--content').attributes('style')).toContain('height: 3200px')
+
+    const rows = wrapper.findAll('.pxd-tree--row')
+
+    expect(rows.length).toBeGreaterThan(1)
+    expect(rows[0].attributes('style')).toContain('height: 32px')
+    expect(rows[0].attributes('style')).toContain('translateY(0px)')
+    expect(rows[1].attributes('style')).toContain('translateY(32px)')
+
+    scroller.scroll(1600)
+    await wrapper.vm.$nextTick()
+
+    const row = wrapper.findAll('.pxd-tree--row').find((item) => item.text().includes('Node 50'))
+
+    expect(row?.attributes('style')).toContain('translateY(1600px)')
+
+    wrapper.unmount()
+  })
+
+  it('should pick up a scroll target that arrives after mount', async () => {
+    const many = Array.from({ length: 100 }, (_, index) => ({
+      value: 'node-' + index,
+      label: 'Node ' + index,
+    }))
+    const wrapper = mount(Tree, { props: { data: many, virtual: true, itemSize: 32 } })
+
+    await wrapper.vm.$nextTick()
+    expect(wrapper.findAll('[data-tree-item]').length).toBe(0)
+
+    const scroller = makeScroller()
+
+    await wrapper.setProps({ scrollTarget: scroller.el })
+    await wrapper.vm.$nextTick()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.findAll('[data-tree-item]').length).toBeGreaterThan(0)
+    expect(wrapper.find('.pxd-tree--content').attributes('style')).toContain('height: 3200px')
+
+    wrapper.unmount()
+  })
+
+  it('should skip painting offscreen nodes through content-visibility until virtual', async () => {
+    const plain = mount(Tree, { props: { data } })
+    const node = plain.find('[data-key="readme"]')
+
+    expect(node.classes()).toContain('content-visibility-auto')
+    expect(node.attributes('style')).toContain('contain-intrinsic-size: auto 2rem')
+
+    plain.unmount()
+
+    const many = Array.from({ length: 100 }, (_, index) => ({
+      value: 'node-' + index,
+      label: 'Node ' + index,
+    }))
+    const scroller = makeScroller()
+    const virtual = mount(Tree, {
+      props: { data: many, virtual: true, itemSize: 32, scrollTarget: scroller.el },
+    })
+
+    await virtual.vm.$nextTick()
+    await virtual.vm.$nextTick()
+
+    const virtualNode = virtual.find('[data-tree-item]')
+
+    expect(virtualNode.exists()).toBe(true)
+    expect(virtualNode.classes()).not.toContain('content-visibility-auto')
+    expect(virtualNode.attributes('style') ?? '').not.toContain('contain-intrinsic-size')
+
+    virtual.unmount()
   })
 
   it('should render custom node slots', () => {
@@ -2280,6 +2427,31 @@ describe('tree', () => {
       'tree',
     ])
     expect(vm.getVisibleKeys()).toEqual(['src', 'components', 'tree'])
+
+    wrapper.unmount()
+  })
+
+  it('should load only the newly expanded key when another key opens', async () => {
+    const load = vi.fn<TreeLoadFn>((detail, _resolve, reject) => {
+      if (detail.node.value === 'a') {
+        reject()
+      }
+    })
+    const wrapper = mount(Tree, {
+      props: {
+        data: [
+          { value: 'a', label: 'a' },
+          { value: 'b', label: 'b' },
+        ],
+        lazy: true,
+        load,
+      },
+    })
+
+    await wrapper.find('[data-key="a"] [data-tree-switcher]').trigger('click')
+    await wrapper.find('[data-key="b"] [data-tree-switcher]').trigger('click')
+
+    expect(load.mock.calls.map((call) => (call[0].node as TreeNode).value)).toEqual(['a', 'b'])
 
     wrapper.unmount()
   })

@@ -51,9 +51,15 @@ const checkboxClass = computed(() => {
     : 'border-gray-alpha-400 bg-background-100'
 })
 
+// Content-visibility lives on the node, not the row wrapper: paint containment there would clip
+// the node's focus ring.
 const nodeStyle = computed(() => {
   const indent = `${Math.max(props.depth * ctx.props.indent, 8)}px`
-  return { paddingInlineStart: indent, '--node-indent': indent }
+  return {
+    paddingInlineStart: indent,
+    '--node-indent': indent,
+    ...(ctx.props.virtual ? {} : { containIntrinsicSize: 'auto 2rem' }),
+  }
 })
 
 const parts = computed<TreeHighlightPart[] | undefined>(() => {
@@ -121,6 +127,7 @@ function onSwitcherClick(event: MouseEvent): void {
     :class="[
       ctx.props.itemClass,
       {
+        'content-visibility-auto': !ctx.props.virtual,
         'bg-gray-alpha-200!': checked,
         'z-1 ring-1 ring-primary': active && focusVisible,
         'data-[disabled=true]:cursor-not-allowed data-[disabled=true]:text-gray-500': disabled,
