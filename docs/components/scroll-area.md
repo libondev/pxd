@@ -129,3 +129,4 @@ Hide scroll edges and scroll bars, leaving only the scrolling function.
 | --- | --- | --- |
 | scrollTo | `(top: number, left: number) => void` | Scroll the content to the given offsets. |
 | forceUpdate | `() => void` | Recalculate the scrollbar metrics immediately. |
+| contentEl | `HTMLElement \| undefined` | Get the element that scrolls the content, for passing to a component as its scroll target. |

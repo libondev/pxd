@@ -263,6 +263,7 @@ onBeforeUnmount(() => {
 defineExpose({
   scrollTo,
   forceUpdate,
+  contentEl: contentRef,
 })
 </script>
 

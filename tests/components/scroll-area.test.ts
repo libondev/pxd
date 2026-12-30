@@ -56,6 +56,14 @@ describe('scroll-area', () => {
     expect(wrapper.find('.pxd-fader--item.vertical').exists()).toBe(true)
   })
 
+  it('exposes the scrolling content element', () => {
+    wrapper = mount(PScrollArea, { slots: { default: '<div>Content</div>' } })
+
+    const content = wrapper.find('.pxd-scroll-area--content').element
+
+    expect((wrapper.vm as unknown as { contentEl: HTMLElement }).contentEl).toBe(content)
+  })
+
   it('emits scroll event when content is scrolled', async () => {
     wrapper = mount(PScrollArea, {
       slots: {
