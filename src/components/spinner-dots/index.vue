@@ -142,7 +142,7 @@ const spinnerStyle = computed(() => {
     aria-hidden="true"
     v-bind="$attrs"
   >
-    <span class="pxd-spinner-dots--track block backface-hidden motion-reduce:animate-none!">
+    <span class="pxd-spinner-dots--track block backface-hidden motion-reduced:animate-none!">
       <span
         v-for="(char, index) in spinners"
         :key="index"

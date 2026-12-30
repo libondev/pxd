@@ -85,7 +85,7 @@ function onGenerate() {
       :src="src ?? undefined"
       :alt="alt"
       draggable="false"
-      class="pxd-image-generate--image inset-0 absolute size-full rounded-inherit object-cover select-none motion-reduce:transition-none"
+      class="pxd-image-generate--image inset-0 absolute size-full rounded-inherit object-cover select-none motion-reduced:transition-none"
       :style="imageStyle"
     />
 
@@ -95,7 +95,7 @@ function onGenerate() {
     >
       <slot name="generating">
         <span
-          class="pxd-image-generate--haze inset-0 absolute rounded-inherit motion-reduce:animate-none"
+          class="pxd-image-generate--haze inset-0 absolute rounded-inherit motion-reduced:animate-none"
         />
       </slot>
     </div>

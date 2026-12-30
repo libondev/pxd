@@ -60,7 +60,7 @@ function getTimeUnitValue(value: number | string) {
   <div
     data-reveal
     ref="containerRef"
-    class="pxd-reveal motion-reduce:animate-none!"
+    class="pxd-reveal motion-reduced:animate-none!"
     :data-direction="from"
     :data-play-state="gated && !revealed ? 'paused' : 'running'"
     :style="computedStyle"

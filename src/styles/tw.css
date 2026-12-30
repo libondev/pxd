@@ -1,6 +1,15 @@
 @custom-variant dark (&:is(.dark *));
 @custom-variant sibling (& + &);
 @custom-variant within-group (&:is([data-group] *));
+@custom-variant motion-reduced {
+  &:is(html[data-motion-reduced] *) {
+    @slot;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    @slot;
+  }
+}
 
 @source '../constants';
 @source '../components';

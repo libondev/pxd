@@ -5,7 +5,7 @@ defineOptions({
 })
 
 const DOT_CLASS =
-  'pxd-loading--dot mx-px size-[calc(1em/4)] rounded-full bg-current default-animation-timing-function! motion-reduce:animate-none!'
+  'pxd-loading--dot mx-px size-[calc(1em/4)] rounded-full bg-current default-animation-timing-function! motion-reduced:animate-none!'
 </script>
 
 <template>

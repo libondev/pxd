@@ -61,7 +61,7 @@ defineExpose({
       aria-hidden="true"
       class="pxd-avatar--placeholder inset-0 pointer-events-none absolute overflow-hidden rounded-inherit"
     >
-      <span class="pxd-avatar--placeholder-fill absolute motion-reduce:animate-none!" />
+      <span class="pxd-avatar--placeholder-fill absolute motion-reduced:animate-none!" />
     </span>
 
     <slot>

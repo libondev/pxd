@@ -285,7 +285,7 @@ defineExpose({
           :class="wrapperClass"
           :style="popover.wrapperStyle.value"
           :aria-labelledby="ariaLabelledby"
-          class="pxd-popover--wrapper sm:max-w-(--popover-max-width) fixed isolate z-(--popover-index) flex max-w-full will-change-transform outline-none data-[interactive=false]:pointer-events-none data-[visible=false]:pointer-events-none data-[visible=false]:transition-none! motion-reduce:data-[visible=false]:invisible"
+          class="pxd-popover--wrapper sm:max-w-(--popover-max-width) fixed isolate z-(--popover-index) flex max-w-full will-change-transform outline-none data-[interactive=false]:pointer-events-none data-[visible=false]:pointer-events-none data-[visible=false]:transition-none! motion-reduced:data-[visible=false]:invisible"
           @keydown="popover.onWrapperKeydown"
           @pointerenter="popover.onWrapperPointerEnter"
           @pointerleave="popover.onWrapperPointerLeave"

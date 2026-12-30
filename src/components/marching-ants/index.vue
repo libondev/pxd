@@ -589,14 +589,14 @@ defineExpose({
     >
       <circle
         v-if="circleOutline"
-        class="pxd-marching-ants--shape motion-reduce:animate-none!"
+        class="pxd-marching-ants--shape motion-reduced:animate-none!"
         :cx="circleOutline.cx"
         :cy="circleOutline.cy"
         :r="circleOutline.rx"
       />
       <ellipse
         v-else-if="ellipseOutline"
-        class="pxd-marching-ants--shape motion-reduce:animate-none!"
+        class="pxd-marching-ants--shape motion-reduced:animate-none!"
         :cx="ellipseOutline.cx"
         :cy="ellipseOutline.cy"
         :rx="ellipseOutline.rx"
@@ -604,7 +604,7 @@ defineExpose({
       />
       <path
         v-else-if="pathOutline"
-        class="pxd-marching-ants--shape motion-reduce:animate-none!"
+        class="pxd-marching-ants--shape motion-reduced:animate-none!"
         :d="pathOutline.d"
       />
     </svg>

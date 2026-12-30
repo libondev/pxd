@@ -101,7 +101,7 @@ function buildBandGradient(stops: ShimmerGradientStop[]) {
 <template>
   <span
     data-shimmer-text
-    class="pxd-shimmer-text inline-flex max-w-full bg-transparent bg-no-repeat motion-reduce:animate-none!"
+    class="pxd-shimmer-text inline-flex max-w-full bg-transparent bg-no-repeat motion-reduced:animate-none!"
     :data-animated="animated"
     :data-variant="variant"
     :style="shimmerStyle"
