@@ -237,7 +237,7 @@
   },
   "/components/link-button": {
     "title": "Link Button",
-    "description": "Inherit button style links."
+    "description": "Links built on the Button styles."
   },
   "/components/list": {
     "title": "List",
