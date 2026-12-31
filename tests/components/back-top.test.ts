@@ -151,4 +151,113 @@ describe('back-top', () => {
     wrapper.unmount()
     host.remove()
   })
+
+  it('hides when the scroll range shrinks before any resize callback fires', async () => {
+    installResizeObserverMock()
+    const host = document.createElement('div')
+
+    host.style.overflowY = 'auto'
+    document.body.appendChild(host)
+
+    const metrics = { scrollHeight: 600, clientHeight: 100, scrollTop: 500 }
+
+    Object.defineProperties(host, {
+      scrollHeight: { configurable: true, get: () => metrics.scrollHeight },
+      clientHeight: { configurable: true, get: () => metrics.clientHeight },
+      scrollTop: {
+        configurable: true,
+        get: () => metrics.scrollTop,
+        set: (value: number) => {
+          metrics.scrollTop = value
+        },
+      },
+    })
+
+    const wrapper = mount(BackTop, {
+      props: {
+        appendToBody: false,
+        scrollContainer: host,
+        scrollTarget: 'bottom',
+        visibleThreshold: 30,
+      },
+      attachTo: document.body,
+    })
+    await flushFrames()
+
+    const backTop = wrapper.find('[data-back-top]').element as HTMLElement
+
+    expect(backTop.style.display).toBe('none')
+
+    // Content padding shrinks: the browser clamps scrollTop to the new bottom and fires scroll
+    metrics.scrollHeight = 500
+    metrics.scrollTop = 400
+    host.dispatchEvent(new Event('scroll'))
+    await flushFrames()
+
+    expect(backTop.style.display).toBe('none')
+
+    wrapper.unmount()
+    host.remove()
+    vi.unstubAllGlobals()
+  })
+
+  it('stays hidden across a hide and restore of the session', async () => {
+    const resize = installResizeObserverMock()
+    const host = document.createElement('div')
+
+    host.style.overflowY = 'auto'
+    document.body.appendChild(host)
+
+    const metrics = { scrollHeight: 600, clientHeight: 100, scrollTop: 500 }
+
+    Object.defineProperties(host, {
+      scrollHeight: { configurable: true, get: () => metrics.scrollHeight },
+      clientHeight: { configurable: true, get: () => metrics.clientHeight },
+      scrollTop: {
+        configurable: true,
+        get: () => metrics.scrollTop,
+        set: (value: number) => {
+          metrics.scrollTop = value
+        },
+      },
+    })
+
+    const wrapper = mount(BackTop, {
+      props: {
+        appendToBody: false,
+        scrollContainer: host,
+        scrollTarget: 'bottom',
+        visibleThreshold: 30,
+      },
+      attachTo: document.body,
+    })
+    await flushFrames()
+
+    const backTop = wrapper.find('[data-back-top]').element as HTMLElement
+
+    expect(backTop.style.display).toBe('none')
+
+    // Hidden session: browsers report zero geometry
+    metrics.scrollHeight = 0
+    metrics.clientHeight = 0
+    metrics.scrollTop = 0
+    resize.fireAll()
+    await flushFrames()
+
+    expect(backTop.style.display).toBe('none')
+
+    // Restored session: one row of padding is gone, so scrollTop clamps to the new bottom
+    metrics.scrollHeight = 570
+    metrics.clientHeight = 100
+    metrics.scrollTop = 470
+    host.dispatchEvent(new Event('scroll'))
+    resize.fireAll()
+    await flushFrames()
+
+    expect(backTop.style.display).toBe('none')
+
+    wrapper.unmount()
+    host.remove()
+    vi.unstubAllGlobals()
+  })
 })

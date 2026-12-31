@@ -44,13 +44,14 @@ export type { InstanceType, VM }
 /** happy-dom delivers neither observer callback; the recorded callback is fired by hand. */
 function installObserverMock(name: 'ResizeObserver' | 'MutationObserver') {
   type Callback = (entries: unknown[], observer: unknown) => void
+  type TargetOptions = { box?: ResizeObserverBoxOptions }
 
-  const instances: { callback: Callback; targets: Set<Element> }[] = []
+  const instances: { callback: Callback; targets: Map<Element, TargetOptions | undefined> }[] = []
 
   vi.stubGlobal(
     name,
     class MockObserver {
-      targets = new Set<Element>()
+      targets = new Map<Element, TargetOptions | undefined>()
       callback: Callback
 
       constructor(callback: Callback) {
@@ -58,8 +59,8 @@ function installObserverMock(name: 'ResizeObserver' | 'MutationObserver') {
         instances.push(this)
       }
 
-      observe(el: Element) {
-        this.targets.add(el)
+      observe(el: Element, options?: TargetOptions) {
+        this.targets.set(el, options)
       }
 
       unobserve(el: Element) {
@@ -72,24 +73,33 @@ function installObserverMock(name: 'ResizeObserver' | 'MutationObserver') {
     },
   )
 
+  function fire(matches: (options: TargetOptions | undefined) => boolean) {
+    for (const { callback, targets } of instances) {
+      const entries = Array.from(targets).filter(([, options]) => matches(options))
+
+      if (!entries.length) {
+        continue
+      }
+
+      callback(
+        entries.map(([target]) => ({ target })),
+        {},
+      )
+    }
+  }
+
   return {
     get count() {
       return instances.length
     },
     observed() {
-      return Array.from(instances).flatMap(({ targets }) => Array.from(targets))
+      return Array.from(instances).flatMap(({ targets }) => Array.from(targets.keys()))
     },
     fireAll() {
-      for (const { callback, targets } of instances) {
-        if (!targets.size) {
-          continue
-        }
-
-        callback(
-          Array.from(targets).map((target) => ({ target })),
-          {},
-        )
-      }
+      fire(() => true)
+    },
+    fireBox(box: ResizeObserverBoxOptions) {
+      fire((options) => options?.box === box)
     },
   }
 }

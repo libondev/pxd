@@ -32,10 +32,6 @@ const emits = defineEmits<BackTopEmits>()
 
 let scrollHost: ReturnType<typeof getScrollTarget> | null
 
-let maxScrollTop = 0
-// Starts stale, so the first evaluation reads the range off the element
-let rangeDirty = true
-
 const scrollContainerEl = shallowRef<HTMLElement | null>(null)
 const contentVersion = shallowRef(0)
 const wrapperRef = shallowRef<HTMLElement>()
@@ -62,7 +58,7 @@ const { attrs, classes } = useTailwindVariant(
 const motionReduce = useMotionReduced()
 // An expanding panel moves a content root's box, while the container box and the node tree stay
 // as they were
-useResizeObserver(getContentTargets, invalidateRange)
+useResizeObserver(getContentTargets, update, { box: 'border-box' })
 
 useMutationObserver(
   () => {
@@ -72,7 +68,7 @@ useMutationObserver(
   },
   () => {
     contentVersion.value++
-    invalidateRange()
+    update()
   },
   {
     childList: true,
@@ -87,18 +83,10 @@ function update() {
     return
   }
 
-  if (rangeDirty) {
-    rangeDirty = false
-    maxScrollTop = Math.max(0, el.scrollHeight - el.clientHeight)
-  }
-
+  const maxScrollTop = Math.max(0, el.scrollHeight - el.clientHeight)
   const distance = props.scrollTarget === 'top' ? el.scrollTop : maxScrollTop - el.scrollTop
 
   isVisible.value = distance >= props.visibleThreshold
-}
-function invalidateRange() {
-  rangeDirty = true
-  update()
 }
 
 function resolveScrollHost(): ReturnType<typeof getScrollTarget> | null {
@@ -132,7 +120,7 @@ function bindScrollHost() {
     isVisible.value = false
   }
 
-  invalidateRange()
+  update()
 }
 
 function getContentTargets(): HTMLElement[] {

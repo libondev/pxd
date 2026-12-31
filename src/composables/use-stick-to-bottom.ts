@@ -669,7 +669,9 @@ export function useStickToBottom(
   }
 
   if (!isServer()) {
-    useResizeObserver(() => [getContentEl(), getContainerEl()], stickIfNeeded)
+    useResizeObserver(() => [getContentEl(), getContainerEl()], stickIfNeeded, {
+      box: 'border-box',
+    })
 
     useMutationObserver(
       () => (isFollowing.value && toValue(enabled) ? getContentEl() : null),

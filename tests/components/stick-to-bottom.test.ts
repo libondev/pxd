@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { nextTick } from 'vue'
 import StickToBottom from '../../src/components/stick-to-bottom/index.vue'
 import { lastChangePayload } from '../helpers/changes'
+import { installResizeObserverMock } from '../helpers/setup'
 
 function patchScrollMetrics(
   el: HTMLElement,
@@ -1035,6 +1036,57 @@ describe('PStickToBottom', () => {
     expect(container.scrollTop).toBe(3800)
 
     wrapper.unmount()
+  })
+
+  it('sticks when content padding grows the border box without firing a scroll', async () => {
+    const resize = installResizeObserverMock()
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(container, {
+      scrollHeight: 200,
+      clientHeight: 100,
+      scrollTop: 100,
+    })
+    await flushRaf()
+
+    // Padding-block-end grows: the border box and scrollHeight grow while the content box stays
+    metrics.scrollHeight = 300
+    resize.fireBox('border-box')
+
+    expect(container.scrollTop).toBe(200)
+
+    wrapper.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('keeps following and sticks after geometry returns from zero', async () => {
+    const resize = installResizeObserverMock()
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(container, {
+      scrollHeight: 0,
+      clientHeight: 0,
+      scrollTop: 0,
+    })
+    await flushRaf()
+
+    resize.fireAll()
+
+    metrics.scrollHeight = 600
+    metrics.clientHeight = 100
+    resize.fireBox('border-box')
+
+    expect(container.scrollTop).toBe(500)
+    expect((wrapper.vm as unknown as { isAtBottom: boolean }).isAtBottom).toBe(true)
+
+    wrapper.unmount()
+    vi.unstubAllGlobals()
   })
 
   it('does not trap multi-frame smooth upward scrolling at the bottom', async () => {
