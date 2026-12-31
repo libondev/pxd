@@ -76,7 +76,7 @@ const props = withDefaults(defineProps<SubagentsProps>(), {
   mode: 'scroll',
   maxTicks: 5,
   timeFormat: undefined,
-  laneHeight: 56,
+  laneHeight: 44,
   animated: true,
   emptyText: '',
 })
@@ -98,7 +98,6 @@ const scrollerRef = shallowRef<HTMLElement>()
 const viewportWidth = shallowRef(0)
 const internalCurrentTime = shallowRef<number | null>(props.defaultCurrentTime ?? null)
 const scrubbing = shallowRef(false)
-const hoveredKey = shallowRef<ComponentValue | null>(null)
 const rawRange = computed<readonly [number, number]>(
   () => props.range ?? subagentsRange(props.data),
 )
@@ -214,9 +213,7 @@ const axisScope = computed<SubagentsAxisScope>(() => ({
   currentTime: currentTime.value,
 }))
 
-const emphasisKey = computed(() => hoveredKey.value ?? value.value)
-
-const chain = computed(() => subagentsChain(layout.value.handoffs, emphasisKey.value))
+const chain = computed(() => subagentsChain(layout.value.handoffs, value.value))
 
 const chainActive = computed(() => chain.value.handoffs.size > 0)
 
@@ -726,20 +723,6 @@ function onTaskKeydown(item: SubagentsTaskLayout, event: KeyboardEvent) {
   }
 }
 
-function onTaskEnter(key: ComponentValue) {
-  if (scrubbing.value) {
-    return
-  }
-
-  hoveredKey.value = key
-}
-
-function onTaskLeave(key: ComponentValue) {
-  if (hoveredKey.value === key) {
-    hoveredKey.value = null
-  }
-}
-
 function onHandoffClick(edge: SubagentsHandoffLayout, event: MouseEvent) {
   emits('handoff-click', edge.handoff, event)
 }
@@ -999,10 +982,6 @@ defineExpose({
                     :style="item.style"
                     @click="onTaskClick(item.layout, $event)"
                     @keydown="onTaskKeydown(item.layout, $event)"
-                    @pointerenter="onTaskEnter(item.layout.task.id)"
-                    @pointerleave="onTaskLeave(item.layout.task.id)"
-                    @focus="onTaskEnter(item.layout.task.id)"
-                    @blur="onTaskLeave(item.layout.task.id)"
                   >
                     <span
                       class="pxd-subagents--task-face gap-1.5 px-2.5 relative flex h-full w-full items-center"
@@ -1258,16 +1237,23 @@ defineExpose({
     background-color var(--duration) var(--timing-function),
     border-color var(--duration) var(--timing-function),
     box-shadow var(--duration) var(--timing-function),
+    color var(--duration) var(--timing-function),
     opacity var(--duration) var(--timing-function);
 }
 
 .pxd-subagents--task:hover {
-  border-color: hsl(var(--subagents-border));
+  z-index: 1;
+  border-color: hsl(var(--subagents-accent));
+  box-shadow: 0 0 0 2px color-mix(in srgb, hsl(var(--subagents-accent)) 20%, transparent);
 }
 
 .pxd-subagents--task[data-status='running'],
 .pxd-subagents--task[data-status='running']:hover {
   border-color: transparent;
+}
+
+.pxd-subagents--task[data-status='running']:hover {
+  box-shadow: 0 0 0 1.5px color-mix(in srgb, hsl(var(--subagents-accent)) 65%, transparent);
 }
 
 .pxd-subagents--task[data-status='completed'] {
@@ -1277,8 +1263,10 @@ defineExpose({
 }
 
 .pxd-subagents--task[data-status='completed']:hover {
-  border-color: var(--color-gray-200);
-  background: var(--color-gray-200);
+  color: var(--color-foreground);
+  border-color: var(--color-gray-alpha-500);
+  background: var(--color-gray-500);
+  box-shadow: none;
 }
 
 .pxd-subagents--task[data-status='pending'] {
@@ -1286,6 +1274,10 @@ defineExpose({
   border-style: dashed;
   border-color: color-mix(in srgb, hsl(var(--subagents-border)) 60%, transparent);
   background: color-mix(in srgb, hsl(var(--subagents-surface)) 55%, var(--color-background-100));
+}
+
+.pxd-subagents--task[data-status='pending']:hover {
+  border-color: hsl(var(--subagents-accent));
 }
 
 .pxd-subagents--task[data-status='error'] {
@@ -1300,19 +1292,29 @@ defineExpose({
   opacity: 0.42;
 }
 
-.pxd-subagents--task[data-selected='true'] {
+.pxd-subagents--task[data-muted='true']:hover {
+  opacity: 0.85;
+}
+
+.pxd-subagents--task[data-selected='true'],
+.pxd-subagents--plot[data-chained='true'] .pxd-subagents--task[data-highlighted='true'] {
   box-shadow: 0 0 0 1.5px hsl(var(--subagents-accent));
+}
+
+.pxd-subagents--plot[data-chained='true']
+  .pxd-subagents--task[data-status='completed'][data-highlighted='true'] {
+  border-color: transparent;
 }
 
 .pxd-subagents--task[data-status='completed'][data-selected='true'] {
   color: var(--color-foreground);
   border-color: transparent;
-  background: color-mix(in srgb, hsl(var(--subagents-surface)) 45%, var(--color-gray-100));
+  background: color-mix(in srgb, hsl(var(--subagents-accent)) 50%, var(--color-gray-100));
 }
 
 .pxd-subagents--task[data-status='completed'][data-selected='true']:hover {
   border-color: transparent;
-  background: color-mix(in srgb, hsl(var(--subagents-surface)) 55%, var(--color-gray-200));
+  background: color-mix(in srgb, hsl(var(--subagents-accent)) 64%, var(--color-gray-200));
 }
 
 .pxd-subagents--task-scrim {
@@ -1331,7 +1333,7 @@ defineExpose({
 
 .pxd-subagents--handoff[data-progress='true'] .pxd-subagents--edge {
   stroke: color-mix(in srgb, hsl(var(--subagents-accent)) 65%, transparent);
-  stroke-dasharray: 4 7;
+  stroke-dasharray: 4 5;
 }
 
 .pxd-subagents--handoff[data-highlighted='true'] .pxd-subagents--edge {

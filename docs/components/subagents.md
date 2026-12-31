@@ -4,7 +4,7 @@ Swimlane timeline of agent tasks and their handoff lines.
 
 ## Default
 
-`data` tasks sit on `agents` lanes with automatic time scaling; `from` draws curved handoffs between them. Tasks without `status` tint by lane colour; `running`, `completed`, `pending` and `error` apply status styling. Handoff curves are dashed while the target task is pending or running and solid otherwise, and selection or hover highlights the chain with lane-coloured strokes. Idle gaps longer than 10% of the range fold into a fixed-width break showing the gap's duration; `fold-gaps` tunes or turns that off. `current-time` shows a center-fixed cursor with a time pill; drag the cursor, click the axis, scroll horizontally or use the arrow keys to move through time. Click empty plot space or press `Escape` to clear selection. `#footer` receives `stats`.
+`data` tasks sit on `agents` lanes with automatic time scaling; `from` draws curved handoffs between them. Tasks without `status` tint by lane colour; `running`, `completed`, `pending` and `error` apply status styling. Handoff curves are dashed while the target task is pending or running and solid otherwise, and selection highlights the chain with lane-coloured strokes. Idle gaps longer than 10% of the range fold into a fixed-width break showing the gap's duration; `fold-gaps` tunes or turns that off. `current-time` shows a center-fixed cursor with a time pill; drag the cursor, click the axis, scroll horizontally or use the arrow keys to move through time. Click empty plot space or press `Escape` to clear selection. `#footer` receives `stats`.
 
 ```vue demo
 <script setup>
@@ -263,7 +263,7 @@ const tasks = [
 
 ## Long Range
 
-Long ranges auto-scale to scroll horizontally, idle gaps fold into fixed-width breaks (showing their duration), and bars keep at least 8px width.
+Long ranges auto-scale to scroll horizontally, idle gaps fold into fixed-width breaks (showing their duration), and bars keep at least 10px width.
 
 ```vue demo
 <script setup>
@@ -373,7 +373,7 @@ const tasks = [
 | mode | `SubagentsMode` | `'scroll'` | `scroll` auto-scales active segments for horizontal scrolling with a center-fixed cursor; `overview` fits the range to the viewport with a time-positioned cursor. |
 | max-ticks | `number` | `5` | The most ticks the axis shows. Ticks fall on round times, so it may show fewer. |
 | time-format | `(time: number) => string` | - | How times read, when they need a format of their own. |
-| lane-height | `number` | `56` | The height of one lane, in pixels. |
+| lane-height | `number` | `44` | The height of one lane, in pixels. |
 | animated | `boolean` | `true` | Whether the cursor and bars ease as their values change. |
 | empty-text | `ComponentText` | `''` | Shown when `data` holds no task. |
 

@@ -117,7 +117,7 @@ export interface SubagentsTaskScope {
   task: SubagentsTask
   agent: SubagentsAgent
   selected: boolean
-  /** On the chain of the selected or hovered task. */
+  /** On the chain of the selected task. */
   highlighted: boolean
   /** Share of the task bar's rendered width the cursor has passed, 0 to 1. */
   progress: number

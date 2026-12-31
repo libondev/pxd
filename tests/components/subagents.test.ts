@@ -387,7 +387,7 @@ describe('subagents', () => {
       range: [0, 600],
       width: 584,
       foldGaps: true,
-      laneHeight: 56,
+      laneHeight: 44,
       maxTicks: 5,
     })
     const firstBox = expectedLayout.tasks.find((item) => item.task.id === 'first')!
@@ -523,7 +523,7 @@ describe('subagents', () => {
       const task = wrapper.find('.pxd-subagents--task').element as HTMLElement
 
       expect(timeline.style.width).toBe('584px')
-      expect(task.style.width).toBe('8px')
+      expect(task.style.width).toBe('10px')
 
       wrapper.unmount()
     }
@@ -767,7 +767,7 @@ describe('subagents', () => {
     wrapper.unmount()
   })
 
-  it('highlights the chain of the selected task, and of the hovered one while hovering', async () => {
+  it('highlights the chain of the selected task without shifting on hover', async () => {
     const chainTasks: SubagentsTask[] = [
       { id: 'root', agent: 'control', label: 'Root', start: 0, duration: 1000 },
       { id: 'a', agent: 'w1', label: 'A', start: 100, duration: 200, from: 'root' },
@@ -785,9 +785,13 @@ describe('subagents', () => {
 
     expect(wrapper.find('.pxd-subagents--plot').attributes('data-chained')).toBe('true')
     expect(taskButton(wrapper, 'root').attributes('data-highlighted')).toBe('true')
+    expect(taskButton(wrapper, 'root').attributes('data-selected')).toBeUndefined()
     expect(taskButton(wrapper, 'a').attributes('data-highlighted')).toBe('true')
+    expect(taskButton(wrapper, 'a').attributes('data-selected')).toBe('true')
     expect(taskButton(wrapper, 'c').attributes('data-highlighted')).toBe('true')
+    expect(taskButton(wrapper, 'c').attributes('data-selected')).toBeUndefined()
     expect(taskButton(wrapper, 'd').attributes('data-highlighted')).toBe('true')
+    expect(taskButton(wrapper, 'd').attributes('data-selected')).toBeUndefined()
     expect(taskButton(wrapper, 'b').attributes('data-highlighted')).toBeUndefined()
     expect(
       wrapper
@@ -796,20 +800,34 @@ describe('subagents', () => {
     ).toHaveLength(3)
 
     await taskButton(wrapper, 'b').trigger('pointerenter')
+    await taskButton(wrapper, 'b').trigger('focus')
 
-    expect(taskButton(wrapper, 'b').attributes('data-highlighted')).toBe('true')
-    expect(taskButton(wrapper, 'a').attributes('data-highlighted')).toBeUndefined()
-    expect(taskButton(wrapper, 'd').attributes('data-highlighted')).toBeUndefined()
+    expect(taskButton(wrapper, 'a').attributes('data-highlighted')).toBe('true')
+    expect(taskButton(wrapper, 'd').attributes('data-highlighted')).toBe('true')
+    expect(taskButton(wrapper, 'b').attributes('data-highlighted')).toBeUndefined()
     expect(
       wrapper
         .findAll('.pxd-subagents--handoff')
         .filter((edge) => edge.attributes('data-highlighted') === 'true'),
-    ).toHaveLength(2)
+    ).toHaveLength(3)
 
     await taskButton(wrapper, 'b').trigger('pointerleave')
+    await taskButton(wrapper, 'b').trigger('blur')
 
     expect(taskButton(wrapper, 'a').attributes('data-highlighted')).toBe('true')
     expect(taskButton(wrapper, 'b').attributes('data-highlighted')).toBeUndefined()
+
+    wrapper.vm.selectTask(null)
+    await nextTick()
+    await taskButton(wrapper, 'b').trigger('pointerenter')
+
+    expect(wrapper.find('.pxd-subagents--plot').attributes('data-chained')).toBeUndefined()
+    expect(taskButton(wrapper, 'b').attributes('data-highlighted')).toBeUndefined()
+    expect(
+      wrapper
+        .findAll('.pxd-subagents--handoff')
+        .filter((edge) => edge.attributes('data-highlighted') === 'true'),
+    ).toHaveLength(0)
 
     wrapper.unmount()
   })

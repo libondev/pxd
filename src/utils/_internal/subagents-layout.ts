@@ -25,8 +25,9 @@ const SUBAGENTS_LANE_COLORS: readonly SubagentsColor[] = [
   'gray',
 ]
 
-const MIN_BAR_WIDTH = 8
+const MIN_BAR_WIDTH = 10
 const MIN_TASK_GAP = 2
+const CRAMPED_HANDOFF_GAP = 16
 const FOLD_WIDTH = 28
 const FOLD_PAD = 8
 const FOLD_RATE = 0.1
@@ -362,14 +363,17 @@ function handoffCurve(
     }
   }
 
-  if (target.x < source.x + source.width - 12) {
+  const gap = target.x - (source.x + source.width)
+
+  if (gap < CRAMPED_HANDOFF_GAP) {
     const down = target.centerY >= source.centerY
     const fromY = down ? source.y + source.height : source.y
     const toY = down ? target.y : target.y + target.height
-    const anchor = target.x + Math.min(12, target.width / 2)
     const sourceInset = Math.min(8, source.width / 2)
+    const targetInset = Math.min(8, target.width / 2)
+    const anchor = Math.max(source.x + sourceInset, target.x + Math.min(12, target.width / 2))
     const fromX = clampValue(anchor, source.x + sourceInset, source.x + source.width - sourceInset)
-    const toX = clampValue(anchor, target.x, target.x + target.width)
+    const toX = clampValue(anchor, target.x + targetInset, target.x + target.width - targetInset)
     const cy = (fromY + toY) / 2
     const from = { x: fromX, y: fromY }
     const to = { x: toX, y: toY }
@@ -383,7 +387,7 @@ function handoffCurve(
 
   const from = { x: source.x + source.width, y: source.centerY }
   const to = { x: target.x, y: target.centerY }
-  const dx = Math.max(18, Math.abs(to.x - from.x) * 0.5)
+  const dx = gap * 0.5
 
   return {
     from,

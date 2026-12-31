@@ -241,6 +241,76 @@ describe('subagentsLayout', () => {
     expect(layout.handoffs[0].path).toMatch(/^M .+ 36 C .+ 44, .+ 44, .+ 52$/)
   })
 
+  it('routes touching and tight-gap cross-lane deliveries between facing edges', () => {
+    const fast = subagentsLayout({
+      agents: [{ id: 'a' }, { id: 'b' }],
+      data: [
+        { id: 'one', agent: 'a', start: 0, duration: 2 },
+        { id: 'two', agent: 'b', start: 2, duration: 2, from: 'one' },
+      ],
+      range: [0, 200],
+      width: 200,
+      laneHeight: 44,
+      foldGaps: false,
+    })
+
+    expect(fast.tasks[0].width).toBe(10)
+    expect(fast.tasks[1].width).toBe(10)
+    expect(fast.handoffs[0].from.y).toBe(36)
+    expect(fast.handoffs[0].to.y).toBe(52)
+    expect(fast.handoffs[0].path).toMatch(/^M .+ 36 C .+ 44, .+ 44, .+ 52$/)
+
+    const tight = subagentsLayout({
+      agents: [{ id: 'a' }, { id: 'b' }],
+      data: [
+        { id: 'one', agent: 'a', start: 0, duration: 100 },
+        { id: 'two', agent: 'b', start: 112, duration: 100, from: 'one' },
+      ],
+      range: [0, 300],
+      width: 300,
+      laneHeight: 44,
+      foldGaps: false,
+    })
+
+    expect(tight.handoffs[0].from.y).toBe(36)
+    expect(tight.handoffs[0].to.y).toBe(52)
+  })
+
+  it('uses midpoint control points for moderate-gap cross-lane deliveries without overshoot', () => {
+    const layout = subagentsLayout({
+      agents: [{ id: 'a' }, { id: 'b' }],
+      data: [
+        { id: 'one', agent: 'a', start: 0, duration: 100 },
+        { id: 'two', agent: 'b', start: 120, duration: 100, from: 'one' },
+      ],
+      range: [0, 300],
+      width: 300,
+      laneHeight: 44,
+      foldGaps: false,
+    })
+
+    expect(layout.handoffs[0].path).toBe('M 100 22 C 110 22, 110 66, 120 66')
+  })
+
+  it('anchors narrow source deliveries to earlier wide targets without pulling backwards', () => {
+    const layout = subagentsLayout({
+      agents: [{ id: 'a' }, { id: 'b' }],
+      data: [
+        { id: 'one', agent: 'a', start: 100, duration: 2 },
+        { id: 'two', agent: 'b', start: 0, duration: 200, from: 'one' },
+      ],
+      range: [0, 200],
+      width: 200,
+      laneHeight: 44,
+      foldGaps: false,
+    })
+
+    expect(layout.handoffs[0].from.x).toBe(105)
+    expect(layout.handoffs[0].to.x).toBe(105)
+    expect(layout.handoffs[0].from.y).toBe(36)
+    expect(layout.handoffs[0].to.y).toBe(52)
+  })
+
   it('folds gaps over 10% of the range by default with padded bands and maps times across segments', () => {
     const layout = subagentsLayout({
       agents: [{ id: 'control' }],
@@ -368,7 +438,7 @@ describe('subagentsLayout', () => {
 
     expect(layout.segments.some((segment) => segment.folded)).toBe(false)
     expect(layout.width).toBe(300)
-    expect(layout.tasks[0].width).toBe(8)
+    expect(layout.tasks[0].width).toBe(10)
   })
 
   it('stays empty but keeps its lanes when no task arrives', () => {
