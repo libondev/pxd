@@ -28,7 +28,7 @@ const actionRef = shallowRef<HTMLElement>()
 
 const wrapperClasses = computed(() =>
   cn(
-    'pxd-stick-to-bottom--wrapper min-h-0 size-full max-h-inherit max-w-full overflow-y-auto',
+    'pxd-stick-to-bottom--wrapper min-h-0 size-full max-h-inherit max-w-full overflow-y-auto overscroll-y-contain',
     props.anchor ? '[overflow-anchor:auto]' : '[overflow-anchor:none]',
     props.wrapperClass,
   ),
