@@ -6,7 +6,7 @@ import {
   getScrollPosition,
   isViewportScroll,
 } from '../utils/dom.js'
-import { off, on } from '../utils/event.js'
+import { off, on, scheduleByRaf } from '../utils/event.js'
 import { isServer } from '../utils/is.js'
 import { useResizeObserver } from './use-resize-observer.js'
 
@@ -94,6 +94,8 @@ export function useScrollspy(
   }
 
   if (!isServer()) {
+    const scheduleUpdate = scheduleByRaf(update)
+
     let scrollListener: EventTarget | null = null
     let windowListener: Window | null = null
 
@@ -104,21 +106,21 @@ export function useScrollspy(
         return
       }
 
-      off(scrollListener, 'scroll', update)
+      off(scrollListener, 'scroll', scheduleUpdate)
 
       scrollListener = listener
 
-      on(scrollListener, 'scroll', update, { passive: true })
+      on(scrollListener, 'scroll', scheduleUpdate, { passive: true })
 
       // The root box tracks content, not the viewport, so the observer misses a window resize.
       const onWindow = listener === window ? window : null
 
       if (onWindow !== windowListener) {
-        off(windowListener, 'resize', update)
+        off(windowListener, 'resize', scheduleUpdate)
 
         windowListener = onWindow
 
-        on(windowListener, 'resize', update, { passive: true })
+        on(windowListener, 'resize', scheduleUpdate, { passive: true })
       }
 
       update()
@@ -128,7 +130,7 @@ export function useScrollspy(
 
     const { stop: stopResizeObserver } = useResizeObserver(
       () => getScrollElement(toValue(scrollTarget)),
-      update,
+      scheduleUpdate,
     )
 
     const stopOffset = watch(topOffset, update)
@@ -137,8 +139,9 @@ export function useScrollspy(
     onMounted(bindListeners)
 
     onScopeDispose(() => {
-      off(scrollListener, 'scroll', update)
-      off(windowListener, 'resize', update)
+      scheduleUpdate.cancel()
+      off(scrollListener, 'scroll', scheduleUpdate)
+      off(windowListener, 'resize', scheduleUpdate)
       stopListener()
       stopResizeObserver()
       stopTargets()

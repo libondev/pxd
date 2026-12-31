@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, shallowRef, toValue } from 'vue'
 import { getElement, getStyle, resolveScrollBehavior } from '../../utils/dom.js'
 import { caf, cachedOff, cachedOn, raf } from '../../utils/event.js'
 import { isServer } from '../../utils/is.js'
+import { useIntersectionObserver } from '../use-intersection-observer.js'
 
 export interface TourRect {
   top: number
@@ -27,9 +28,9 @@ function isSameRect(a: TourRect, b: TourRect) {
 }
 
 /**
- * Resolves the rect of the current step target and keeps it in sync with scroll,
- * resize, target size and target position changes. `beforeEnter` runs before the
- * target is resolved, and the scroll into view happens once the element is known.
+ * Resolves the rect of the current step target and keeps it in sync while the
+ * target is in the viewport. `beforeEnter` runs before the target is resolved,
+ * and the scroll into view happens once the element is known.
  */
 export function useTourTarget(options: UseTourTargetOptions) {
   const { step, motionReduced, onMissingTarget, onError, onResolved } = options
@@ -38,12 +39,13 @@ export function useTourTarget(options: UseTourTargetOptions) {
   const targetRadius = shallowRef('')
   const hasTarget = shallowRef(false)
   const isLoading = shallowRef(false)
+  const targetEl = shallowRef<HTMLElement | null>(null)
 
-  let targetEl: HTMLElement | null = null
   let token = 0
-  let resizeObserver: ResizeObserver | null = null
-  let isListening = false
-  let positionFrame = 0
+  let currentRect: TourRect = ZERO_RECT
+  let animationFrame = 0
+  let active = false
+  let inView = true
 
   const isCentered = computed(() => !hasTarget.value)
 
@@ -60,116 +62,98 @@ export function useTourTarget(options: UseTourTargetOptions) {
     }
   }
 
-  function measure() {
-    if (!targetEl) {
-      const nextRect = centeredRect()
+  function applyRect(nextRect: TourRect) {
+    if (isSameRect(currentRect, nextRect)) {
+      return false
+    }
 
-      if (!isSameRect(rect.value, nextRect)) {
-        rect.value = nextRect
-      }
+    currentRect = nextRect
+    rect.value = nextRect
+
+    return true
+  }
+
+  function measure() {
+    const el = targetEl.value
+
+    if (!el) {
+      applyRect(centeredRect())
 
       return
     }
 
-    const { top, left, width, height } = targetEl.getBoundingClientRect()
-    const nextRect = { top, left, width, height }
+    const { top, left, width, height } = el.getBoundingClientRect()
 
-    if (!isSameRect(rect.value, nextRect)) {
-      rect.value = nextRect
+    if (!applyRect({ top, left, width, height })) {
+      return
     }
 
-    const radius = getStyle(targetEl).borderRadius
+    const radius = getStyle(el).borderRadius
 
     if (radius !== targetRadius.value) {
       targetRadius.value = radius
     }
   }
 
-  function observeTarget(el: HTMLElement | null) {
-    resizeObserver?.disconnect()
-    resizeObserver = null
-
-    if (!el || typeof ResizeObserver === 'undefined') {
+  function startLoop() {
+    if (isServer() || animationFrame || !active || !inView || document.hidden) {
       return
     }
 
-    resizeObserver = new ResizeObserver(measure)
-    resizeObserver.observe(el)
+    animationFrame = raf(tick)
   }
 
-  function startPositionTracking() {
-    if (isServer() || positionFrame) {
+  function stopLoop() {
+    if (!animationFrame) {
       return
     }
 
-    positionFrame = raf(trackPosition)
+    caf(animationFrame)
+    animationFrame = 0
   }
 
-  function stopPositionTracking() {
-    if (!positionFrame) {
+  function tick() {
+    animationFrame = 0
+
+    if (!active || !inView || document.hidden) {
       return
     }
 
-    caf(positionFrame)
-    positionFrame = 0
+    measure()
+    animationFrame = raf(tick)
   }
 
-  function trackPosition() {
-    positionFrame = 0
+  function onVisibilityChange() {
+    if (document.hidden) {
+      stopLoop()
 
-    if (!targetEl) {
       return
     }
 
-    const { top, left, width, height } = targetEl.getBoundingClientRect()
-    const nextRect = { top, left, width, height }
-
-    if (!isSameRect(rect.value, nextRect)) {
-      rect.value = nextRect
-      targetRadius.value = getStyle(targetEl).borderRadius
+    if (active && inView) {
+      measure()
+      startLoop()
     }
-
-    positionFrame = raf(trackPosition)
-  }
-
-  function startListening() {
-    if (isListening || isServer()) {
-      return
-    }
-
-    cachedOn(window, 'resize', measure)
-    cachedOn(window, 'scroll', measure, { capture: true })
-    isListening = true
-  }
-
-  function stopListening() {
-    if (!isListening || isServer()) {
-      return
-    }
-
-    cachedOff(window, 'resize', measure)
-    cachedOff(window, 'scroll', measure, { capture: true })
-    isListening = false
   }
 
   function detach() {
-    stopListening()
-    stopPositionTracking()
-    observeTarget(null)
-    targetEl = null
+    stopLoop()
+    active = false
+    targetEl.value = null
     targetRadius.value = ''
     hasTarget.value = false
-    rect.value = ZERO_RECT
+    applyRect(ZERO_RECT)
   }
 
   function center() {
-    observeTarget(null)
-    stopPositionTracking()
-    targetEl = null
+    stopLoop()
+    active = true
+    inView = true
+    targetEl.value = null
     targetRadius.value = ''
     hasTarget.value = false
-    rect.value = centeredRect()
-    startListening()
+    applyRect(centeredRect())
+    startLoop()
   }
 
   /**
@@ -189,12 +173,13 @@ export function useTourTarget(options: UseTourTargetOptions) {
       return
     }
 
-    targetEl = el
+    stopLoop()
+    targetEl.value = el
     hasTarget.value = true
+    active = true
+    inView = true
     measure()
-    observeTarget(el)
-    startListening()
-    startPositionTracking()
+    startLoop()
     onResolved()
   }
 
@@ -266,7 +251,32 @@ export function useTourTarget(options: UseTourTargetOptions) {
     detach()
   }
 
-  onBeforeUnmount(cancel)
+  const { stop } = useIntersectionObserver(targetEl, ([{ entry }]) => {
+    inView = entry.isIntersecting
+
+    if (!inView) {
+      stopLoop()
+
+      return
+    }
+
+    if (!active || document.hidden) {
+      return
+    }
+
+    measure()
+    startLoop()
+  })
+
+  if (!isServer()) {
+    cachedOn(document, 'visibilitychange', onVisibilityChange)
+  }
+
+  onBeforeUnmount(() => {
+    cancel()
+    stop()
+    cachedOff(document, 'visibilitychange', onVisibilityChange)
+  })
 
   return {
     rect,

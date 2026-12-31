@@ -5,13 +5,17 @@ import { computed, onBeforeUnmount, onMounted, shallowRef } from 'vue'
 import { useMutationObserver } from '../../composables/use-mutation-observer.js'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { getStyle } from '../../utils/dom.js'
-import { cachedOff, cachedOn, off, on, raf } from '../../utils/event.js'
+import { cachedOff, cachedOn, off, on, raf, throttleByRaf } from '../../utils/event.js'
 import PFader from '../fader/index.vue'
 
 interface DragState {
   direction: ComponentDirection
   startClientPos: number
   startThumbPos: number
+  appliedClientPos: number
+  appliedThumbPos: number
+  scrollArea: number
+  maxScroll: number
 }
 
 interface ScrollPos {
@@ -37,6 +41,9 @@ const reachedEnd: Record<ComponentDirection, boolean> = { horizontal: false, ver
 
 let drag: DragState | null = null
 let lastScrollPos: ScrollPos | null = null
+let lastDragClientPos = 0
+
+const scheduleDragMove = throttleByRaf(applyDragPosition)
 
 const wrapperRef = shallowRef<HTMLElement>()
 const contentRef = shallowRef<HTMLElement>()
@@ -131,6 +138,19 @@ function updateScrollbarMetrics() {
 
   verticalThumbTop.value = Math.min(1, Math.max(0, scrollTop / maxScrollY)) * scrollAreaHeight
   horizontalThumbLeft.value = Math.min(1, Math.max(0, scrollLeft / maxScrollX)) * scrollAreaWidth
+
+  if (drag) {
+    const isVertical = drag.direction === 'vertical'
+    const scrollArea = isVertical ? scrollAreaHeight : scrollAreaWidth
+    const maxScroll = isVertical ? maxScrollY : maxScrollX
+
+    if (scrollArea !== drag.scrollArea || maxScroll !== drag.maxScroll) {
+      drag.startClientPos = drag.appliedClientPos
+      drag.startThumbPos = drag.appliedThumbPos
+      drag.scrollArea = scrollArea
+      drag.maxScroll = maxScroll
+    }
+  }
 }
 
 function checkEnd(
@@ -182,13 +202,7 @@ function onContainerScroll(ev: Event) {
   checkEnd('horizontal', pos.left, prev.left, el.clientWidth, el.scrollWidth, ev)
 }
 
-function startDrag(direction: ComponentDirection, clientPos: number, thumbPos: number) {
-  drag = { direction, startClientPos: clientPos, startThumbPos: thumbPos }
-  cachedOn(document, 'mousemove', onDragMove)
-  on(document, 'mouseup', onEndDrag)
-}
-
-function onDragMove(e: MouseEvent) {
+function applyDragPosition() {
   if (!drag) {
     return
   }
@@ -199,14 +213,12 @@ function onDragMove(e: MouseEvent) {
   }
 
   const isVertical = drag.direction === 'vertical'
-  const trackSize = isVertical ? wrapperRef.value!.clientHeight : wrapperRef.value!.clientWidth
-  const thumbSize = isVertical ? verticalThumbHeight.value : horizontalThumbWidth.value
-  const scrollArea = Math.max(0, trackSize - thumbSize)
-  const clientSize = isVertical ? contentEl.clientHeight : contentEl.clientWidth
-  const scrollSize = isVertical ? contentEl.scrollHeight : contentEl.scrollWidth
-  const delta = (isVertical ? e.clientY : e.clientX) - drag.startClientPos
-  const thumbPos = Math.max(0, Math.min(scrollArea, drag.startThumbPos + delta))
-  const offset = scrollArea > 0 ? (thumbPos / scrollArea) * Math.max(0, scrollSize - clientSize) : 0
+  const delta = lastDragClientPos - drag.startClientPos
+  const thumbPos = Math.max(0, Math.min(drag.scrollArea, drag.startThumbPos + delta))
+  const offset = drag.scrollArea > 0 ? (thumbPos / drag.scrollArea) * drag.maxScroll : 0
+
+  drag.appliedThumbPos = thumbPos
+  drag.appliedClientPos = drag.startClientPos + (thumbPos - drag.startThumbPos)
 
   if (isVertical) {
     contentEl.scrollTop = offset
@@ -218,8 +230,47 @@ function onDragMove(e: MouseEvent) {
   horizontalThumbLeft.value = thumbPos
 }
 
+function startDrag(direction: ComponentDirection, clientPos: number, thumbPos: number) {
+  const contentEl = contentRef.value!
+  const isVertical = direction === 'vertical'
+  const trackSize = isVertical ? wrapperRef.value!.clientHeight : wrapperRef.value!.clientWidth
+  const thumbSize = isVertical ? verticalThumbHeight.value : horizontalThumbWidth.value
+  const clientSize = isVertical ? contentEl.clientHeight : contentEl.clientWidth
+  const scrollSize = isVertical ? contentEl.scrollHeight : contentEl.scrollWidth
+
+  drag = {
+    direction,
+    startClientPos: clientPos,
+    startThumbPos: thumbPos,
+    appliedClientPos: clientPos,
+    appliedThumbPos: thumbPos,
+    scrollArea: Math.max(0, trackSize - thumbSize),
+    maxScroll: Math.max(0, scrollSize - clientSize),
+  }
+  lastDragClientPos = clientPos
+  cachedOn(document, 'mousemove', onDragMove)
+  on(document, 'mouseup', onEndDrag)
+}
+
+function onDragMove(e: MouseEvent) {
+  if (!drag) {
+    return
+  }
+
+  lastDragClientPos = drag.direction === 'vertical' ? e.clientY : e.clientX
+  scheduleDragMove()
+}
+
 function onEndDrag(ev: MouseEvent) {
   ev.stopPropagation()
+
+  if (!drag) {
+    return
+  }
+
+  scheduleDragMove.cancel()
+  lastDragClientPos = drag.direction === 'vertical' ? ev.clientY : ev.clientX
+  applyDragPosition()
   drag = null
   cachedOff(document, 'mousemove', onDragMove)
   off(document, 'mouseup', onEndDrag)
@@ -256,6 +307,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  scheduleDragMove.cancel()
   cachedOff(document, 'mousemove', onDragMove)
   off(document, 'mouseup', onEndDrag)
 })

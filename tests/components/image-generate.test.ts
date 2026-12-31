@@ -139,6 +139,53 @@ describe('image-generate', () => {
     error.unmount()
   })
 
+  it('keeps the blur filter stable within the same step', async () => {
+    const wrapper = mount(ImageGenerate, {
+      props: { src: 'previous.png', status: 'generating', progress: 0 },
+    })
+    const image = wrapper.find('[data-image-generate-print]').element as HTMLElement
+    const first = image.style.filter
+
+    await wrapper.setProps({ progress: 5 })
+    expect(image.style.filter).toBe(first)
+
+    await wrapper.setProps({ progress: 42 })
+    const mid = image.style.filter
+
+    await wrapper.setProps({ progress: 44 })
+    expect(image.style.filter).toBe(mid)
+
+    wrapper.unmount()
+  })
+
+  it('changes the blur filter across steps', async () => {
+    const wrapper = mount(ImageGenerate, {
+      props: { src: 'previous.png', status: 'generating', progress: 0 },
+    })
+    const image = wrapper.find('[data-image-generate-print]').element as HTMLElement
+    const start = image.style.filter
+
+    await wrapper.setProps({ progress: 40 })
+    expect(image.style.filter).not.toBe(start)
+
+    wrapper.unmount()
+  })
+
+  it('clears the blur filter once generation is done', async () => {
+    const wrapper = mount(ImageGenerate, {
+      props: { src: 'generated.png', status: 'generating', progress: 50 },
+    })
+    const image = wrapper.find('[data-image-generate-print]').element as HTMLElement
+
+    expect(image.style.filter).not.toBe('blur(0.00px)')
+
+    await wrapper.setProps({ status: 'done', progress: 100 })
+
+    expect(image.style.filter).toBe('blur(0.00px)')
+
+    wrapper.unmount()
+  })
+
   it('hides the progress once the image is done', () => {
     const wrapper = mount(ImageGenerate, {
       props: { src: 'generated.png', status: 'done', progress: 100 },

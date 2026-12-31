@@ -45,6 +45,35 @@ function useImmediateRaf() {
   vi.stubGlobal('cancelAnimationFrame', () => {})
 }
 
+function useManualRaf() {
+  let nextId = 1
+  const frames = new Map<number, FrameRequestCallback>()
+  const cancelSpy = vi.fn((id: number) => {
+    frames.delete(id)
+  })
+
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    const id = nextId++
+
+    frames.set(id, cb)
+
+    return id
+  })
+  vi.stubGlobal('cancelAnimationFrame', cancelSpy)
+
+  const flush = () => {
+    const pending = [...frames.values()]
+
+    frames.clear()
+
+    for (const cb of pending) {
+      cb(0)
+    }
+  }
+
+  return { frames, cancelSpy, flush }
+}
+
 describe('useScrollspy', () => {
   beforeEach(() => {
     useImmediateRaf()
@@ -303,6 +332,79 @@ describe('useScrollspy', () => {
     expect(activeIndex.value).toBe(1)
 
     unmount()
+  })
+
+  it('should coalesce scroll events into one pass per frame', () => {
+    const { flush } = useManualRaf()
+
+    const targets = createTargets([-200, -50, 300])
+
+    stubScrollMetrics(document.documentElement, {
+      scrollTop: 250,
+      scrollHeight: 2000,
+      clientHeight: 800,
+    })
+
+    const measure = vi.fn((top: number) => ({
+      top,
+      bottom: top + 20,
+      height: 20,
+      left: 0,
+      right: 0,
+      width: 0,
+    }))
+
+    Object.defineProperty(targets[1]!, 'getBoundingClientRect', {
+      configurable: true,
+      value: () => measure(-50),
+    })
+
+    const { activeIndex, unmount } = useSetupWrapper(() => useScrollspy(targets))
+
+    measure.mockClear()
+
+    for (let i = 0; i < 5; i++) {
+      window.dispatchEvent(new Event('scroll'))
+    }
+
+    expect(measure).not.toHaveBeenCalled()
+
+    flush()
+
+    expect(measure.mock.calls.length).toBeLessThanOrEqual(Math.ceil(Math.log2(targets.length)) + 1)
+    expect(activeIndex.value).toBe(1)
+
+    unmount()
+  })
+
+  it('should cancel a pending frame on unmount', () => {
+    const { frames, cancelSpy, flush } = useManualRaf()
+
+    const targets = createTargets([-200, 300])
+
+    stubScrollMetrics(document.documentElement, {
+      scrollTop: 250,
+      scrollHeight: 2000,
+      clientHeight: 800,
+    })
+
+    const { activeIndex, unmount } = useSetupWrapper(() => useScrollspy(targets))
+
+    expect(activeIndex.value).toBe(0)
+
+    setHeadingTop(targets[1]!, -50)
+    window.dispatchEvent(new Event('scroll'))
+
+    expect(frames.size).toBe(1)
+
+    unmount()
+
+    expect(cancelSpy).toHaveBeenCalledTimes(1)
+    expect(frames.size).toBe(0)
+
+    flush()
+
+    expect(activeIndex.value).toBe(0)
   })
 
   it('should release the window resize listener on unmount', () => {

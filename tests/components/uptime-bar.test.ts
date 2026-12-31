@@ -1,6 +1,7 @@
 import type { UptimeBarData } from '../../src/components/uptime-bar/types'
+import type { DOMWrapper } from '@vue/test-utils'
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { nextTick } from 'vue'
 import UptimeBar from '../../src/components/uptime-bar/index.vue'
 import { installResizeObserverMock } from '../helpers/setup'
@@ -22,7 +23,31 @@ function stubWidth(element: Element, width: number) {
   })
 }
 
+function useImmediateRaf() {
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    cb(0)
+    return 0
+  })
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+}
+
+function useManualRaf() {
+  const frames: FrameRequestCallback[] = []
+
+  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
+    frames.push(cb)
+    return frames.length
+  })
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+
+  return frames
+}
+
 describe('uptime bar', () => {
+  beforeEach(() => {
+    useImmediateRaf()
+  })
+
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
@@ -179,6 +204,159 @@ describe('uptime bar', () => {
     await nextTick()
 
     expect(wrapper.find('.pxd-uptime-bar--tooltip').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('applies only the last pointer position in a frame', async () => {
+    const frames = useManualRaf()
+    const wrapper = mount(UptimeBar, { props: { data, maxCount: 3 } })
+    const strip = wrapper.find('.pxd-uptime-bar--strip')
+
+    stubWidth(strip.element, 100)
+    await strip.trigger('pointerenter', { clientX: 10 })
+    await strip.trigger('pointermove', { clientX: 20 })
+    await strip.trigger('pointermove', { clientX: 50 })
+    await strip.trigger('pointermove', { clientX: 90 })
+
+    expect(frames).toHaveLength(1)
+
+    frames.shift()!(0)
+    await nextTick()
+
+    expect(bars(wrapper)[2]!.classes()).toContain('is-active')
+    expect(wrapper.find('.pxd-uptime-bar--tooltip').text()).toContain('Outage')
+
+    wrapper.unmount()
+  })
+
+  it('measures the strip once per frame across a burst of pointer moves', async () => {
+    const frames = useManualRaf()
+    const wrapper = mount(UptimeBar, { props: { data, maxCount: 3 } })
+    const strip = wrapper.find('.pxd-uptime-bar--strip')
+    const measure = vi.fn(() => ({ left: 0, width: 100 }))
+
+    Object.defineProperty(strip.element, 'getBoundingClientRect', {
+      configurable: true,
+      value: measure,
+    })
+
+    await strip.trigger('pointerenter', { clientX: 10 })
+    expect(measure).toHaveBeenCalledTimes(1)
+
+    await strip.trigger('pointermove', { clientX: 50 })
+    await strip.trigger('pointermove', { clientX: 90 })
+    expect(measure).toHaveBeenCalledTimes(1)
+
+    frames.shift()!(0)
+    await nextTick()
+
+    expect(measure).toHaveBeenCalledTimes(2)
+    expect(bars(wrapper)[2]!.classes()).toContain('is-active')
+
+    wrapper.unmount()
+  })
+
+  it('hits by the current geometry after the strip moves sideways', async () => {
+    const wrapper = mount(UptimeBar, { props: { data, maxCount: 3 } })
+    const strip = wrapper.find('.pxd-uptime-bar--strip')
+    const measure = vi.fn(() => ({ left: 0, width: 100 }))
+
+    Object.defineProperty(strip.element, 'getBoundingClientRect', {
+      configurable: true,
+      value: measure,
+    })
+
+    await strip.trigger('pointerenter', { clientX: 90 })
+    await nextTick()
+
+    expect(bars(wrapper)[2]!.classes()).toContain('is-active')
+
+    measure.mockReturnValue({ left: 100, width: 100 })
+    await strip.trigger('pointermove', { clientX: 110 })
+    await nextTick()
+
+    expect(bars(wrapper)[0]!.classes()).toContain('is-active')
+    expect(bars(wrapper)[2]!.classes()).not.toContain('is-active')
+
+    wrapper.unmount()
+  })
+
+  it.each([
+    [
+      'pointerleave',
+      (strip: DOMWrapper<Element>) => strip.trigger('pointerleave', { pointerType: 'mouse' }),
+    ],
+    ['pointercancel', (strip: DOMWrapper<Element>) => strip.trigger('pointercancel')],
+    ['blur', (strip: DOMWrapper<Element>) => strip.trigger('blur')],
+    ['Escape', (strip: DOMWrapper<Element>) => strip.trigger('keydown', { key: 'Escape' })],
+  ])('does not revive the tooltip when %s lands in the same frame', async (_name, clear) => {
+    const frames = useManualRaf()
+    const wrapper = mount(UptimeBar, { props: { data, maxCount: 3 } })
+    const strip = wrapper.find('.pxd-uptime-bar--strip')
+
+    stubWidth(strip.element, 100)
+    await strip.trigger('pointermove', { clientX: 90 })
+    await clear(strip)
+
+    expect(frames).toHaveLength(1)
+    frames.shift()!(0)
+    await nextTick()
+
+    expect(bars(wrapper).some((bar) => bar.classes().includes('is-active'))).toBe(false)
+    expect(wrapper.find('.pxd-uptime-bar--tooltip').exists()).toBe(false)
+
+    wrapper.unmount()
+  })
+
+  it('re-measures the strip after it resizes', async () => {
+    const observers = installResizeObserverMock()
+    const wrapper = mount(UptimeBar, { props: { data, maxCount: 3 } })
+    const strip = wrapper.find('.pxd-uptime-bar--strip')
+    const measure = vi.fn(() => ({ left: 0, width: 100 }))
+
+    Object.defineProperty(strip.element, 'getBoundingClientRect', {
+      configurable: true,
+      value: measure,
+    })
+
+    await strip.trigger('pointerenter', { clientX: 10 })
+    expect(measure).toHaveBeenCalledTimes(1)
+
+    measure.mockReturnValue({ left: 0, width: 300 })
+    observers.fireAll()
+    await nextTick()
+
+    await strip.trigger('pointermove', { clientX: 250 })
+    await nextTick()
+
+    expect(measure).toHaveBeenCalledTimes(2)
+    expect(bars(wrapper)[2]!.classes()).toContain('is-active')
+
+    wrapper.unmount()
+  })
+
+  it('switches the active bar without rebuilding the bars', async () => {
+    const wrapper = mount(UptimeBar, { props: { data, maxCount: 3 } })
+    const strip = wrapper.find('.pxd-uptime-bar--strip')
+
+    stubWidth(strip.element, 100)
+
+    const nodes = bars(wrapper).map((bar) => bar.element)
+    const labels = bars(wrapper).map((bar) => bar.attributes('aria-label'))
+
+    await strip.trigger('pointerenter', { clientX: 10 })
+    await nextTick()
+
+    expect(bars(wrapper)[0]!.classes()).toContain('is-active')
+
+    await strip.trigger('pointermove', { clientX: 90 })
+    await nextTick()
+
+    expect(bars(wrapper)[0]!.classes()).not.toContain('is-active')
+    expect(bars(wrapper)[2]!.classes()).toContain('is-active')
+    expect(bars(wrapper).map((bar) => bar.element)).toEqual(nodes)
+    expect(bars(wrapper).map((bar) => bar.attributes('aria-label'))).toEqual(labels)
 
     wrapper.unmount()
   })

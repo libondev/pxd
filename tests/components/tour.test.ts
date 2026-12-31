@@ -1,6 +1,6 @@
 import type { computePosition } from '@floating-ui/dom'
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { defineComponent, nextTick, ref } from 'vue'
 import Tour from '../../src/components/tour/index.vue'
 
@@ -48,11 +48,94 @@ window.getComputedStyle = ((el: Element, pseudo?: string | null) => {
   })
 }) as typeof window.getComputedStyle
 
+type MockCallback = (entries: unknown[], observer: unknown) => void
+
+interface MockIntersectionObserverInstance {
+  callback: MockCallback
+  targets: Set<Element>
+}
+
+/** happy-dom delivers no IntersectionObserver callback; entries are replayed by hand. */
+const instances: MockIntersectionObserverInstance[] = []
+
+class MockIntersectionObserver {
+  targets = new Set<Element>()
+  callback: MockCallback
+
+  constructor(callback: MockCallback) {
+    this.callback = callback
+    instances.push(this)
+  }
+
+  observe(el: Element) {
+    this.targets.add(el)
+  }
+
+  unobserve(el: Element) {
+    this.targets.delete(el)
+  }
+
+  disconnect() {
+    this.targets.clear()
+  }
+}
+
+function fireIntersection(isIntersecting: boolean) {
+  for (const { callback, targets } of instances) {
+    if (!targets.size) {
+      continue
+    }
+
+    callback(
+      Array.from(targets).map((target) => ({ target, isIntersecting })),
+      {},
+    )
+  }
+}
+
+function setDocumentHidden(hidden: boolean) {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+  document.dispatchEvent(new Event('visibilitychange'))
+}
+
+function makeMutableTarget(initial: { top: number; left: number; width: number; height: number }) {
+  let rect = initial
+  const target = document.createElement('button')
+
+  target.getBoundingClientRect = () =>
+    ({
+      ...rect,
+      right: rect.left + rect.width,
+      bottom: rect.top + rect.height,
+      x: rect.left,
+      y: rect.top,
+      toJSON: () => ({}),
+    }) as DOMRect
+
+  document.body.appendChild(target)
+
+  return {
+    target,
+    setRect: (next: { top: number; left: number; width: number; height: number }) => {
+      rect = next
+    },
+  }
+}
+
+beforeEach(() => {
+  instances.length = 0
+  vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
+})
+
+async function nextFrame() {
+  return new Promise(requestAnimationFrame)
+}
+
 async function flush() {
   await nextTick()
   await new Promise((resolve) => setTimeout(resolve, 0))
-  await new Promise(requestAnimationFrame)
-  await new Promise(requestAnimationFrame)
+  await nextFrame()
+  await nextFrame()
   await nextTick()
 }
 
@@ -102,6 +185,8 @@ function mountTour(options: { visible: boolean; steps?: unknown[] }) {
 
 describe('tour', () => {
   afterEach(() => {
+    vi.unstubAllGlobals()
+    delete (document as { hidden?: boolean }).hidden
     mocks.computePosition.mockClear()
     document.body.innerHTML = ''
     document.documentElement.className = ''
@@ -376,6 +461,8 @@ describe('tour', () => {
 
 describe('tour step handling fixes', () => {
   afterEach(() => {
+    vi.unstubAllGlobals()
+    delete (document as { hidden?: boolean }).hidden
     document.body.innerHTML = ''
     document.documentElement.className = ''
     document.body.removeAttribute('style')
@@ -633,7 +720,7 @@ describe('tour step handling fixes', () => {
       y: 300,
     }
 
-    await new Promise(requestAnimationFrame)
+    await nextFrame()
     await nextTick()
 
     const mask = document.querySelector('.pxd-tour--mask') as HTMLElement
@@ -644,6 +731,191 @@ describe('tour step handling fixes', () => {
     expect(mask.style.height).toBe('30px')
 
     wrapper.unmount()
+  })
+
+  it('reads the target rect on every frame while it is visible', async () => {
+    const target = makeTarget()
+
+    const Demo = defineComponent({
+      components: { Tour },
+      setup() {
+        return { visible: ref(true), target }
+      },
+      template: `<Tour v-model="visible" :steps="[{ target: () => target }]" />`,
+    })
+
+    const wrapper = mount(Demo, { attachTo: document.body })
+    await flush()
+
+    const spy = vi.spyOn(target, 'getBoundingClientRect')
+    const callsAfterMount = spy.mock.calls.length
+
+    for (let i = 0; i < 3; i++) {
+      await nextFrame()
+    }
+
+    expect(spy.mock.calls.length).toBeGreaterThanOrEqual(callsAfterMount + 3)
+
+    wrapper.unmount()
+  })
+
+  it('stops reading while the target is out of view and resumes when it returns', async () => {
+    const { target, setRect } = makeMutableTarget({ top: 100, left: 200, width: 40, height: 20 })
+
+    const Demo = defineComponent({
+      components: { Tour },
+      setup() {
+        return { visible: ref(true), target }
+      },
+      template: `<Tour v-model="visible" :steps="[{ target: () => target }]" />`,
+    })
+
+    const wrapper = mount(Demo, { attachTo: document.body })
+    await flush()
+
+    const spy = vi.spyOn(target, 'getBoundingClientRect')
+
+    fireIntersection(false)
+    await nextFrame()
+    await nextFrame()
+
+    const callsWhileHidden = spy.mock.calls.length
+
+    setRect({ top: 300, left: 400, width: 60, height: 30 })
+    await nextFrame()
+    await nextFrame()
+    await nextTick()
+
+    expect(spy.mock.calls.length).toBe(callsWhileHidden)
+
+    const mask = document.querySelector('.pxd-tour--mask') as HTMLElement
+
+    expect(mask.style.top).toBe('100px')
+
+    fireIntersection(true)
+    await nextTick()
+
+    expect(spy.mock.calls.length).toBe(callsWhileHidden + 1)
+    expect(mask.style.top).toBe('300px')
+
+    setRect({ top: 500, left: 600, width: 80, height: 40 })
+    await nextFrame()
+    await nextTick()
+
+    expect(mask.style.top).toBe('500px')
+    expect(mask.style.left).toBe('600px')
+
+    wrapper.unmount()
+  })
+
+  it('stops reading while the document is hidden and resumes when visible', async () => {
+    const { target, setRect } = makeMutableTarget({ top: 100, left: 200, width: 40, height: 20 })
+
+    const Demo = defineComponent({
+      components: { Tour },
+      setup() {
+        return { visible: ref(true), target }
+      },
+      template: `<Tour v-model="visible" :steps="[{ target: () => target }]" />`,
+    })
+
+    const wrapper = mount(Demo, { attachTo: document.body })
+    await flush()
+
+    const spy = vi.spyOn(target, 'getBoundingClientRect')
+
+    setDocumentHidden(true)
+    await nextFrame()
+    await nextFrame()
+
+    const callsWhileHidden = spy.mock.calls.length
+
+    setRect({ top: 300, left: 400, width: 60, height: 30 })
+    await nextFrame()
+    await nextFrame()
+
+    expect(spy.mock.calls.length).toBe(callsWhileHidden)
+
+    setDocumentHidden(false)
+
+    const mask = document.querySelector('.pxd-tour--mask') as HTMLElement
+
+    expect(spy.mock.calls.length).toBe(callsWhileHidden + 1)
+
+    await nextTick()
+
+    expect(mask.style.top).toBe('300px')
+
+    setRect({ top: 500, left: 600, width: 80, height: 40 })
+    await nextFrame()
+    await nextTick()
+
+    expect(mask.style.top).toBe('500px')
+
+    wrapper.unmount()
+  })
+
+  it('keeps following the target when IntersectionObserver is unavailable', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined)
+
+    const { target, setRect } = makeMutableTarget({ top: 100, left: 200, width: 40, height: 20 })
+
+    const Demo = defineComponent({
+      components: { Tour },
+      setup() {
+        return { visible: ref(true), target }
+      },
+      template: `<Tour v-model="visible" :steps="[{ target: () => target }]" />`,
+    })
+
+    const wrapper = mount(Demo, { attachTo: document.body })
+    await flush()
+
+    setRect({ top: 300, left: 400, width: 60, height: 30 })
+    await nextFrame()
+    await nextTick()
+
+    const mask = document.querySelector('.pxd-tour--mask') as HTMLElement
+
+    expect(mask.style.top).toBe('300px')
+    expect(mask.style.left).toBe('400px')
+
+    wrapper.unmount()
+  })
+
+  it('cancels pending frames and stops observing when the tour unmounts', async () => {
+    const target = makeTarget()
+
+    const Demo = defineComponent({
+      components: { Tour },
+      setup() {
+        return { visible: ref(true), target }
+      },
+      template: `<Tour v-model="visible" :steps="[{ target: () => target }]" />`,
+    })
+
+    const wrapper = mount(Demo, { attachTo: document.body })
+    await flush()
+
+    const cancelSpy = vi.spyOn(globalThis, 'cancelAnimationFrame')
+    const disconnectSpy = vi.spyOn(MockIntersectionObserver.prototype, 'disconnect')
+    const spy = vi.spyOn(target, 'getBoundingClientRect')
+
+    wrapper.unmount()
+    await nextTick()
+
+    expect(cancelSpy).toHaveBeenCalled()
+    expect(disconnectSpy).toHaveBeenCalled()
+
+    const callsAfterUnmount = spy.mock.calls.length
+
+    await nextFrame()
+    await nextFrame()
+
+    expect(spy.mock.calls.length).toBe(callsAfterUnmount)
+
+    cancelSpy.mockRestore()
+    disconnectSpy.mockRestore()
   })
 
   it('clamps an out-of-range current step', async () => {

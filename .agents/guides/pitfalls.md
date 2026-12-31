@@ -549,3 +549,17 @@ a comment beside the fix.
 - **Symptom**: `PBorderBeam`'s glow layer (`filter: blur(22px) saturate(1.3)`) kept the main thread busy even off-viewport, and the blur cost repeated every frame it orbited.
 - **Cause**: `offset-distance` is not a compositor-only property, so an element animated with it repaints each frame. Any `filter: blur()` on that element runs a full Gaussian rasterization per frame, not once per layout — unlike `transform`/`opacity` animations, which the compositor replays without a repaint.
 - **Fix**: Soften the light spot with a pre-softened gradient plus a multi-stop `mask-image: radial-gradient(...)` on a larger box instead of blurring a moving element. Per-pixel lookup filters such as `saturate()` stay cheap and can be kept. The bloom layer still uses `filter: blur()` — worth the same treatment if it shows up in profiles.
+
+---
+
+### `throttleByRaf` keeps only the first call's arguments
+
+- **Symptom**: A drag or pointermove handler scheduled through `throttleByRaf(apply)` applied the first move of a frame and ignored every later one, so the thumb or tooltip landed on a stale client position.
+- **Cause**: `throttleByRaf` drops the arguments of any call made while a frame is already queued: the wrapper runs the callback with the first call's arguments, not the latest ones. Passing `e.clientX` directly into the throttled function looks like "latest wins" but is "first wins".
+- **Fix**: Keep the newest input in a local variable and call a zero-argument scheduler that reads it, as `useTrackDrag` (`src/composables/_internal/use-track-drag.ts`) does with `lastClientX` + `scheduleMove()`. The same holds for a final synchronous apply on release: update the variable, cancel the scheduler, apply once. `scheduleByRaf` has the same shape for "run once per frame" callbacks.
+
+### A queued rAF callback outlives the component that scheduled it
+
+- **Symptom**: After an unmount mid-interaction (dragging a `PScrollArea` thumb, hovering a `PUptimeBar` strip), one more animation frame still ran the handler against a torn-down component.
+- **Cause**: `scheduleByRaf` and `throttleByRaf` hold a pending frame handle that is not owned by any listener; removing listeners or detaching does not cancel it.
+- **Fix**: Call `.cancel()` on every scheduler in `onBeforeUnmount`, `onScopeDispose` or the composable's `detach`/`cancel` path — alongside the listener cleanup, not after it. A guarded handler that reads a cleared ref is only a symptom mask.

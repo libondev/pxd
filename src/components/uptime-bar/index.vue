@@ -1,9 +1,10 @@
 <script lang="ts" setup>
 import type { UptimeBarDay, UptimeBarEmits, UptimeBarProps, UptimeBarStatus } from './types'
-import { computed, shallowRef } from 'vue'
+import { computed, onBeforeUnmount, shallowRef } from 'vue'
 import { useOutsideClick } from '../../composables/use-outside-click.js'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { useConfigProvider } from '../../contexts/config-provider.js'
+import { throttleByRaf } from '../../utils/event.js'
 import { clampValue, getCssUnitValue } from '../../utils/format.js'
 import { isNil, isNotNil } from '../../utils/is.js'
 
@@ -30,13 +31,18 @@ const STATUS_CLASS_NAMES: Record<UptimeBarStatus, string> = {
   down: 'is-down bg-red-700',
   unknown: 'is-unknown bg-gray-alpha-200',
 }
+let pendingClientX: number | null = null
+const applyPendingMove = throttleByRaf(() => {
+  if (pendingClientX !== null) {
+    activateAt(pendingClientX)
+  }
+})
 
 const stripElement = shallowRef<HTMLElement>()
 const tooltipElement = shallowRef<HTMLElement>()
 const stripWidth = shallowRef(0)
 const tooltipWidth = shallowRef(0)
 const activeIndex = shallowRef<number | null>(null)
-
 const hasLabel = computed(() => !isNil(props.label) && props.label !== '')
 const visibleCount = computed(() => {
   const fits =
@@ -56,6 +62,10 @@ const days = computed<UptimeBarDay[]>(() => {
 
   return [...padding, ...shown]
 })
+
+const cells = computed(() =>
+  days.value.map((day) => ({ day, status: resolveStatus(day), label: labelOf(day) })),
+)
 
 const activeDay = computed(() =>
   activeIndex.value === null ? null : (days.value[activeIndex.value] ?? null),
@@ -104,15 +114,12 @@ useResizeObserver(
     tooltipWidth.value = items[0]?.target.offsetWidth ?? 0
   },
 )
-
 // A tap has no pointer to leave with, so the tooltip it opened stays until the next tap outside.
 useOutsideClick(stripElement, {
   enabled: () => activeIndex.value !== null,
   eventName: 'pointerdown',
   listenerOptions: { capture: true },
-  onTrigger: () => {
-    activeIndex.value = null
-  },
+  onTrigger: deactivate,
 })
 
 function resolveStatus(day: UptimeBarDay): UptimeBarStatus {
@@ -152,7 +159,7 @@ function labelOf(day: UptimeBarDay): string {
   return [day.date, statusText(day), day.note].filter(Boolean).join(', ')
 }
 
-function indexAt(event: MouseEvent | PointerEvent): number | null {
+function indexAt(clientX: number): number | null {
   const strip = stripElement.value
 
   if (!strip) {
@@ -165,20 +172,31 @@ function indexAt(event: MouseEvent | PointerEvent): number | null {
     return null
   }
 
-  const index = Math.floor(((event.clientX - rect.left) / rect.width) * days.value.length)
+  const index = Math.floor(((clientX - rect.left) / rect.width) * days.value.length)
 
   return clampValue(index, 0, days.value.length - 1)
 }
 
-function activate(event: PointerEvent) {
-  const index = indexAt(event)
+function activateAt(clientX: number) {
+  const index = indexAt(clientX)
 
   if (index !== null) {
     activeIndex.value = index
   }
 }
 
+function onPointerMove(event: PointerEvent) {
+  pendingClientX = event.clientX
+  applyPendingMove()
+}
+
+function activate(event: PointerEvent) {
+  activateAt(event.clientX)
+}
+
 function deactivate() {
+  applyPendingMove.cancel()
+  pendingClientX = null
   activeIndex.value = null
 }
 
@@ -201,7 +219,7 @@ function onKeydown(event: KeyboardEvent) {
   } else if (event.key === 'End') {
     activeIndex.value = last
   } else if (event.key === 'Escape') {
-    activeIndex.value = null
+    deactivate()
   } else {
     return
   }
@@ -210,7 +228,7 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onClick(event: MouseEvent) {
-  const index = indexAt(event)
+  const index = indexAt(event.clientX)
 
   if (index === null) {
     return
@@ -224,6 +242,10 @@ function onClick(event: MouseEvent) {
 
   emits('day-click', props.data[dataIndex]!, dataIndex)
 }
+
+onBeforeUnmount(() => {
+  applyPendingMove.cancel()
+})
 </script>
 
 <template>
@@ -249,19 +271,21 @@ function onClick(event: MouseEvent) {
         @click="onClick"
         @keydown="onKeydown"
         @pointerenter="activate"
-        @pointermove="activate"
+        @pointermove="onPointerMove"
         @pointerdown="activate"
         @pointerleave="onPointerLeave"
+        @pointercancel="deactivate"
         @blur="deactivate"
       >
         <span
-          v-for="(day, index) in days"
+          v-for="(cell, index) in cells"
           :key="index"
+          v-memo="[cell, barStyle, index === activeIndex]"
           role="img"
-          :aria-label="labelOf(day)"
+          :aria-label="cell.label"
           class="pxd-uptime-bar--day min-w-0 rounded-xs flex-1"
           :class="[
-            STATUS_CLASS_NAMES[resolveStatus(day)],
+            STATUS_CLASS_NAMES[cell.status],
             {
               'is-active outline-1 outline-offset-1 outline-gray-alpha-900': index === activeIndex,
             },

@@ -18,6 +18,8 @@ const props = withDefaults(defineProps<ImageGenerateProps>(), {
 
 const emits = defineEmits<ImageGenerateEmits>()
 
+const BLUR_STEPS = 4
+
 const hasImage = computed(() => Boolean(props.src))
 const status = computed<ImageGenerateStatus>(
   () => props.status ?? (hasImage.value ? 'done' : 'idle'),
@@ -36,7 +38,8 @@ const progressNow = computed(() =>
 )
 const imageStyle = computed(() => {
   const remaining = isGenerating.value ? 1 - (progressValue.value ?? 0) / 100 : 0
-  const blur = remaining > 0 ? 1.6 + remaining * 10.4 : 0
+  const blurStep = remaining > 0 ? Math.ceil(remaining * BLUR_STEPS) / BLUR_STEPS : 0
+  const blur = blurStep > 0 ? 1.6 + blurStep * 10.4 : 0
   const scale = 1 + remaining * 0.04
 
   return {
