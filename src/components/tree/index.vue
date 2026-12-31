@@ -435,7 +435,7 @@ defineExpose({
       role="tree"
       tabindex="0"
       class="pxd-tree m-0 relative w-full max-w-full rounded-inherit outline-none"
-      :class="{ 'min-h-22': loading && !rows.length, 'overflow-y-auto': selfScroll }"
+      :class="{ 'min-h-22': loading && !rows.length, 'overflow-y-auto overscroll-y-contain': selfScroll }"
       :style="containerStyle"
       :aria-busy="loading"
       :aria-multiselectable="multiple || undefined"
