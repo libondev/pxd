@@ -12,8 +12,6 @@ interface DragState {
   direction: ComponentDirection
   startClientPos: number
   startThumbPos: number
-  appliedClientPos: number
-  appliedThumbPos: number
   scrollArea: number
   maxScroll: number
 }
@@ -145,8 +143,6 @@ function updateScrollbarMetrics() {
     const maxScroll = isVertical ? maxScrollY : maxScrollX
 
     if (scrollArea !== drag.scrollArea || maxScroll !== drag.maxScroll) {
-      drag.startClientPos = drag.appliedClientPos
-      drag.startThumbPos = drag.appliedThumbPos
       drag.scrollArea = scrollArea
       drag.maxScroll = maxScroll
     }
@@ -217,9 +213,6 @@ function applyDragPosition() {
   const thumbPos = Math.max(0, Math.min(drag.scrollArea, drag.startThumbPos + delta))
   const offset = drag.scrollArea > 0 ? (thumbPos / drag.scrollArea) * drag.maxScroll : 0
 
-  drag.appliedThumbPos = thumbPos
-  drag.appliedClientPos = drag.startClientPos + (thumbPos - drag.startThumbPos)
-
   if (isVertical) {
     contentEl.scrollTop = offset
     verticalThumbTop.value = thumbPos
@@ -242,8 +235,6 @@ function startDrag(direction: ComponentDirection, clientPos: number, thumbPos: n
     direction,
     startClientPos: clientPos,
     startThumbPos: thumbPos,
-    appliedClientPos: clientPos,
-    appliedThumbPos: thumbPos,
     scrollArea: Math.max(0, trackSize - thumbSize),
     maxScroll: Math.max(0, scrollSize - clientSize),
   }

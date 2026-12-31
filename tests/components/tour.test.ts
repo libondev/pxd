@@ -93,11 +93,6 @@ function fireIntersection(isIntersecting: boolean) {
   }
 }
 
-function setDocumentHidden(hidden: boolean) {
-  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
-  document.dispatchEvent(new Event('visibilitychange'))
-}
-
 function makeMutableTarget(initial: { top: number; left: number; width: number; height: number }) {
   let rect = initial
   const target = document.createElement('button')
@@ -804,53 +799,6 @@ describe('tour step handling fixes', () => {
 
     expect(mask.style.top).toBe('500px')
     expect(mask.style.left).toBe('600px')
-
-    wrapper.unmount()
-  })
-
-  it('stops reading while the document is hidden and resumes when visible', async () => {
-    const { target, setRect } = makeMutableTarget({ top: 100, left: 200, width: 40, height: 20 })
-
-    const Demo = defineComponent({
-      components: { Tour },
-      setup() {
-        return { visible: ref(true), target }
-      },
-      template: `<Tour v-model="visible" :steps="[{ target: () => target }]" />`,
-    })
-
-    const wrapper = mount(Demo, { attachTo: document.body })
-    await flush()
-
-    const spy = vi.spyOn(target, 'getBoundingClientRect')
-
-    setDocumentHidden(true)
-    await nextFrame()
-    await nextFrame()
-
-    const callsWhileHidden = spy.mock.calls.length
-
-    setRect({ top: 300, left: 400, width: 60, height: 30 })
-    await nextFrame()
-    await nextFrame()
-
-    expect(spy.mock.calls.length).toBe(callsWhileHidden)
-
-    setDocumentHidden(false)
-
-    const mask = document.querySelector('.pxd-tour--mask') as HTMLElement
-
-    expect(spy.mock.calls.length).toBe(callsWhileHidden + 1)
-
-    await nextTick()
-
-    expect(mask.style.top).toBe('300px')
-
-    setRect({ top: 500, left: 600, width: 80, height: 40 })
-    await nextFrame()
-    await nextTick()
-
-    expect(mask.style.top).toBe('500px')
 
     wrapper.unmount()
   })

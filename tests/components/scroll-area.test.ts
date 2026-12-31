@@ -410,29 +410,6 @@ describe('scroll-area', () => {
     document.dispatchEvent(new MouseEvent('mouseup', { clientY: 50 }))
   })
 
-  it('does not re-anchor when metrics are unchanged during a drag', async () => {
-    const rafQueue = useQueuedRaf()
-    const { content } = await mountWithMetrics({})
-    rafQueue.flush()
-
-    const thumb = wrapper.find('.pxd-scroll-area--scrollbar-y .pxd-scroll-area--thumb').element
-    thumb.dispatchEvent(
-      new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientY: 0 }),
-    )
-    document.dispatchEvent(new MouseEvent('mousemove', { clientY: 20 }))
-    rafQueue.flush()
-
-    forceUpdate()
-    await nextTick()
-
-    document.dispatchEvent(new MouseEvent('mousemove', { clientY: 45 }))
-    rafQueue.flush()
-
-    expect(content.scrollTop).toBeCloseTo((45 / 70) * 400, 5)
-
-    document.dispatchEvent(new MouseEvent('mouseup', { clientY: 45 }))
-  })
-
   it('clamps at the boundary until the pointer returns within range', async () => {
     useImmediateRaf()
     const { content } = await mountWithMetrics({})

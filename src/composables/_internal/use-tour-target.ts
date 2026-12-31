@@ -2,7 +2,7 @@ import type { TourStep } from '../../components/tour/types'
 import type { MaybeRefOrGetter } from 'vue'
 import { computed, onBeforeUnmount, shallowRef, toValue } from 'vue'
 import { getElement, getStyle, resolveScrollBehavior } from '../../utils/dom.js'
-import { caf, cachedOff, cachedOn, raf } from '../../utils/event.js'
+import { caf, raf } from '../../utils/event.js'
 import { isServer } from '../../utils/is.js'
 import { useIntersectionObserver } from '../use-intersection-observer.js'
 
@@ -96,7 +96,7 @@ export function useTourTarget(options: UseTourTargetOptions) {
   }
 
   function startLoop() {
-    if (isServer() || animationFrame || !active || !inView || document.hidden) {
+    if (isServer() || animationFrame || !active || !inView) {
       return
     }
 
@@ -115,25 +115,12 @@ export function useTourTarget(options: UseTourTargetOptions) {
   function tick() {
     animationFrame = 0
 
-    if (!active || !inView || document.hidden) {
+    if (!active || !inView) {
       return
     }
 
     measure()
     animationFrame = raf(tick)
-  }
-
-  function onVisibilityChange() {
-    if (document.hidden) {
-      stopLoop()
-
-      return
-    }
-
-    if (active && inView) {
-      measure()
-      startLoop()
-    }
   }
 
   function detach() {
@@ -260,7 +247,7 @@ export function useTourTarget(options: UseTourTargetOptions) {
       return
     }
 
-    if (!active || document.hidden) {
+    if (!active) {
       return
     }
 
@@ -268,14 +255,9 @@ export function useTourTarget(options: UseTourTargetOptions) {
     startLoop()
   })
 
-  if (!isServer()) {
-    cachedOn(document, 'visibilitychange', onVisibilityChange)
-  }
-
   onBeforeUnmount(() => {
     cancel()
     stop()
-    cachedOff(document, 'visibilitychange', onVisibilityChange)
   })
 
   return {
