@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import type { BorderBeamProps } from './types'
 import { computed, shallowRef } from 'vue'
+import { useIntersectionObserver } from '../../composables/use-intersection-observer.js'
 import { useResizeObserver } from '../../composables/use-resize-observer.js'
 import { clampValue, toArray } from '../../utils/format.js'
 
@@ -17,6 +18,7 @@ const props = withDefaults(defineProps<BorderBeamProps>(), {
 
 const containerRef = shallowRef<HTMLElement>()
 const orbitPath = shallowRef('')
+const inView = shallowRef(true)
 const orbitTarget = computed(() => (props.variant === 'bottom' ? null : containerRef.value))
 
 const computedStyle = computed(() => {
@@ -37,6 +39,10 @@ const computedStyle = computed(() => {
   return style
 })
 
+const target = computed(() => (props.animated ? containerRef.value : undefined))
+
+const observerOptions = computed(() => ({ rootMargin: '64px' }))
+
 useResizeObserver(
   orbitTarget,
   (items) => {
@@ -50,6 +56,17 @@ useResizeObserver(
   },
   { box: 'border-box' },
 )
+
+const { observer } = useIntersectionObserver(
+  target,
+  ([{ entry }]) => {
+    inView.value = entry.isIntersecting
+  },
+  observerOptions,
+)
+
+const gated = computed(() => !!observer.value)
+const offscreen = computed(() => gated.value && !inView.value)
 
 function buildGradient(colors: string[]) {
   if (colors.length === 1) {
@@ -166,6 +183,7 @@ function arcSegment(rx: number, ry: number, x: number, y: number) {
     class="pxd-border-beam relative overflow-hidden"
     :data-variant="variant"
     :data-animated="animated"
+    :data-offscreen="offscreen ? '' : undefined"
     :data-orbit-ready="orbitPath ? '' : undefined"
     :style="computedStyle"
     v-bind="$attrs"
@@ -275,11 +293,19 @@ function arcSegment(rx: number, ry: number, x: number, y: number) {
 }
 
 .pxd-border-beam--glow .pxd-border-beam--track::before {
-  width: clamp(72px, min(46%, 180cqmin), 360px);
-  height: min(92px, 65%);
+  width: clamp(150px, min(56%, 190cqmin), 440px);
+  height: min(132px, 82%);
   opacity: 0.48;
   background: var(--pxd-border-beam-gradient);
-  filter: blur(22px) saturate(1.3);
+  filter: saturate(1.3);
+  mask-image: radial-gradient(
+    closest-side,
+    black 0%,
+    rgba(0, 0, 0, 0.86) 34%,
+    rgba(0, 0, 0, 0.46) 58%,
+    rgba(0, 0, 0, 0.14) 78%,
+    transparent 100%
+  );
 }
 
 .pxd-border-beam--stroke .pxd-border-beam--track::before {
@@ -359,6 +385,11 @@ function arcSegment(rx: number, ry: number, x: number, y: number) {
 
 .pxd-border-beam[data-animated='false'] .pxd-border-beam--track,
 .pxd-border-beam[data-animated='false'] .pxd-border-beam--track::before {
+  animation-play-state: paused;
+}
+
+.pxd-border-beam[data-offscreen] .pxd-border-beam--track,
+.pxd-border-beam[data-offscreen] .pxd-border-beam--track::before {
   animation-play-state: paused;
 }
 

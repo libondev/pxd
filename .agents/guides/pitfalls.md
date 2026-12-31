@@ -543,3 +543,9 @@ a comment beside the fix.
 - **Symptom**: The dialog layer ran a hand-written Tab trap and disabled its return-focus option, because the browser's modal containment and focus return already did the same thing.
 - **Cause**: Treating `<dialog>` like a `fixed` div with a native close button still means hand-owning focus, the way every non-native modal has to.
 - **Fix**: Dialogs rely on native containment and return; only an explicit `initialFocus` target is applied, post-flush and watching `[dialogRef, visible]` so a layer that starts visible (its dialog arrives with the client teleport) also gets it. Adding `trap` or `returnFocus` back to a dialog scope duplicates the browser.
+
+### Animating a non-composited property makes `filter: blur()` re-rasterize every frame
+
+- **Symptom**: `PBorderBeam`'s glow layer (`filter: blur(22px) saturate(1.3)`) kept the main thread busy even off-viewport, and the blur cost repeated every frame it orbited.
+- **Cause**: `offset-distance` is not a compositor-only property, so an element animated with it repaints each frame. Any `filter: blur()` on that element runs a full Gaussian rasterization per frame, not once per layout — unlike `transform`/`opacity` animations, which the compositor replays without a repaint.
+- **Fix**: Soften the light spot with a pre-softened gradient plus a multi-stop `mask-image: radial-gradient(...)` on a larger box instead of blurring a moving element. Per-pixel lookup filters such as `saturate()` stay cheap and can be kept. The bloom layer still uses `filter: blur()` — worth the same treatment if it shows up in profiles.

@@ -1,10 +1,56 @@
 import { mount } from '@vue/test-utils'
-import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import { nextTick } from 'vue'
 import BorderBeam from '../../src/components/border-beam/index.vue'
 import { installResizeObserverMock } from '../helpers/setup'
 
+type MockCallback = (entries: unknown[], observer: unknown) => void
+
+interface MockInstance {
+  callback: MockCallback
+  targets: Set<Element>
+}
+
+/** happy-dom delivers no IntersectionObserver callback; entries are replayed by hand. */
+const instances: MockInstance[] = []
+
+class MockIntersectionObserver {
+  targets = new Set<Element>()
+  callback: MockCallback
+
+  constructor(callback: MockCallback) {
+    this.callback = callback
+    instances.push(this)
+  }
+
+  observe(el: Element) {
+    this.targets.add(el)
+  }
+
+  unobserve(el: Element) {
+    this.targets.delete(el)
+  }
+
+  disconnect() {
+    this.targets.clear()
+  }
+}
+
+function fire(isIntersecting: boolean) {
+  for (const { callback, targets } of instances) {
+    callback(
+      Array.from(targets).map((target) => ({ target, isIntersecting })),
+      {},
+    )
+  }
+}
+
 describe('border-beam', () => {
+  beforeEach(() => {
+    instances.length = 0
+    vi.stubGlobal('IntersectionObserver', MockIntersectionObserver)
+  })
+
   afterEach(() => {
     vi.unstubAllGlobals()
   })
@@ -274,6 +320,53 @@ describe('border-beam', () => {
     expect(ro.observed()).toHaveLength(0)
     expect(wrapper.attributes('data-orbit-ready')).toBeUndefined()
     expect(wrapper.attributes('style') ?? '').not.toContain('--pxd-border-beam-path')
+
+    wrapper.unmount()
+  })
+
+  it('pauses offscreen and resumes when it re-enters the viewport', async () => {
+    const wrapper = mount(BorderBeam)
+    await nextTick()
+
+    expect(wrapper.attributes('data-offscreen')).toBeUndefined()
+
+    fire(false)
+    await nextTick()
+    expect(wrapper.attributes('data-offscreen')).toBe('')
+
+    fire(true)
+    await nextTick()
+    expect(wrapper.attributes('data-offscreen')).toBeUndefined()
+
+    wrapper.unmount()
+  })
+
+  it('does not observe while animated is false', async () => {
+    const wrapper = mount(BorderBeam, {
+      props: {
+        animated: false,
+      },
+    })
+    await nextTick()
+
+    expect(instances).toHaveLength(0)
+    expect(wrapper.attributes('data-offscreen')).toBeUndefined()
+
+    await wrapper.setProps({ animated: true })
+    await nextTick()
+
+    expect(instances).toHaveLength(1)
+
+    wrapper.unmount()
+  })
+
+  it('stays running when IntersectionObserver is unavailable', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined)
+
+    const wrapper = mount(BorderBeam)
+    await nextTick()
+
+    expect(wrapper.attributes('data-offscreen')).toBeUndefined()
 
     wrapper.unmount()
   })
