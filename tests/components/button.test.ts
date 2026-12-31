@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import Button from '../../src/components/button/index.vue'
 
 describe('button', () => {
@@ -121,18 +121,6 @@ describe('button', () => {
     wrapper.unmount()
   })
 
-  it('should render as a div when set as prop', async () => {
-    const wrapper = mount(Button, {
-      props: {
-        as: 'div',
-      },
-    })
-
-    expect(wrapper.element.tagName).toBe('DIV')
-
-    wrapper.unmount()
-  })
-
   it('defaults to a non-submitting button', () => {
     const wrapper = mount(Button, {
       slots: {
@@ -158,15 +146,44 @@ describe('button', () => {
     wrapper.unmount()
   })
 
-  it('omits type when rendered as a non-button element', () => {
+  it('blocks interaction when disabled', async () => {
+    const onClick = vi.fn()
     const wrapper = mount(Button, {
       props: {
-        as: 'a',
+        disabled: true,
+      },
+      attrs: { onClick },
+      slots: {
+        default: 'Save',
       },
     })
 
-    expect(wrapper.element.tagName).toBe('A')
-    expect(wrapper.attributes('type')).toBeUndefined()
+    expect(wrapper.attributes('disabled')).toBeDefined()
+
+    await wrapper.trigger('click')
+
+    expect(onClick).not.toHaveBeenCalled()
+
+    wrapper.unmount()
+  })
+
+  it('ignores clicks while loading', async () => {
+    const onClick = vi.fn()
+    const wrapper = mount(Button, {
+      props: {
+        loading: true,
+      },
+      attrs: { onClick },
+      slots: {
+        default: 'Save',
+      },
+    })
+
+    expect(wrapper.attributes('disabled')).toBeDefined()
+
+    await wrapper.trigger('click')
+
+    expect(onClick).not.toHaveBeenCalled()
 
     wrapper.unmount()
   })

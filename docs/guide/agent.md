@@ -428,6 +428,7 @@ A component appears in `snapshot` only when it declares itself to the bridge. To
 | `input-number` | `setValue`, `increment`, `decrement` |
 | `input-otp` | `setValue` |
 | `input-search` | `setValue`, `search`, `focus`, `blur`, `select` |
+| `link-button` | — |
 | `list` | `setValue`, `focus`, `dispatch` |
 | `mention` | `setValue`, `insertText`, `insertMention`, `replaceQuery`, `focus`, `blur`, `clear` |
 | `modal` | `setOpen` |

@@ -1,10 +1,10 @@
 # Link Button
 
-Inherit button style links.
+Links built on the [Button](/components/button) styles.
 
 ## Default
 
-LinkButton extends the [Button component](/components/button).
+LinkButton reuses the [Button](/components/button) styling on its own root element.
 
 ```vue demo
 <template>
@@ -32,9 +32,17 @@ Set `variant="link"` to convert it into a link in normal text form.
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
 | href | `string` | - | Paths starting with `/` or `#` render as `router-link` when the host registers one, otherwise as `a`; an empty value renders a plain `button` |
-| align | `'left' \| 'center' \| 'right'` | `left` | Horizontal alignment of the button content |
 | target | `'_blank' \| '_self' \| '_parent' \| '_top'` | `_self` | Browsing context of the link, e.g. `_blank` opens a new tab |
 | external-icon | `boolean` | - | Show an external link icon in the suffix |
+| align | `'left' \| 'center' \| 'right'` | `left` | Horizontal alignment of the button content |
+| variant | `'default' \| 'primary' \| 'error' \| 'error-subtle' \| 'warning' \| 'warning-subtle' \| 'success' \| 'success-subtle' \| 'ghost' \| 'simple' \| 'link'` | - | Colour scheme, one of `primary`, `error`, `error-subtle`, `warning`, `warning-subtle`, `success`, `success-subtle`, `ghost`, `simple` or `link` |
+| size | `'xs' \| 'sm' \| 'md' \| 'lg'` | - | Size preset controlling height, padding and font size |
+| shape | `'default' \| 'square' \| 'rounded'` | `default` | Corner radius, `square` removes it and `rounded` makes it fully round |
+| icon-only | `boolean` | `false` | Render as a square icon-only button with centered content |
+| text | `string` | - | Text rendered when the default slot is empty |
+| loading | `boolean` | - | Cover the button with a loading overlay and treat the link as disabled |
+| disabled | `boolean` | - | Disable the link, also implied by `loading` or a disabled group |
+| full-width | `boolean` | - | Stretch the link to fill the whole line |
 
 ## Events
 

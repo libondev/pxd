@@ -146,7 +146,6 @@ const submitted = ref(false)
 
 | Name | Type | Default | Description |
 | --- | --- | --- | --- |
-| as | `string \| object` | `button` | Element or component rendered instead of a native `button` |
 | variant | `'default' \| 'primary' \| 'error' \| 'error-subtle' \| 'warning' \| 'warning-subtle' \| 'success' \| 'success-subtle' \| 'ghost' \| 'simple' \| 'link'` | - | Colour scheme, one of `primary`, `error`, `error-subtle`, `warning`, `warning-subtle`, `success`, `success-subtle`, `ghost`, `simple` or `link` |
 | size | `'xs' \| 'sm' \| 'md' \| 'lg'` | - | Size preset controlling height, padding and font size |
 | shape | `'default' \| 'square' \| 'rounded'` | `default` | Corner radius, `square` removes it and `rounded` makes it fully round |
