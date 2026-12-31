@@ -15,20 +15,23 @@ function createScrollContainer(initial: ScrollMetrics) {
 
   const metrics: ScrollMetrics = { ...initial }
 
+  const clampTop = (value: number) =>
+    Math.max(0, Math.min(value, metrics.scrollHeight - metrics.clientHeight))
+
   Object.defineProperties(el, {
     scrollHeight: {
       configurable: true,
-      get: () => metrics.scrollHeight,
+      get: () => Math.round(metrics.scrollHeight),
     },
     clientHeight: {
       configurable: true,
-      get: () => metrics.clientHeight,
+      get: () => Math.round(metrics.clientHeight),
     },
     scrollTop: {
       configurable: true,
       get: () => metrics.scrollTop,
       set: (value: number) => {
-        metrics.scrollTop = value
+        metrics.scrollTop = clampTop(value)
       },
     },
   })
@@ -37,7 +40,7 @@ function createScrollContainer(initial: ScrollMetrics) {
     const requested = typeof arg === 'number' ? arg : arg?.top
 
     if (typeof requested === 'number') {
-      metrics.scrollTop = requested
+      metrics.scrollTop = clampTop(requested)
     }
 
     el.dispatchEvent(new Event('scroll'))

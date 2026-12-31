@@ -221,14 +221,14 @@ export function useStickToBottom(
     }
   }
 
-  function writeBottom(el: HTMLElement, bottom: number, settle = true, resetBudget = true) {
+  function writeBottom(el: HTMLElement, settle = true, resetBudget = true) {
     cancelJudge()
     clearUpwardGesture()
     quietUntil = 0
 
     writingBottom = true
     try {
-      el.scrollTo({ top: bottom, behavior: 'instant' })
+      el.scrollTo({ top: el.scrollHeight, behavior: 'instant' })
     } finally {
       writingBottom = false
     }
@@ -399,7 +399,7 @@ export function useStickToBottom(
       if (fromSettle) {
         settleQuietRuns = 0
       }
-      writeBottom(el, bottom, true, !fromSettle)
+      writeBottom(el, true, !fromSettle)
       return false
     }
 
@@ -470,7 +470,7 @@ export function useStickToBottom(
     }
 
     cancelSettle()
-    writeBottom(el, getBottomTop(el), following)
+    writeBottom(el, following)
   }
 
   function forceStickToBottom() {

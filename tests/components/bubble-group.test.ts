@@ -11,29 +11,32 @@ function patchScrollMetrics(
 ) {
   const metrics = { ...initial }
 
+  const clampTop = (value: number) =>
+    Math.max(0, Math.min(value, metrics.scrollHeight - metrics.clientHeight))
+
   Object.defineProperties(el, {
     scrollHeight: {
       configurable: true,
-      get: () => metrics.scrollHeight,
+      get: () => Math.round(metrics.scrollHeight),
     },
     clientHeight: {
       configurable: true,
-      get: () => metrics.clientHeight,
+      get: () => Math.round(metrics.clientHeight),
     },
     scrollTop: {
       configurable: true,
       get: () => metrics.scrollTop,
       set: (value: number) => {
-        metrics.scrollTop = value
+        metrics.scrollTop = clampTop(value)
       },
     },
   })
 
   const scrollTo = vi.fn((options?: ScrollToOptions | number) => {
     if (typeof options === 'number') {
-      metrics.scrollTop = options
+      metrics.scrollTop = clampTop(options)
     } else if (typeof options?.top === 'number') {
-      metrics.scrollTop = options.top
+      metrics.scrollTop = clampTop(options.top)
     }
 
     el.dispatchEvent(new Event('scroll'))
@@ -113,7 +116,7 @@ describe('bubble-group', () => {
     metrics.scrollHeight = 300
     await wrapper.setProps({ data: [{ id: 1 }, { id: 2 }, { id: 3 }] })
     await nextTick()
-    expect(scrollTo).toHaveBeenCalledWith({ top: 200, behavior: 'instant' })
+    expect(scrollTo).toHaveBeenCalledWith({ top: 300, behavior: 'instant' })
 
     metrics.scrollHeight = 500
     container.dispatchEvent(new Event('scroll'))
@@ -121,7 +124,7 @@ describe('bubble-group', () => {
 
     await wrapper.setProps({ data: [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4 }] })
     await nextTick()
-    expect(scrollTo).toHaveBeenLastCalledWith({ top: 400, behavior: 'instant' })
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 500, behavior: 'instant' })
 
     wrapper.unmount()
   })
@@ -143,7 +146,7 @@ describe('bubble-group', () => {
     })
     await flushRaf()
 
-    expect(scrollTo).toHaveBeenLastCalledWith({ top: 1120, behavior: 'instant' })
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 1920, behavior: 'instant' })
     expect(container.scrollTop).toBe(1120)
 
     wrapper.unmount()

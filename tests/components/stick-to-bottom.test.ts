@@ -11,29 +11,32 @@ function patchScrollMetrics(
 ) {
   const metrics = { ...initial }
 
+  const clampTop = (value: number) =>
+    Math.max(0, Math.min(value, metrics.scrollHeight - metrics.clientHeight))
+
   Object.defineProperties(el, {
     scrollHeight: {
       configurable: true,
-      get: () => metrics.scrollHeight,
+      get: () => Math.round(metrics.scrollHeight),
     },
     clientHeight: {
       configurable: true,
-      get: () => metrics.clientHeight,
+      get: () => Math.round(metrics.clientHeight),
     },
     scrollTop: {
       configurable: true,
       get: () => metrics.scrollTop,
       set: (value: number) => {
-        metrics.scrollTop = value
+        metrics.scrollTop = clampTop(value)
       },
     },
   })
 
   const scrollTo = vi.fn((options?: ScrollToOptions | number) => {
     if (typeof options === 'number') {
-      metrics.scrollTop = options
+      metrics.scrollTop = clampTop(options)
     } else if (typeof options?.top === 'number') {
-      metrics.scrollTop = options.top
+      metrics.scrollTop = clampTop(options.top)
     }
 
     el.dispatchEvent(new Event('scroll'))
@@ -794,6 +797,79 @@ describe('PStickToBottom', () => {
     metrics.scrollHeight = 2400
     vm.stickIfNeeded()
     expect(container.scrollTop).toBe(1520)
+
+    wrapper.unmount()
+  })
+
+  it('lands on the true fractional bottom instead of the rounded scroll range', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics, scrollTo } = patchScrollMetrics(container, {
+      scrollHeight: 600.4,
+      clientHeight: 100,
+      scrollTop: 0,
+    })
+    await flushRaf()
+
+    expect(container.scrollTop).toBe(metrics.scrollHeight - metrics.clientHeight)
+    expect(container.scrollTop).toBeCloseTo(500.4)
+
+    scrollTo.mockClear()
+    await flushRaf()
+    await flushRaf()
+    await flushRaf()
+    expect(scrollTo).not.toHaveBeenCalled()
+    expect(container.scrollTop).toBeCloseTo(500.4)
+
+    wrapper.unmount()
+  })
+
+  it('sticks to the true bottom for different fractional content heights', async () => {
+    const cases = [600.4, 601.3]
+
+    for (const scrollHeight of cases) {
+      const wrapper = mount(StickToBottom, {
+        slots: { default: '<div>content</div>' },
+      })
+
+      const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+      const { metrics } = patchScrollMetrics(container, {
+        scrollHeight,
+        clientHeight: 100,
+        scrollTop: 0,
+      })
+      await flushRaf()
+
+      expect(container.scrollTop).toBe(metrics.scrollHeight - metrics.clientHeight)
+      expect(container.scrollTop).toBeCloseTo(scrollHeight - 100)
+
+      wrapper.unmount()
+    }
+  })
+
+  it('does not rewrite the bottom when the rounded range overshoots the true bottom by nearly a pixel', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics, scrollTo } = patchScrollMetrics(container, {
+      scrollHeight: 600.5,
+      clientHeight: 100.4999,
+      scrollTop: 0,
+    })
+    await flushRaf()
+
+    expect(container.scrollTop).toBe(metrics.scrollHeight - metrics.clientHeight)
+
+    scrollTo.mockClear()
+    await flushRaf()
+    await flushRaf()
+    await flushRaf()
+    expect(scrollTo).not.toHaveBeenCalled()
 
     wrapper.unmount()
   })

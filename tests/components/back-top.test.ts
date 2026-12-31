@@ -201,6 +201,57 @@ describe('back-top', () => {
     vi.unstubAllGlobals()
   })
 
+  it('clamps the bottom scroll to the true fractional bottom', async () => {
+    const host = document.createElement('div')
+
+    host.style.overflowY = 'auto'
+    document.body.appendChild(host)
+
+    const metrics = { scrollHeight: 600.4, clientHeight: 100, scrollTop: 0 }
+
+    Object.defineProperties(host, {
+      scrollHeight: { configurable: true, get: () => Math.round(metrics.scrollHeight) },
+      clientHeight: { configurable: true, get: () => Math.round(metrics.clientHeight) },
+      scrollTop: {
+        configurable: true,
+        get: () => metrics.scrollTop,
+        set: (value: number) => {
+          metrics.scrollTop = value
+        },
+      },
+    })
+
+    const scrollTo = vi.fn((options?: ScrollToOptions | number) => {
+      const top = typeof options === 'number' ? options : (options?.top ?? 0)
+      metrics.scrollTop = Math.max(0, Math.min(top, metrics.scrollHeight - metrics.clientHeight))
+    })
+    host.scrollTo = scrollTo as unknown as HTMLElement['scrollTo']
+
+    const wrapper = mount(BackTop, {
+      props: {
+        appendToBody: false,
+        scrollContainer: host,
+        scrollTarget: 'bottom',
+        scrollBehavior: 'instant',
+        visibleThreshold: 30,
+      },
+      attachTo: document.body,
+    })
+    await flushFrames()
+
+    const backTop = wrapper.find('[data-back-top]').element as HTMLElement
+    expect(backTop.style.display).not.toBe('none')
+
+    await wrapper.find('[data-back-top]').trigger('click')
+    await flushFrames()
+
+    expect(scrollTo).toHaveBeenCalledWith({ top: 600, left: 0, behavior: 'instant' })
+    expect(metrics.scrollTop).toBeCloseTo(500.4)
+
+    wrapper.unmount()
+    host.remove()
+  })
+
   it('stays hidden across a hide and restore of the session', async () => {
     const resize = installResizeObserverMock()
     const host = document.createElement('div')

@@ -138,10 +138,7 @@ function onActionClick(ev: PointerEvent) {
     return
   }
 
-  const top =
-    props.scrollTarget === 'bottom'
-      ? Math.max(0, scrollContainerEl.value.scrollHeight - scrollContainerEl.value.clientHeight)
-      : 0
+  const top = props.scrollTarget === 'bottom' ? scrollContainerEl.value.scrollHeight : 0
 
   scrollHost.scrollTo({
     top,
