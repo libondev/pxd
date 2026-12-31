@@ -46,7 +46,7 @@ pxd/
 
 Required checks after an edit, in order:
 
-- `vp lint` — type-aware lint + type check in one pass (shortest path to the first failure; exits non-zero on errors).
+- `vp lint:fix` — type-aware lint + type check in one pass (shortest path to the first failure; exits non-zero on errors).
 - `vp check --continue-on-error` — format, lint and type diagnostics together; `--continue-on-error` ensures a format issue does not hide lint or type errors. Use `vp check --fix` to apply safe fixes.
 - `vp test run` — full suite before finishing. `vp test run --since-last-run` is experimental and may select zero tests, so never treat it as a substitute for the full suite; use `--last-failed` only to retry known failures.
 - `vpr <script>` — run a `package.json` script through Vite+ (e.g. `vpr build:lib`); `vp install` installs with the pinned package manager.
@@ -122,11 +122,3 @@ Then consult the relevant file:
 After resolving a new issue, append the lesson to `.agents/guides/pitfalls.md` — only when the lesson
 transfers, per the criteria in that file.
 After discovering a reusable pattern, append to `.agents/guides/patterns.md`.
-
-## Skills (.agents/skills/)
-
-Always edit skills under `.agents/skills/`.
-
-- `vue-best-practices` — vue-tsc, Volar, props typing (`withDefaults` union defaults first)
-- `web-design-guidelines` — UI / accessibility review against the Web Interface Guidelines
-- `adversarial-reviewer` — the hostile review pass referenced under Thinking Principles
