@@ -333,7 +333,7 @@ defineExpose({
 
     <template #default="{ contentClass }">
       <ul
-        class="pxd-todo-list--content m-0 ps-2.5 py-2 gap-1 text-sm max-h-40 flex scrollbar-gutter-stable list-none flex-col overflow-y-auto overscroll-contain"
+        class="pxd-todo-list--content m-0 ps-2.5 py-2 gap-1 text-sm max-h-40 flex scrollbar-gutter-stable list-none flex-col overflow-y-auto overscroll-y-contain"
         :class="contentClass"
       >
         <li v-if="currentItems.length === 0" class="pxd-todo-list--empty text-foreground-secondary">
