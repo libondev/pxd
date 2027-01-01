@@ -412,6 +412,7 @@ A component appears in `snapshot` only when it declares itself to the bridge. To
 | `collapse` | `setOpen`, `toggle` |
 | `color-picker` | `setValue` |
 | `command` | `setOpen`, `setQuery` |
+| `context-map` | `setValue`, `setView` |
 | `context-usage` | — |
 | `countdown` | `reset` |
 | `date-picker` | `setValue`, `setOpen` |

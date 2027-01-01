@@ -17,6 +17,7 @@ These pages ship with the `pxd` package and match the installed version. Read th
 
 - [Approval Card](components/approval-card.md)
 - [Bubble](components/bubble.md)
+- [Context Map](components/context-map.md)
 - [Context Usage](components/context-usage.md)
 - [Effort Slider](components/effort-slider.md)
 - [Feedback Bar](components/feedback-bar.md)

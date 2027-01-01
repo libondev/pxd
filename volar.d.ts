@@ -35,6 +35,7 @@ declare module 'vue' {
     PColorPicker: (typeof import('pxd/components/color-picker'))['default']
     PCommand: (typeof import('pxd/components/command'))['default']
     PConfigProvider: (typeof import('pxd/components/config-provider'))['default']
+    PContextMap: (typeof import('pxd/components/context-map'))['default']
     PContextUsage: (typeof import('pxd/components/context-usage'))['default']
     PCopyButton: (typeof import('pxd/components/copy-button'))['default']
     PCountdown: (typeof import('pxd/components/countdown'))['default']

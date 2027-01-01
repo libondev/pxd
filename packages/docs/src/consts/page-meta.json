@@ -99,6 +99,10 @@
     "title": "Config Provider",
     "description": "Config Provider is used for providing global configurations,"
   },
+  "/components/context-map": {
+    "title": "Context Map",
+    "description": "An interactive ordered treemap showing what fills an AI agent's context window—system prompts, tools, memory, files, chat history, tool results, and compaction…"
+  },
   "/components/context-usage": {
     "title": "Context Usage",
     "description": "A segmented bar that shows how an AI context window is filled."

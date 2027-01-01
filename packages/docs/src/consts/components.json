@@ -125,6 +125,11 @@
     "category": "Utilities"
   },
   {
+    "camelized": "Context Map",
+    "name": "context-map",
+    "category": "AI"
+  },
+  {
     "camelized": "Context Usage",
     "name": "context-usage",
     "category": "AI"
