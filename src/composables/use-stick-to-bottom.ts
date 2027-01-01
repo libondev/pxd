@@ -11,7 +11,6 @@ const INTERACTION_QUIET_MS = 350
 const UPWARD_GESTURE_MS = 250
 const USER_INTENT_MS = 300
 const SUBPIXEL_SLACK = 1
-const SETTLE_QUIET_FRAMES = 3
 const MAX_SETTLE_FRAMES = 30
 
 const UPWARD_SCROLL_KEYS = new Set(['ArrowUp', 'PageUp', 'Home'])
@@ -103,9 +102,11 @@ export function useStickToBottom(
   let judgeBottom = 0
 
   let settleFrame = 0
-  let settleQuietRuns = 0
   let settleTotalRuns = 0
-  let settleHeight = -1
+
+  let probeTop = -1
+  let probeHeight = -1
+  let probeClientHeight = -1
 
   let quietUntil = 0
   let userIntentUntil = 0
@@ -197,9 +198,7 @@ export function useStickToBottom(
       caf(settleFrame)
       settleFrame = 0
     }
-    settleQuietRuns = 0
     settleTotalRuns = 0
-    settleHeight = -1
   }
 
   function releaseFollow() {
@@ -210,21 +209,21 @@ export function useStickToBottom(
     isAtBottom.value = false
   }
 
-  function scheduleSettle(height: number, resetBudget = false) {
+  function scheduleSettle(resetBudget = false) {
     if (resetBudget) {
       settleTotalRuns = 0
-      settleQuietRuns = 0
     }
-    settleHeight = height
     if (!settleFrame && settleTotalRuns < MAX_SETTLE_FRAMES) {
       settleFrame = raf(settleTick)
     }
   }
 
-  function writeBottom(el: HTMLElement, settle = true, resetBudget = true) {
+  function writeBottom(el: HTMLElement, settle = true, resetBudget = true): boolean {
     cancelJudge()
     clearUpwardGesture()
     quietUntil = 0
+
+    const before = el.scrollTop
 
     writingBottom = true
     try {
@@ -234,12 +233,21 @@ export function useStickToBottom(
     }
 
     const height = el.scrollHeight
-    syncSnapshot(el, el.scrollTop, height, el.clientHeight)
+    const clientHeight = el.clientHeight
+    const top = el.scrollTop
+
+    syncSnapshot(el, top, height, clientHeight)
     isAtBottom.value = true
 
+    probeTop = top
+    probeHeight = height
+    probeClientHeight = clientHeight
+
     if (settle) {
-      scheduleSettle(height, resetBudget)
+      scheduleSettle(resetBudget)
     }
+
+    return top !== before
   }
 
   function absorbUpward(el: HTMLElement, top: number): 'none' | 'down' | 'user' | 'layout' {
@@ -395,16 +403,26 @@ export function useStickToBottom(
       return false
     }
 
-    if (bottom - top > SUBPIXEL_SLACK) {
-      if (fromSettle) {
-        settleQuietRuns = 0
-      }
-      writeBottom(el, true, !fromSettle)
+    if (
+      fromSettle &&
+      top === probeTop &&
+      height === probeHeight &&
+      clientHeight === probeClientHeight
+    ) {
+      resetUpwardTravel()
+      syncSnapshot(el, top, height, clientHeight)
+      return true
+    }
+
+    const moved = writeBottom(el, true, !fromSettle)
+
+    if (moved) {
       return false
     }
 
+    cancelSettle()
     resetUpwardTravel()
-    syncSnapshot(el, top, height, clientHeight)
+    syncSnapshot(el, el.scrollTop, el.scrollHeight, el.clientHeight)
     return true
   }
 
@@ -427,20 +445,7 @@ export function useStickToBottom(
       return
     }
 
-    const height = el.scrollHeight
-
-    if (height !== settleHeight) {
-      settleHeight = height
-      settleQuietRuns = 0
-    } else {
-      settleQuietRuns++
-    }
-
-    if (settleQuietRuns < SETTLE_QUIET_FRAMES && settleTotalRuns < MAX_SETTLE_FRAMES) {
-      settleFrame = raf(settleTick)
-    } else {
-      cancelSettle()
-    }
+    cancelSettle()
   }
 
   function update() {
@@ -491,8 +496,8 @@ export function useStickToBottom(
       return
     }
 
-    if (following && tryStick(el, false)) {
-      scheduleSettle(el.scrollHeight, true)
+    if (following) {
+      tryStick(el, false)
     }
   }
 
@@ -653,7 +658,7 @@ export function useStickToBottom(
         !(quietUntil > 0 && performance.now() < quietUntil) &&
         !isUpwardGestureActive()
       ) {
-        scheduleSettle(height, false)
+        scheduleSettle()
       }
       return
     }
@@ -721,6 +726,9 @@ export function useStickToBottom(
           return
         }
 
+        probeTop = -1
+        probeHeight = -1
+        probeClientHeight = -1
         syncSnapshot(el)
         cleanups = [
           cachedOn(el, 'scroll', handleScroll, { passive: true }),

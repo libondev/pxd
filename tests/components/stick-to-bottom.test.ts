@@ -874,6 +874,99 @@ describe('PStickToBottom', () => {
     wrapper.unmount()
   })
 
+  it('re-sticks when content grows by a subpixel amount after landing on the fractional bottom', async () => {
+    const resize = installResizeObserverMock()
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(container, {
+      scrollHeight: 600.4,
+      clientHeight: 100,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    expect(container.scrollTop).toBeCloseTo(500.4)
+
+    metrics.scrollHeight = 600.7
+    resize.fireBox('border-box')
+
+    expect(container.scrollTop).toBeCloseTo(500.7)
+    expect(metrics.scrollHeight - container.scrollTop - metrics.clientHeight).toBeCloseTo(0)
+
+    wrapper.unmount()
+    vi.unstubAllGlobals()
+  })
+
+  it('does not rewrite the bottom repeatedly or spin settle when already at the true bottom', async () => {
+    const wrapper = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+
+    const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { scrollTo } = patchScrollMetrics(container, {
+      scrollHeight: 600.7,
+      clientHeight: 100,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    expect(container.scrollTop).toBeCloseTo(500.7)
+    scrollTo.mockClear()
+
+    const vm = wrapper.vm as unknown as { isAtBottom: boolean; stickIfNeeded: () => void }
+    vm.stickIfNeeded()
+    await flushRaf()
+    await flushRaf()
+    await flushRaf()
+
+    const callsAfterStick = scrollTo.mock.calls.length
+    expect(container.scrollTop).toBeCloseTo(500.7)
+    expect(vm.isAtBottom).toBe(true)
+    expect(callsAfterStick).toBeLessThanOrEqual(1)
+
+    await flushRaf()
+    await flushRaf()
+    await flushRaf()
+    expect(scrollTo).toHaveBeenCalledTimes(callsAfterStick)
+
+    wrapper.unmount()
+  })
+
+  it('lands on the same fractional bottom after subpixel growth and on a fresh mount', async () => {
+    const grown = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+    const grownContainer = grown.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const { metrics } = patchScrollMetrics(grownContainer, {
+      scrollHeight: 600.4,
+      clientHeight: 100,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    metrics.scrollHeight = 600.7
+    ;(grown.vm as unknown as { stickIfNeeded: () => void }).stickIfNeeded()
+    const grownOffset = metrics.scrollHeight - grownContainer.scrollTop - metrics.clientHeight
+    grown.unmount()
+
+    const fresh = mount(StickToBottom, {
+      slots: { default: '<div>content</div>' },
+    })
+    const freshContainer = fresh.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
+    const freshMetrics = patchScrollMetrics(freshContainer, {
+      scrollHeight: 600.7,
+      clientHeight: 100,
+      scrollTop: 0,
+    })
+    await flushRaf()
+    const freshOffset = freshMetrics.metrics.scrollHeight - freshContainer.scrollTop - 100
+    fresh.unmount()
+
+    expect(grownOffset).toBeCloseTo(0)
+    expect(freshOffset).toBeCloseTo(0)
+    expect(grownOffset).toBeCloseTo(freshOffset)
+  })
+
   it('does not scroll upward or re-enter settle when scrollTop sits fractionally above integer max', async () => {
     const wrapper = mount(StickToBottom, {
       slots: { default: '<div>content</div>' },
@@ -881,17 +974,21 @@ describe('PStickToBottom', () => {
 
     const container = wrapper.find('.pxd-stick-to-bottom--wrapper').element as HTMLElement
     const { scrollTo } = patchScrollMetrics(container, {
-      scrollHeight: 734,
+      scrollHeight: 734.4,
       clientHeight: 160,
       scrollTop: 574.4,
     })
     await flushRaf()
-    scrollTo.mockClear()
 
     const vm = wrapper.vm as unknown as { stickIfNeeded: () => void }
     vm.stickIfNeeded()
     await flushRaf()
+    expect(container.scrollTop).toBe(574.4)
 
+    scrollTo.mockClear()
+    await flushRaf()
+    await flushRaf()
+    await flushRaf()
     expect(scrollTo).not.toHaveBeenCalled()
     expect(container.scrollTop).toBe(574.4)
 
