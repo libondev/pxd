@@ -826,45 +826,50 @@ defineExpose({
           <div
             v-for="lane in layout.lanes"
             :key="lane.agent.id"
-            class="pxd-subagents--lane-mark flex items-center"
+            class="pxd-subagents--lane-mark flex items-start"
             :data-color="lane.color"
             :style="{ height: `${lane.height}px` }"
           >
-            <slot name="lane" v-bind="laneScope(lane)">
-              <div
-                class="pxd-subagents--lane-label gap-2.5 pl-4 pr-3 min-w-0 flex flex-1 items-center"
-              >
-                <img
-                  v-if="typeof lane.agent.icon === 'string'"
-                  :src="lane.agent.icon"
-                  alt=""
-                  class="pxd-subagents--lane-icon size-4 rounded-xs shrink-0 object-cover"
-                />
-                <component
-                  :is="lane.agent.icon"
-                  v-else-if="lane.agent.icon"
-                  class="pxd-subagents--lane-icon size-4 shrink-0"
-                />
-                <span
-                  v-else
-                  class="pxd-subagents--lane-dot size-2 shrink-0 rounded-full"
-                  aria-hidden="true"
-                />
-                <div class="pxd-subagents--lane-meta gap-0.5 min-w-0 flex flex-1 flex-col">
+            <div
+              class="pxd-subagents--lane-anchor min-w-0 flex w-full items-center"
+              :style="{ height: `${Math.max(1, props.laneHeight)}px` }"
+            >
+              <slot name="lane" v-bind="laneScope(lane)">
+                <div
+                  class="pxd-subagents--lane-label gap-2.5 pl-4 pr-3 min-w-0 flex flex-1 items-center"
+                >
+                  <img
+                    v-if="typeof lane.agent.icon === 'string'"
+                    :src="lane.agent.icon"
+                    alt=""
+                    class="pxd-subagents--lane-icon size-4 rounded-xs shrink-0 object-cover"
+                  />
+                  <component
+                    :is="lane.agent.icon"
+                    v-else-if="lane.agent.icon"
+                    class="pxd-subagents--lane-icon size-4 shrink-0"
+                  />
                   <span
-                    class="pxd-subagents--lane-name text-sm font-medium leading-tight truncate text-foreground"
-                  >
-                    {{ laneName(lane.agent) }}
-                  </span>
-                  <span
-                    v-if="lane.agent.description != null && lane.agent.description !== ''"
-                    class="pxd-subagents--lane-description text-xs leading-tight truncate text-foreground-secondary"
-                  >
-                    {{ lane.agent.description }}
-                  </span>
+                    v-else
+                    class="pxd-subagents--lane-dot size-2 shrink-0 rounded-full"
+                    aria-hidden="true"
+                  />
+                  <div class="pxd-subagents--lane-meta gap-0.5 min-w-0 flex flex-1 flex-col">
+                    <span
+                      class="pxd-subagents--lane-name text-sm font-medium leading-tight truncate text-foreground"
+                    >
+                      {{ laneName(lane.agent) }}
+                    </span>
+                    <span
+                      v-if="lane.agent.description != null && lane.agent.description !== ''"
+                      class="pxd-subagents--lane-description text-xs leading-tight truncate text-foreground-secondary"
+                    >
+                      {{ lane.agent.description }}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </slot>
+              </slot>
+            </div>
           </div>
         </div>
 
@@ -1242,7 +1247,7 @@ defineExpose({
 }
 
 .pxd-subagents--task:hover {
-  z-index: 1;
+  z-index: 2;
   border-color: hsl(var(--subagents-accent));
   box-shadow: 0 0 0 2px color-mix(in srgb, hsl(var(--subagents-accent)) 20%, transparent);
 }
@@ -1299,6 +1304,14 @@ defineExpose({
 .pxd-subagents--task[data-selected='true'],
 .pxd-subagents--plot[data-chained='true'] .pxd-subagents--task[data-highlighted='true'] {
   box-shadow: 0 0 0 1.5px hsl(var(--subagents-accent));
+}
+
+.pxd-subagents--plot[data-chained='true'] .pxd-subagents--task[data-highlighted='true'] {
+  z-index: 1;
+}
+
+.pxd-subagents--task[data-selected='true'] {
+  z-index: 2;
 }
 
 .pxd-subagents--plot[data-chained='true']

@@ -142,6 +142,101 @@ const tasks = [
 </template>
 ```
 
+## Parallel Tasks
+
+Overlapping tasks on the same lane automatically stack into sub-rows at their actual timestamps, while subsequent waves reuse freed sub-rows and sequential short tasks stay on a single row.
+
+```vue demo
+<script setup>
+import { ref } from 'vue'
+
+const agents = [
+  { id: 'orchestrator', label: 'Orchestrator', description: 'Opus 5.5', role: 'orchestrator' },
+  { id: 'reviewer', label: 'Reviewer', description: 'Sonnet 5.5', role: 'agent' },
+  { id: 'publisher', label: 'Publisher', description: 'GPT-6 Sol', role: 'agent' },
+]
+
+const tasks = [
+  {
+    id: 'dispatch-home',
+    agent: 'orchestrator',
+    label: 'Dispatch home',
+    start: 0,
+    duration: 400,
+    status: 'completed',
+  },
+  {
+    id: 'dispatch-settings',
+    agent: 'orchestrator',
+    label: 'Dispatch settings',
+    start: 400,
+    duration: 400,
+    status: 'completed',
+  },
+  {
+    id: 'audit-home',
+    agent: 'reviewer',
+    label: 'Audit home page',
+    start: 400,
+    duration: 4600,
+    from: 'dispatch-home',
+    status: 'error',
+  },
+  {
+    id: 'audit-settings',
+    agent: 'reviewer',
+    label: 'Audit settings page',
+    start: 800,
+    duration: 4400,
+    from: 'dispatch-settings',
+    status: 'completed',
+  },
+  {
+    id: 'retry-home',
+    agent: 'orchestrator',
+    label: 'Retry home',
+    start: 5400,
+    duration: 400,
+    from: 'audit-home',
+    status: 'completed',
+  },
+  {
+    id: 'verify-home',
+    agent: 'reviewer',
+    label: 'Re-audit home page',
+    start: 5800,
+    duration: 3600,
+    from: 'retry-home',
+    status: 'completed',
+  },
+  {
+    id: 'verify-a11y',
+    agent: 'reviewer',
+    label: 'Check accessibility',
+    start: 5900,
+    duration: 3500,
+    from: 'audit-settings',
+    status: 'running',
+  },
+  {
+    id: 'publish',
+    agent: 'publisher',
+    label: 'Publish report',
+    start: 9800,
+    duration: 2200,
+    from: ['verify-home', 'verify-a11y'],
+    status: 'pending',
+  },
+]
+
+const selected = ref('verify-home')
+</script>
+
+<template>
+  <PSubagents v-model="selected" :agents="agents" :data="tasks" />
+</template>
+```
+
 ## Cursor Playback
 
 `v-model:current-time`: cursor drag, axis click, horizontal scroll and arrow keys move the timeline under the fixed center cursor; `scrubbable: false` makes it read-only.

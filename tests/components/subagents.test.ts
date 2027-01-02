@@ -1089,4 +1089,37 @@ describe('subagents', () => {
 
     wrapper.unmount()
   })
+
+  it('stacks parallel overlapping tasks on sub-rows and aligns lane labels to the first row', () => {
+    const wrapper = mount(Subagents, {
+      props: {
+        agents: [
+          { id: 'worker', label: 'Worker' },
+          { id: 'after', label: 'After' },
+        ],
+        data: [
+          { id: 'p1', agent: 'worker', label: 'Task A', start: 0, duration: 200 },
+          { id: 'p2', agent: 'worker', label: 'Task B', start: 0, duration: 200 },
+          { id: 'n1', agent: 'after', label: 'Next', start: 0, duration: 100 },
+        ],
+      },
+    })
+    const first = taskButton(wrapper, 'p1').element as HTMLElement
+    const second = taskButton(wrapper, 'p2').element as HTMLElement
+    const marks = wrapper.findAll('.pxd-subagents--lane-mark')
+    const anchors = wrapper.findAll('.pxd-subagents--lane-anchor')
+    const laneLine = wrapper.find('.pxd-subagents--lane-line').element as HTMLElement
+    const plot = wrapper.find('.pxd-subagents--plot').element as HTMLElement
+
+    expect(first.style.left).toBe(second.style.left)
+    expect(first.style.width).toBe(second.style.width)
+    expect(first.style.top).not.toBe(second.style.top)
+    expect((marks[0].element as HTMLElement).style.height).toBe('78px')
+    expect((anchors[0].element as HTMLElement).style.height).toBe('44px')
+    expect((marks[1].element as HTMLElement).style.height).toBe('44px')
+    expect(laneLine.style.top).toBe('78px')
+    expect(plot.style.height).toBe('122px')
+
+    wrapper.unmount()
+  })
 })

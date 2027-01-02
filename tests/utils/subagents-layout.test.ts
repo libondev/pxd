@@ -156,12 +156,13 @@ describe('subagentsLayout', () => {
     expect(layout.tasks[0]).toMatchObject({ y: 12, height: 32, centerY: 28 })
   })
 
-  it('keeps overlapping tasks in one lane on a single row with a minimum gap', () => {
-    const layout = subagentsLayout({
-      agents: [{ id: 'control' }],
+  it('stacks partial and fully overlapping tasks on sub-rows at their true positions and shifts following lanes', () => {
+    const partial = subagentsLayout({
+      agents: [{ id: 'control' }, { id: 'after' }],
       data: [
         { id: 'a', agent: 'control', start: 0, duration: 100 },
         { id: 'b', agent: 'control', start: 50, duration: 100 },
+        { id: 'c', agent: 'after', start: 0, duration: 50 },
       ],
       range: [0, 250],
       width: 250,
@@ -169,8 +170,137 @@ describe('subagentsLayout', () => {
       foldGaps: false,
     })
 
-    expect(layout.tasks[0].y).toBe(layout.tasks[1].y)
-    expect(layout.tasks[1].x).toBeGreaterThanOrEqual(layout.tasks[0].x + layout.tasks[0].width + 2)
+    expect(partial.lanes[0]).toMatchObject({ top: 0, height: 78, rows: 2 })
+    expect(partial.lanes[1]).toMatchObject({ top: 78, height: 44, rows: 1 })
+    expect(partial.height).toBe(122)
+    expect(partial.tasks[0]).toMatchObject({ row: 0, x: 0, width: 100, y: 8 })
+    expect(partial.tasks[1]).toMatchObject({ row: 1, x: 50, width: 100, y: 42 })
+    expect(partial.tasks[2]).toMatchObject({ row: 0, x: 0, width: 50, y: 86 })
+
+    const exact = subagentsLayout({
+      agents: [{ id: 'control' }],
+      data: [
+        { id: 'a', agent: 'control', start: 0, duration: 200 },
+        { id: 'b', agent: 'control', start: 0, duration: 200 },
+      ],
+      range: [0, 200],
+      width: 200,
+      laneHeight: 44,
+      foldGaps: false,
+    })
+
+    expect(exact.lanes[0]).toMatchObject({ height: 78, rows: 2 })
+    expect(exact.tasks[0]).toMatchObject({ row: 0, x: 0, width: 200, y: 8 })
+    expect(exact.tasks[1]).toMatchObject({ row: 1, x: 0, width: 200, y: 42 })
+  })
+
+  it('reuses existing sub-rows for later waves of parallel tasks', () => {
+    const layout = subagentsLayout({
+      agents: [{ id: 'control' }],
+      data: [
+        { id: 'w1a', agent: 'control', start: 0, duration: 100 },
+        { id: 'w1b', agent: 'control', start: 20, duration: 100 },
+        { id: 'w2a', agent: 'control', start: 150, duration: 100 },
+        { id: 'w2b', agent: 'control', start: 160, duration: 100 },
+      ],
+      range: [0, 300],
+      width: 300,
+      laneHeight: 44,
+      foldGaps: false,
+    })
+
+    expect(layout.lanes[0]).toMatchObject({ rows: 2, height: 78 })
+    expect(layout.tasks.map((task) => task.row)).toEqual([0, 1, 0, 1])
+  })
+
+  it('keeps sequential short tasks and back-to-back edge tasks on a single row', () => {
+    const short = subagentsLayout({
+      agents: [{ id: 'control' }],
+      data: [
+        { id: 'a', agent: 'control', start: 0, duration: 2 },
+        { id: 'b', agent: 'control', start: 2, duration: 2 },
+      ],
+      range: [0, 200],
+      width: 200,
+      laneHeight: 44,
+      foldGaps: false,
+    })
+
+    expect(short.lanes[0]).toMatchObject({ rows: 1, height: 44 })
+    expect(short.tasks[0]).toMatchObject({ row: 0, x: 0, width: 10 })
+    expect(short.tasks[1]).toMatchObject({ row: 0, x: 12, width: 10 })
+
+    const backToBack = subagentsLayout({
+      agents: [{ id: 'control' }],
+      data: [
+        { id: 'a', agent: 'control', start: 0, duration: 100 },
+        { id: 'b', agent: 'control', start: 100, duration: 100 },
+      ],
+      range: [0, 200],
+      width: 200,
+      laneHeight: 44,
+      foldGaps: false,
+    })
+
+    expect(backToBack.lanes[0]).toMatchObject({ rows: 1, height: 44 })
+    expect(backToBack.tasks[0]).toMatchObject({ row: 0, x: 0, width: 100 })
+    expect(backToBack.tasks[1]).toMatchObject({ row: 0, x: 102, width: 98 })
+    expect(backToBack.tasks[1].x + backToBack.tasks[1].width).toBe(200)
+  })
+
+  it('wraps sequential tasks to a new sub-row when they cannot fit before the edge or a fold band', () => {
+    const rightEdge = subagentsLayout({
+      agents: [{ id: 'control' }],
+      data: [
+        { id: 'a', agent: 'control', start: 195, duration: 2 },
+        { id: 'b', agent: 'control', start: 198, duration: 2 },
+      ],
+      range: [0, 200],
+      width: 200,
+      laneHeight: 44,
+      foldGaps: false,
+    })
+
+    expect(rightEdge.lanes[0]).toMatchObject({ rows: 2, height: 78 })
+    expect(rightEdge.tasks.map((task) => task.row)).toEqual([0, 1])
+
+    const beforeFold = subagentsLayout({
+      agents: [{ id: 'control' }],
+      data: [
+        { id: 'a', agent: 'control', start: 0, duration: 20 },
+        { id: 'b', agent: 'control', start: 20, duration: 20 },
+        { id: 'c', agent: 'control', start: 500, duration: 100 },
+      ],
+      range: [0, 600],
+      width: 100,
+      laneHeight: 44,
+      foldGaps: true,
+    })
+    const fold = beforeFold.segments.find((segment) => segment.folded)!
+
+    expect(beforeFold.lanes[0].rows).toBe(2)
+    expect(beforeFold.tasks[0].row).toBe(0)
+    expect(beforeFold.tasks[1].row).toBe(1)
+    expect(beforeFold.tasks[0].x + beforeFold.tasks[0].width).toBeLessThanOrEqual(fold.x)
+    expect(beforeFold.tasks[1].x + beforeFold.tasks[1].width).toBeLessThanOrEqual(fold.x)
+  })
+
+  it('draws a curve for same-lane handoffs across different sub-rows', () => {
+    const layout = subagentsLayout({
+      agents: [{ id: 'a' }],
+      data: [
+        { id: 'one', agent: 'a', start: 0, duration: 150 },
+        { id: 'two', agent: 'a', start: 50, duration: 100, from: 'one' },
+      ],
+      range: [0, 200],
+      width: 200,
+      laneHeight: 44,
+      foldGaps: false,
+    })
+
+    expect(layout.tasks[0].row).toBe(0)
+    expect(layout.tasks[1].row).toBe(1)
+    expect(layout.handoffs[0].path).toContain('C')
   })
 
   it('gives a task its own colour or falls back to the lane colour', () => {

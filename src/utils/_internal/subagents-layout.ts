@@ -27,6 +27,7 @@ const SUBAGENTS_LANE_COLORS: readonly SubagentsColor[] = [
 
 const MIN_BAR_WIDTH = 10
 const MIN_TASK_GAP = 2
+const SUBROW_GAP = 6
 const CRAMPED_HANDOFF_GAP = 16
 const FOLD_WIDTH = 28
 const FOLD_PAD = 8
@@ -59,12 +60,14 @@ export interface SubagentsLaneLayout {
   color: SubagentsColor
   top: number
   height: number
+  rows: number
 }
 
 export interface SubagentsTaskLayout {
   task: SubagentsTask
   index: number
   laneIndex: number
+  row: number
   agent: SubagentsAgent
   color: SubagentsColor
   start: number
@@ -247,6 +250,7 @@ function resolveLanes(
     color: agent.color ?? SUBAGENTS_LANE_COLORS[index % SUBAGENTS_LANE_COLORS.length],
     top: index * laneHeight,
     height: laneHeight,
+    rows: 1,
   }))
 }
 
@@ -352,7 +356,7 @@ function handoffCurve(
   source: SubagentsTaskLayout,
   target: SubagentsTaskLayout,
 ): { from: SubagentsPoint; to: SubagentsPoint; path: string } {
-  if (source.laneIndex === target.laneIndex) {
+  if (source.laneIndex === target.laneIndex && source.row === target.row) {
     const from = { x: source.x + source.width, y: source.centerY }
     const to = { x: target.x, y: target.centerY }
 
@@ -405,7 +409,6 @@ export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayou
   const [rangeStart, rangeEnd] = range
   const span = Math.max(0, rangeEnd - rangeStart)
   const lanes = resolveLanes(options.agents, options.data, laneHeight)
-  const height = lanes.length * laneHeight
   const laneIndexOf = new Map(lanes.map((lane) => [lane.agent.id, lane.index] as const))
   const taskHeight =
     laneHeight >= 48 ? Math.min(32, laneHeight - 20) : Math.min(28, Math.max(12, laneHeight - 12))
@@ -568,7 +571,7 @@ export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayou
     const startX = xForTime(start)
     const endX = xForTime(end)
     const width = Math.max(endX - startX, minBarWidth)
-    const y = lane.top + (laneHeight - taskHeight) / 2
+    let limitRight = layoutWidth
     let x = clampValue(startX, 0, Math.max(0, layoutWidth - width))
 
     if (hasFolds) {
@@ -577,11 +580,12 @@ export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayou
       )
 
       if (seg && seg.segWidth >= width) {
-        x = clampValue(startX, seg.segX, seg.segX + seg.segWidth - width)
+        limitRight = seg.segX + seg.segWidth
+        x = clampValue(startX, seg.segX, limitRight - width)
       }
     }
 
-    return { task, index, laneIndex, lane, start, end, x, y, width }
+    return { task, index, laneIndex, lane, start, end, x, y: 0, width, row: 0, limitRight }
   })
 
   const laneBoxes = lanes.map(() => [] as typeof boxes)
@@ -590,23 +594,71 @@ export function subagentsLayout(options: SubagentsLayoutOptions): SubagentsLayou
     laneBoxes[box.laneIndex].push(box)
   }
 
-  for (const list of laneBoxes) {
-    list.sort((a, b) => a.x - b.x || a.index - b.index)
+  const padY = (laneHeight - taskHeight) / 2
+  const rowGap = Math.min(SUBROW_GAP, Math.max(2, Math.round(padY)))
+  let currentTop = 0
 
-    let cursor = 0
+  for (let laneIndex = 0; laneIndex < lanes.length; laneIndex++) {
+    const lane = lanes[laneIndex]
+    const list = laneBoxes[laneIndex]
+
+    list.sort((a, b) => a.start - b.start || a.x - b.x || a.index - b.index)
+
+    const rows: { lastEnd: number; lastRight: number }[] = []
 
     for (const box of list) {
-      const maxX = Math.max(0, layoutWidth - box.width)
+      let placed = false
 
-      box.x = Math.min(Math.max(box.x, cursor), maxX)
-      cursor = box.x + box.width + MIN_TASK_GAP
+      for (let rowIndex = 0; rowIndex < rows.length; rowIndex++) {
+        const row = rows[rowIndex]
+
+        if (box.start < row.lastEnd) {
+          continue
+        }
+
+        const candidateX = Math.max(box.x, row.lastRight + MIN_TASK_GAP)
+
+        if (candidateX + minBarWidth > box.limitRight) {
+          continue
+        }
+
+        box.x = candidateX
+        box.width = Math.min(box.width, box.limitRight - candidateX)
+        box.row = rowIndex
+        row.lastEnd = Math.max(row.lastEnd, box.end)
+        row.lastRight = box.x + box.width
+        placed = true
+        break
+      }
+
+      if (!placed) {
+        box.row = rows.length
+        rows.push({ lastEnd: box.end, lastRight: box.x + box.width })
+      }
     }
+
+    const rowCount = Math.max(1, rows.length)
+    const computedHeight =
+      rowCount === 1 ? laneHeight : laneHeight + (rowCount - 1) * (taskHeight + rowGap)
+
+    lane.top = currentTop
+    lane.height = computedHeight
+    lane.rows = rowCount
+
+    for (const box of list) {
+      box.y = currentTop + padY + box.row * (taskHeight + rowGap)
+    }
+
+    currentTop += computedHeight
   }
+
+  const height = currentTop
 
   const taskLayouts: SubagentsTaskLayout[] = boxes.map((box) => ({
     task: box.task,
     index: box.index,
     laneIndex: box.laneIndex,
+    row: box.row,
     agent: box.lane.agent,
     color: box.task.color ?? box.lane.color,
     start: box.start,
