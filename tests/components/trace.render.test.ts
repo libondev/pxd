@@ -1,6 +1,6 @@
 import type { TraceSpan } from '../../src/components/trace/types'
 import { mount } from '@vue/test-utils'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vite-plus/test'
 import { nextTick } from 'vue'
 import Trace from '../../src/components/trace/index.vue'
 
