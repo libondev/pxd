@@ -50,7 +50,7 @@ const isSelected = computed(() => {
 
 const { attrs, classes } = useTailwindVariant(
   {
-    base: 'pxd-choicebox-item w-full flex-1 shrink-0 rounded-lg border motion-safe:transition-colors',
+    base: 'pxd-choicebox-item w-full flex-1 shrink-0 overflow-clip rounded-lg border motion-safe:transition-colors',
     variants: {
       disabled: {
         true: 'cursor-not-allowed opacity-50',
