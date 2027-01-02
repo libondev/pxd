@@ -124,7 +124,7 @@ function onItemClick(ev: MouseEvent) {
           v-if="description"
           :title="description"
           :aria-label="description"
-          class="min-w-0 text-xs mbs-0.5 w-full truncate text-foreground-secondary"
+          class="min-w-0 text-xs mbs-0.5 w-full truncate opacity-60"
         >
           {{ description }}
         </div>

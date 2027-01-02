@@ -16,7 +16,7 @@ const DOT_CLASS =
     v-bind="$attrs"
   >
     <span :class="[DOT_CLASS, 'opacity-20']" />
-    <span :class="[DOT_CLASS, 'opacity-50']" style="animation-delay: 0.2s" />
+    <span :class="[DOT_CLASS, 'opacity-60']" style="animation-delay: 0.2s" />
     <span :class="[DOT_CLASS, 'opacity-80']" style="animation-delay: 0.4s" />
   </span>
 </template>

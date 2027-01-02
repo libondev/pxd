@@ -346,7 +346,7 @@ defineExpose({
           class="pxd-todo-list--item gap-2 flex cursor-default items-center"
           :class="{
             'cursor-pointer': !readonly && !item.disabled,
-            'opacity-50': item.disabled,
+            'opacity-60': item.disabled,
           }"
           :data-status="resolveStatus(item)"
           @click="onItemClick(index, item)"

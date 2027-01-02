@@ -33,7 +33,7 @@ const listClasses = createTailwindVariant({
 })
 
 const itemClasses = createTailwindVariant({
-  base: 'pxd-suggestion--item gap-2 flex max-w-full min-w-0 cursor-pointer appearance-none items-center rounded-lg border bg-background-100 text-start font-inherit text-foreground self-focus-ring outline-none not-aria-disabled:hover:bg-background-hover not-aria-disabled:active:bg-background-active aria-disabled:cursor-not-allowed aria-disabled:opacity-50 pointer-coarse:min-h-11 pointer-coarse:min-w-11 motion-safe:transition-colors',
+  base: 'pxd-suggestion--item gap-2 flex max-w-full min-w-0 cursor-pointer appearance-none items-center rounded-lg border bg-background-100 text-start font-inherit text-foreground self-focus-ring outline-none not-aria-disabled:hover:bg-background-hover not-aria-disabled:active:bg-background-active aria-disabled:cursor-not-allowed aria-disabled:opacity-60 pointer-coarse:min-h-11 pointer-coarse:min-w-11 motion-safe:transition-colors',
   variants: {
     size: {
       sm: 'px-2.5 py-1.5 text-sm',

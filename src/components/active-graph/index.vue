@@ -506,7 +506,7 @@ onBeforeUnmount(() => {
             :data-date="col.date"
             :class="{
               'pointer-events-none invisible': col.hidden,
-              'opacity-30': selectedDate && col.date !== selectedDate,
+              'opacity-40': selectedDate && col.date !== selectedDate,
               'border-primary!': selectedDate && col.date === selectedDate,
             }"
             :style="{ background: col.color }"

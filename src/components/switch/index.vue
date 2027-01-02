@@ -131,7 +131,7 @@ async function onCheckboxChange(e: Event) {
 
     <span
       v-if="inactiveLabel"
-      class="pxd-switch--label me-1.5 ps-0.5 leading-none opacity-100 peer-checked:opacity-50 motion-safe:transition-opacity"
+      class="pxd-switch--label me-1.5 ps-0.5 leading-none opacity-100 peer-checked:opacity-60 motion-safe:transition-opacity"
       :class="labelTextClass"
       >{{ inactiveLabel }}</span
     >
@@ -167,7 +167,7 @@ async function onCheckboxChange(e: Event) {
 
     <span
       v-if="activeLabel"
-      class="pxd-switch--label ms-1.5 pe-0.5 leading-none opacity-50 peer-checked:opacity-100 motion-safe:transition-opacity"
+      class="pxd-switch--label ms-1.5 pe-0.5 leading-none opacity-60 peer-checked:opacity-100 motion-safe:transition-opacity"
       :class="labelTextClass"
       >{{ activeLabel }}</span
     >

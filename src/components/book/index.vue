@@ -126,7 +126,7 @@ const computedClasses = computed(() => {
 
         <div
           v-if="textured"
-          class="pxd-book--textured inset-0 pointer-events-none absolute bg-cover opacity-50"
+          class="pxd-book--textured inset-0 pointer-events-none absolute bg-cover opacity-60"
         />
       </div>
 

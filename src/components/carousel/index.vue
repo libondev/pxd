@@ -479,7 +479,7 @@ onBeforeUnmount(stop)
         type="button"
         :aria-label="configProvider.locale.carousel.prev"
         :disabled="!loop && isAtFirst"
-        class="pxd-carousel--prev-btn p-1.5 pointer-events-auto cursor-pointer appearance-none rounded-md bg-gray-alpha-100 font-inherit text-foreground-secondary self-focus-ring outline-none enabled:hover:bg-background-hover enabled:active:bg-background-active disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-colors"
+        class="pxd-carousel--prev-btn p-1.5 pointer-events-auto cursor-pointer appearance-none rounded-md bg-gray-alpha-100 font-inherit text-foreground-secondary self-focus-ring outline-none enabled:hover:bg-background-hover enabled:active:bg-background-active disabled:cursor-not-allowed disabled:opacity-60 motion-safe:transition-colors"
         @click="prev()"
       >
         <IconChevronRight aria-hidden="true" class="size-em rotate-180" />
@@ -489,7 +489,7 @@ onBeforeUnmount(stop)
         type="button"
         :aria-label="configProvider.locale.carousel.next"
         :disabled="!loop && isAtLast"
-        class="pxd-carousel--next-btn p-1.5 pointer-events-auto cursor-pointer appearance-none rounded-md bg-gray-alpha-100 font-inherit text-foreground-secondary self-focus-ring outline-none enabled:hover:bg-background-hover enabled:active:bg-background-active disabled:cursor-not-allowed disabled:opacity-50 motion-safe:transition-colors"
+        class="pxd-carousel--next-btn p-1.5 pointer-events-auto cursor-pointer appearance-none rounded-md bg-gray-alpha-100 font-inherit text-foreground-secondary self-focus-ring outline-none enabled:hover:bg-background-hover enabled:active:bg-background-active disabled:cursor-not-allowed disabled:opacity-60 motion-safe:transition-colors"
         @click="next()"
       >
         <IconChevronRight class="size-em" aria-hidden="true" />

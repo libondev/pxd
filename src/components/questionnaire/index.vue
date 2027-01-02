@@ -504,7 +504,7 @@ watch(
                   icon-only
                   size="xs"
                   variant="ghost"
-                  :class="{ 'pointer-events-none opacity-50': !currentIndex }"
+                  :class="{ 'pointer-events-none opacity-60': !currentIndex }"
                   :title="configProvider.locale.questionnaire.prev"
                   :aria-label="configProvider.locale.questionnaire.prev"
                   :aria-disabled="!currentIndex"
@@ -518,7 +518,7 @@ watch(
                   size="xs"
                   variant="ghost"
                   :class="{
-                    'pointer-events-none opacity-50': currentIndex >= data.length - 1,
+                    'pointer-events-none opacity-60': currentIndex >= data.length - 1,
                   }"
                   :title="configProvider.locale.questionnaire.next"
                   :aria-label="configProvider.locale.questionnaire.next"

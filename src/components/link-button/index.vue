@@ -118,7 +118,7 @@ function onLinkClick(event: MouseEvent) {
     <IconExternalLink
       v-if="externalIcon"
       aria-hidden="true"
-      class="text-xs size-em scale-y-90 opacity-50"
+      class="text-xs size-em scale-y-90 opacity-60"
     />
 
     <slot name="suffix" />

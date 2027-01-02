@@ -1159,7 +1159,7 @@ defineExpose({
 
             <span v-if="compactionStats.droppedCount > 0" class="gap-1.5 inline-flex items-center">
               <span
-                class="size-2 rounded-xs inline-block shrink-0 bg-gray-alpha-200 opacity-50"
+                class="size-2 rounded-xs inline-block shrink-0 bg-gray-alpha-200 opacity-60"
                 aria-hidden="true"
               />
               <span>
